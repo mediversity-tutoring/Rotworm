@@ -1,0 +1,9 @@
+{
+  "name": "rotworm-killer-3",
+  "version": "3.0.0",
+  "description": "Rotworm Killer 3.0 — browser RPG",
+  "scripts": {
+    "dev": "python server.py"
+  },
+  "private": true
+}
