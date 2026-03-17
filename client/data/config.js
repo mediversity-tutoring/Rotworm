@@ -1,25 +1,17 @@
-// Game Board
-export const TILE_SIZE   = 32;
-export const BOARD_COLS  = 15;
-export const BOARD_ROWS  = 15;
-export const BOARD_W     = TILE_SIZE * BOARD_COLS; // 480
-export const BOARD_H     = TILE_SIZE * BOARD_ROWS; // 480
+// ── Board ──────────────────────────────────────────────────────
+export const TILE_SIZE  = 32;
+export const BOARD_COLS = 15;
+export const BOARD_ROWS = 15;
+export const BOARD_W    = TILE_SIZE * BOARD_COLS; // 480
+export const BOARD_H    = TILE_SIZE * BOARD_ROWS; // 480
 
-// Combat
+// ── Combat ────────────────────────────────────────────────────
 export const ATTACK_COOLDOWN = 300; // ms between attacks
 
-// Monster respawn
+// ── Monster respawn ───────────────────────────────────────────
 export const RESPAWN_DELAY = 2000; // ms
 
-// Weapon
-export const WEAPON = {
-  name:   'Club',
-  sprite: 'sprites/weapons/club.gif',
-  minDmg: 3,
-  maxDmg: 5,
-};
-
-// Monster definitions
+// ── Monster definitions ───────────────────────────────────────
 export const RAT_DEF = {
   name:    'Rat',
   sprite:  'sprites/monsters/rat.gif',
@@ -29,3 +21,44 @@ export const RAT_DEF = {
   goldMax: 3,
   size:    32,
 };
+
+// ── EXP formula ───────────────────────────────────────────────
+// Exp required to go from level `lvl` to `lvl + 1`:  50·lvl² − 150·lvl + 200
+export function expForLevel(lvl) {
+  return 50 * lvl * lvl - 150 * lvl + 200;
+}
+
+// ── Weapons ───────────────────────────────────────────────────
+// Sprite filenames use the exact on-disk casing (Linux is case-sensitive on Railway).
+export const WEAPONS = [
+  { name: 'Club',             minDmg: 3,   maxDmg: 8,    cost: 0,            level: 1,   sprite: 'sprites/weapons/club.gif'             },
+  { name: 'Rapier',           minDmg: 5,   maxDmg: 10,   cost: 50,           level: 2,   sprite: 'sprites/weapons/rapier.gif'           },
+  { name: 'Mace',             minDmg: 7,   maxDmg: 12,   cost: 200,          level: 4,   sprite: 'sprites/weapons/Mace.gif'             },
+  { name: 'Longsword',        minDmg: 9,   maxDmg: 14,   cost: 500,          level: 5,   sprite: 'sprites/weapons/Longsword.gif'        },
+  { name: 'Clerical Mace',    minDmg: 11,  maxDmg: 16,   cost: 1000,         level: 7,   sprite: 'sprites/weapons/clerical_mace.gif'    },
+  { name: 'Orcish Axe',       minDmg: 13,  maxDmg: 18,   cost: 2500,         level: 10,  sprite: 'sprites/weapons/orcish_axe.gif'       },
+  { name: 'Dragon Hammer',    minDmg: 15,  maxDmg: 22,   cost: 5000,         level: 12,  sprite: 'sprites/weapons/dragon_hammer.gif'    },
+  { name: 'Dwarven Axe',      minDmg: 18,  maxDmg: 25,   cost: 10000,        level: 14,  sprite: 'sprites/weapons/dwarven_axe.gif'      },
+  { name: 'Fire Sword',       minDmg: 20,  maxDmg: 27,   cost: 20000,        level: 17,  sprite: 'sprites/weapons/Fire_Sword.gif'       },
+  { name: 'Skull Staff',      minDmg: 22,  maxDmg: 30,   cost: 50000,        level: 20,  sprite: 'sprites/weapons/skull_staff.gif'      },
+  { name: 'Fire Axe',         minDmg: 25,  maxDmg: 35,   cost: 100000,       level: 25,  sprite: 'sprites/weapons/fire_axe.gif'         },
+  { name: 'Bright Sword',     minDmg: 30,  maxDmg: 40,   cost: 150000,       level: 30,  sprite: 'sprites/weapons/bright_sword.gif'     },
+  { name: 'Guardian Halberd', minDmg: 40,  maxDmg: 55,   cost: 200000,       level: 35,  sprite: 'sprites/weapons/guardian_halberd.gif' },
+  { name: 'War Axe',          minDmg: 55,  maxDmg: 70,   cost: 500000,       level: 40,  sprite: 'sprites/weapons/war_axe.gif'          },
+  { name: 'War Hammer',       minDmg: 70,  maxDmg: 100,  cost: 1000000,      level: 50,  sprite: 'sprites/weapons/War_Hammer.gif'       },
+  { name: 'Giant Sword',      minDmg: 85,  maxDmg: 120,  cost: 2500000,      level: 60,  sprite: 'sprites/weapons/giant_sword.gif'      },
+  { name: 'Twin Axe',         minDmg: 100, maxDmg: 140,  cost: 5000000,      level: 70,  sprite: 'sprites/weapons/twin_axe.gif'         },
+  { name: 'Silver Mace',      minDmg: 120, maxDmg: 170,  cost: 10000000,     level: 80,  sprite: 'sprites/weapons/silver_mace.gif'      },
+  { name: 'Enchanted Staff',  minDmg: 140, maxDmg: 200,  cost: 20000000,     level: 90,  sprite: 'sprites/weapons/enchanted_staff.gif'  },
+  { name: 'Pharaoh Sword',    minDmg: 160, maxDmg: 230,  cost: 35000000,     level: 100, sprite: 'sprites/weapons/pharaoh_sword.gif'    },
+  { name: 'Hammer of Wrath',  minDmg: 190, maxDmg: 270,  cost: 50000000,     level: 120, sprite: 'sprites/weapons/hammer_of_wrath.gif'  },
+  { name: 'Magic Sword',      minDmg: 220, maxDmg: 310,  cost: 75000000,     level: 130, sprite: 'sprites/weapons/magic_sword.gif'      },
+  { name: 'Ice Rapier',       minDmg: 260, maxDmg: 360,  cost: 100000000,    level: 150, sprite: 'sprites/weapons/ice_rapier.gif'       },
+  { name: "Queen's Sceptre",  minDmg: 300, maxDmg: 420,  cost: 150000000,    level: 175, sprite: "sprites/weapons/Queen's_Sceptre.gif"  },
+  { name: 'Warlord Sword',    minDmg: 350, maxDmg: 500,  cost: 200000000,    level: 200, sprite: 'sprites/weapons/warlord_sword.gif'    },
+  { name: 'Great Axe',        minDmg: 420, maxDmg: 600,  cost: 300000000,    level: 220, sprite: 'sprites/weapons/great_axe.gif'        },
+  { name: 'Arcane Staff',     minDmg: 500, maxDmg: 720,  cost: 500000000,    level: 240, sprite: 'sprites/weapons/arcane_staff.gif'     },
+  { name: 'Stonecutter Axe',  minDmg: 600, maxDmg: 850,  cost: 750000000,    level: 250, sprite: 'sprites/weapons/stonecutter_axe.gif'  },
+  { name: 'Thunder Hammer',   minDmg: 700, maxDmg: 1000, cost: 1000000000,   level: 275, sprite: 'sprites/weapons/thunder_hammer.gif'   },
+  { name: 'Magic Longsword',  minDmg: 900, maxDmg: 1300, cost: 2500000000,   level: 300, sprite: 'sprites/weapons/Magic_Longsword.gif'  },
+];

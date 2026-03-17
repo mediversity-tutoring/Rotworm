@@ -1,23 +1,64 @@
-import { WEAPON } from '../data/config.js';
+import { WEAPONS, expForLevel } from '../data/config.js';
 
 export const player = {
-  gold:          0,
-  exp:           0,
-  level:         1,
-  expToNext:     100,
-  weapon:        { ...WEAPON },
-  lastAttackTime: 0,
+  gold:            0,
+  exp:             0,
+  level:           1,
+  expToNext:       expForLevel(1), // 100
+  weaponIndex:     0,
+  unlockedWeapons: new Set([0]),
+  lastAttackTime:  0,
 };
+
+export function getWeapon() {
+  return WEAPONS[player.weaponIndex];
+}
 
 export function gainExp(amount) {
   player.exp += amount;
   while (player.exp >= player.expToNext) {
     player.exp      -= player.expToNext;
     player.level    += 1;
-    player.expToNext = player.level * 100;
+    player.expToNext = expForLevel(player.level);
   }
 }
 
 export function gainGold(amount) {
   player.gold += amount;
+}
+
+export function loadState(state) {
+  player.level           = state.level;
+  player.exp             = state.exp;
+  player.gold            = state.gold;
+  player.weaponIndex     = state.weaponIndex;
+  player.unlockedWeapons = new Set(state.unlockedWeapons);
+  player.expToNext       = expForLevel(player.level);
+}
+
+export function getSerializable() {
+  return {
+    level:           player.level,
+    exp:             player.exp,
+    gold:            player.gold,
+    weaponIndex:     player.weaponIndex,
+    unlockedWeapons: [...player.unlockedWeapons],
+  };
+}
+
+export function tryUnlockWeapon(index) {
+  const w = WEAPONS[index];
+  if (!w)                              return { ok: false, error: 'Unknown weapon' };
+  if (player.unlockedWeapons.has(index)) return { ok: false, error: 'Already unlocked' };
+  if (player.level < w.level)          return { ok: false, error: `Requires level ${w.level}` };
+  if (player.gold  < w.cost)           return { ok: false, error: 'Not enough gold' };
+  player.gold -= w.cost;
+  player.unlockedWeapons.add(index);
+  return { ok: true };
+}
+
+export function equipWeapon(index) {
+  if (!player.unlockedWeapons.has(index)) return false;
+  player.weaponIndex = index;
+  return true;
 }

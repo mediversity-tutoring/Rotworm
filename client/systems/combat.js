@@ -1,5 +1,5 @@
-import { ATTACK_COOLDOWN, WEAPON } from '../data/config.js';
-import { player, gainExp, gainGold } from './player.js';
+import { ATTACK_COOLDOWN } from '../data/config.js';
+import { player, gainExp, gainGold, getWeapon } from './player.js';
 
 /**
  * Attempt to attack a monster.
@@ -13,7 +13,8 @@ export function tryAttack(monster) {
 
   player.lastAttackTime = now;
 
-  const dmg = WEAPON.minDmg + Math.floor(Math.random() * (WEAPON.maxDmg - WEAPON.minDmg + 1));
+  const w   = getWeapon();
+  const dmg = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
   monster.takeDamage(dmg);
 
   const result = { dmg, killed: !monster.alive, reward: null };
