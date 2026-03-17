@@ -1,6 +1,6 @@
 import { player, gainExp, gainGold, getWeapon } from '../systems/player.js';
 import { ATTACK_COOLDOWN }                       from '../data/config.js';
-import { saveNow }                               from '../systems/save.js';
+import { getNextSaveAt }                         from '../systems/save.js';
 import { apiLogout }                             from '../systems/auth.js';
 
 function fmt(n) {
@@ -47,8 +47,15 @@ export function buildHud(username) {
     <div class="hud-divider"></div>
 
     <div class="hud-section hud-actions">
-      <button id="shop-btn"  class="hud-btn">⚔ Weapons</button>
-      <button id="save-btn"  class="hud-btn">💾 Save</button>
+      <button id="shop-btn" class="hud-btn">⚔ Weapons</button>
+    </div>
+
+    <div class="hud-divider"></div>
+
+    <div class="hud-section">
+      <div class="hud-title">Auto-Save</div>
+      <div class="hud-bar-wrap"><div id="hud-save-fill" class="hud-save-fill"></div></div>
+      <div id="hud-save-status" class="hud-save-status">saving in 60s</div>
     </div>
 
     <div class="hud-divider"></div>
@@ -70,15 +77,7 @@ export function buildHud(username) {
     </div>
   `;
 
-  // Save button
-  document.getElementById('save-btn').addEventListener('click', async () => {
-    const btn = document.getElementById('save-btn');
-    btn.disabled    = true;
-    btn.textContent = '...';
-    await saveNow();
-    btn.disabled    = false;
-    btn.textContent = '💾 Save';
-  });
+  // (no save button handler — replaced by countdown)
 
   // Test buttons
   document.getElementById('test-1k-exp').addEventListener('click',   () => gainExp(1_000));
@@ -103,13 +102,25 @@ export function refreshHud() {
   document.getElementById('hud-gold-val').textContent  = fmt(player.gold);
   document.getElementById('hud-exp-fill').style.width  = `${(player.exp / player.expToNext) * 100}%`;
 
-  // Only update weapon display when the weapon actually changes
+  // Only update weapon display when the weapon actually changes.
+  // Use weaponIndex === -1 sentinel on _lastWeaponIndex so it always
+  // populates on the very first refreshHud call, even for index 0.
   if (player.weaponIndex !== _lastWeaponIndex) {
     _lastWeaponIndex = player.weaponIndex;
     document.getElementById('hud-weapon-icon').src     = weapon.sprite;
     document.getElementById('hud-weapon-icon').alt     = weapon.name;
     document.getElementById('hud-weapon-name').textContent = weapon.name;
     document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}–${weapon.maxDmg} dmg`;
+  }
+
+  // Save countdown
+  const nextSave = getNextSaveAt();
+  if (nextSave > 0) {
+    const remaining = Math.max(0, nextSave - Date.now());
+    const frac60    = remaining / 60_000;
+    const secs      = Math.ceil(remaining / 1000);
+    document.getElementById('hud-save-fill').style.width  = `${(1 - frac60) * 100}%`;
+    document.getElementById('hud-save-status').textContent = `saving in ${secs}s`;
   }
 
   document.getElementById('hud-atk-fill').style.width = `${frac * 100}%`;

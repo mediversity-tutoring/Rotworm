@@ -116,6 +116,7 @@ body {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  align-self: stretch;
 }
 
 #hud::-webkit-scrollbar { width: 4px; }
@@ -664,7 +665,20 @@ body {
   transition: width 0.1s linear;
   border-radius: 3px;
 }
+.hud-save-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #226644, #44bb77);
+  transition: width 1s linear;
+  border-radius: 3px;
+}
 
+.hud-save-status {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-align: center;
+  color: var(--hud-muted);
+  margin-top: 2px;
+}
 .hud-atk-status {
   font-size: 10px;
   letter-spacing: 1.5px;

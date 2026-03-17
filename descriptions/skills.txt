@@ -1,0 +1,259 @@
+UNIFIED SKILL TREE — FULL UPGRADE LIST (FORMAT C)
+All skills have max 10 points.
+
+==================================================
+COLUMN 1 — AUTO-ATTACK & PHYSICAL DPS
+==================================================
+
+[A1] Auto-Attack Unlock
+- Max: 10
+- Gain: -0.05s auto-attack cooldown per level
+- Total: 0.70s → 0.20s at level 10
+- Costs: 100 / 200 / 400 / 800 / 1600 / 3200 / 6400 / 12800 / 25600 / 51200
+- Requires: None
+
+[A2] Auto-Attack Damage
+- Max: 10
+- Gain: +10% auto-attack damage per level
+- Total: +100%
+- Costs: 1000 / 2000 / 4000 / 8000 / 16000 / 32000 / 64000 / 128000 / 256000 / 512000
+- Requires: A1 (1 point)
+
+[A3] Multi-Target Automation
+- Max: 10
+- Gain: +10% chance to hit +1 extra monster per level
+- Total: 100% chance
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: A2 (1 point)
+
+[A4] Hyper Automation
+- Max: 10
+- Gain: +10% auto-attack damage and +10% chance to hit a 3rd target per level
+- Total: +100% damage, 100% 3-target chance
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: A3 (1 point)
+
+[K1] Strike Training
+- Max: 10
+- Gain: +20% click damage per level
+- Total: +200%
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: None
+
+[K2] Precision Execution
+- Max: 10
+- Gain: +1% max HP click damage per level
+- Total: +10%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: K1 (1 point)
+
+[K3] Cleaving Blows
+- Max: 10
+- Gain: +1% max HP AoE click damage to all non-boss enemies per level
+- Total: +10%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: K2 (1 point)
+
+[K4] Double Strike Instinct
+- Max: 10
+- Gain: +3% chance to double-strike per level
+- Total: 30%
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: K3 (1 point)
+
+[K5] Combo Meter
+- Max: 10
+- Gain: -0.04s manual attack cooldown per level
+- Total: 0.50s → 0.10s
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: None
+
+[K6] Adrenaline Reset
+- Max: 10
+- Gain: +2% chance to fully reset manual attack cooldown on kill per level
+- Total: 20%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: K5 (1 point)
+
+[K7] Sweeping Strikes
+- Max: 10
+- Gain: +3% chance to hit +1 extra monster per level
+- Total: 30%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: K6 (1 point)
+
+[K8] Whirlwind Extension
+- Max: 10
+- Gain: +2% chance to hit +2 additional monsters per level
+- Total: 20%
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: K7 (1 point)
+
+[K9] Decapitation Chance
+- Max: 10
+- Gain: +0.5% chance to instantly kill a boss per level
+- Total: 5%
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: None
+
+[K10] Endless Challenge
+- Max: 10
+- Gain: +1% chance to spawn next uber boss instantly per level
+- Total: 10%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: K9 (1 point)
+
+[K11] Battlefield Purge
+- Max: 10
+- Gain: +5% chance for boss kills to wipe all non-boss enemies per level
+- Total: 50%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: K10 (1 point)
+
+[K12] Momentum Overdrive
+- Max: 10
+- Gain: +0.0001% permanent weapon damage per click per level
+- Total: +0.001% per click
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: K11 (1 point)
+
+==================================================
+COLUMN 2 — SPELLS & MAGIC DPS
+==================================================
+
+[C1] Fireball Mastery
+- Max: 10
+- Gain: +5% max HP damage per level
+- Total: 10% → 60%
+- Costs: 1000 / 2000 / 4000 / 8000 / 16000 / 32000 / 64000 / 128000 / 256000 / 512000
+- Requires: None
+
+[C2] Fireball Cooldown Reduction
+- Max: 10
+- Gain: -1s cooldown per level
+- Total: 20s → 10s
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: C1 (1 point)
+
+[C3] Fireball Annihilation
+- Max: 10
+- Gain: +2% chance to instantly kill all non-boss enemies per level
+- Total: 30%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: C2 (1 point)
+
+[C4] Ember of Renewal
+- Max: 10
+- Gain: +1% chance to instantly reset Fireball cooldown per level
+- Total: 20%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: C3 (1 point)
+
+[S1] Light Magic Missile
+- Max: 10
+- Gain: +7% max HP damage and -0.5s cooldown per level
+- Total: 100% HP every 10s
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: None
+
+[S2] Heavy Magic Missile
+- Max: 10
+- Gain: -0.5s cooldown and +0.5 targets per level
+- Total: -5s cooldown, +5 targets
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: S1 (1 point)
+
+[S3] Triple Missile Chance
+- Max: 10
+- Gain: +5% chance to fire 3 extra missiles per level
+- Total: 50%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: S2 (1 point)
+
+[S4] Ultimate Explosion
+- Max: 10
+- Gain: +2% chance per level to wipe all non-boss enemies
+- Total: 30%
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: S3 (1 point)
+
+[S9] Bane of Titans
+- Max: 10
+- Gain: +2% boss damage per level
+- Total: +20%
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: None
+
+[S10] Arcane Weakening
+- Max: 10
+- Gain: +2% increased boss damage taken per level
+- Total: +20%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: S9 (1 point)
+
+[S11] Sudden Death
+- Max: 10
+- Gain: -45s cooldown per level
+- Total: 10 minutes → 150 seconds
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: S10 (1 point)
+
+[S12] Essence Gathering
+- Max: 10
+- Gain: +3s double-damage duration per level
+- Total: 30s → 60s
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: S11 (1 point)
+
+==================================================
+COLUMN 3 — ECONOMY, CRAFTING, BOSSES, UTILITY
+==================================================
+
+[B1] Wealth Training
+- Max: 10
+- Gain: +5% gold per level
+- Total: +50%
+- Costs: 1000 / 2000 / 4000 / 8000 / 16000 / 32000 / 64000 / 128000 / 256000 / 512000
+- Requires: None
+
+[B2] Experience Mastery
+- Max: 10
+- Gain: +5% exp per level
+- Total: +50%
+- Costs: 10000 / 20000 / 40000 / 80000 / 160000 / 320000 / 640000 / 1280000 / 2560000 / 5120000
+- Requires: B1 (1 point)
+
+[B3] Material Harvesting
+- Max: 10
+- Gain: +5% material drop chance per level
+- Total: +50%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: B2 (1 point)
+
+[B4] Boss Attraction
+- Max: 10
+- Gain: +2% boss spawn and +1% uber boss spawn per level
+- Total: +20% boss, +10% uber
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: B3 (1 point)
+
+[S6] Mystic Salvaging
+- Max: 10
+- Gain: +1% crafting material drop per level
+- Total: +10%
+- Costs: 100000 / 200000 / 400000 / 800000 / 1600000 / 3200000 / 6400000 / 12800000 / 25600000 / 51200000
+- Requires: S5 (1 point)
+
+[S7] Arcane Extraction
+- Max: 10
+- Gain: +2% potion duration per level
+- Total: +20%
+- Costs: 1000000 / 2000000 / 4000000 / 8000000 / 16000000 / 32000000 / 64000000 / 128000000 / 256000000 / 512000000
+- Requires: S6 (1 point)
+
+[S8] Grand Alchemist
+- Max: 10
+- Gain: +1% chance per level for boss kills to trigger random potion effects
+- Total: 10%
+- Costs: 10000000 / 20000000 / 40000000 / 80000000 / 160000000 / 320000000 / 640000000 / 1280000000 / 2560000000 / 5120000000
+- Requires: S7 (1 point)

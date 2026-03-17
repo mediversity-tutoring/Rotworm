@@ -1,9 +1,15 @@
 // ── Board ──────────────────────────────────────────────────────
 export const TILE_SIZE  = 32;
-export const BOARD_COLS = 15;
-export const BOARD_ROWS = 15;
-export const BOARD_W    = TILE_SIZE * BOARD_COLS; // 480
-export const BOARD_H    = TILE_SIZE * BOARD_ROWS; // 480
+export const BOARD_COLS = 28;
+export const BOARD_ROWS = 22;
+export const BOARD_W    = TILE_SIZE * BOARD_COLS; // 896
+export const BOARD_H    = TILE_SIZE * BOARD_ROWS; // 704
+
+// ── Monster count ────────────────────────────────────────────
+// 1 monster at level 1, +1 per 20 levels, capped at 20
+export function monsterCount(level) {
+  return Math.min(20, 1 + Math.floor(level / 20));
+}
 
 // ── Combat ────────────────────────────────────────────────────
 export const ATTACK_COOLDOWN = 300; // ms between attacks
