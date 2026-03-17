@@ -17,16 +17,21 @@ export const ATTACK_COOLDOWN = 300; // ms between attacks
 // ── Monster respawn ───────────────────────────────────────────
 export const RESPAWN_DELAY = 2000; // ms
 
-// ── Monster definitions ───────────────────────────────────────
-export const RAT_DEF = {
-  name:    'Rat',
-  sprite:  'sprites/monsters/rat.gif',
-  maxHp:   10,
-  exp:     5,
-  goldMin: 1,
-  goldMax: 3,
-  size:    32,
-};
+// ── Areas & monsters ─────────────────────────────────────────
+// Sprite filenames use exact on-disk casing (Linux is case-sensitive on Railway).
+export const AREAS = [
+  { name: 'Rookgaard',       minLevel: 1,   cost: 0,          floor: 'sprites/floors/grass.gif',           monster: { name: 'Rat',           sprite: 'sprites/monsters/rat.gif',           maxHp: 15,    exp: 10,    goldMin: 3,    goldMax: 7,    size: 32 } },
+  { name: 'Rotworm Cave',    minLevel: 8,   cost: 100,        floor: 'sprites/floors/rotworm_cave.gif',    monster: { name: 'Rotworm',        sprite: 'sprites/monsters/rotworm.gif',        maxHp: 60,    exp: 40,    goldMin: 13,   goldMax: 29,   size: 32 } },
+  { name: 'Cyclopolis',      minLevel: 30,  cost: 5000,       floor: 'sprites/floors/cyclopolis.gif',      monster: { name: 'Cyclops',        sprite: 'sprites/monsters/cyclops.gif',        maxHp: 260,   exp: 180,   goldMin: 47,   goldMax: 109,  size: 32 } },
+  { name: 'Hell Gate',       minLevel: 50,  cost: 50000,      floor: 'sprites/floors/hell_gate.gif',       monster: { name: 'Demon Skeleton', sprite: 'sprites/monsters/demon_skeleton.gif', maxHp: 400,   exp: 260,   goldMin: 72,   goldMax: 168,  size: 32 } },
+  { name: 'Dragon Lair',     minLevel: 70,  cost: 100000,     floor: 'sprites/floors/dragon_lair.gif',     monster: { name: 'Dragon',         sprite: 'sprites/monsters/dragon.gif',         maxHp: 1000,  exp: 660,   goldMin: 120,  goldMax: 280,  size: 32 } },
+  { name: 'Plains of Havoc', minLevel: 100, cost: 200000,     floor: 'sprites/floors/plains_of_havoc.gif', monster: { name: 'Giant Spider',   sprite: 'sprites/monsters/giant_spider.gif',   maxHp: 1300,  exp: 860,   goldMin: 156,  goldMax: 364,  size: 32 } },
+  { name: 'Demona',          minLevel: 130, cost: 1000000,    floor: 'sprites/floors/demona.gif',          monster: { name: 'Warlock',        sprite: 'sprites/monsters/warlock.gif',        maxHp: 4000,  exp: 2640,  goldMin: 360,  goldMax: 840,  size: 32 } },
+  { name: 'Goroma',          minLevel: 175, cost: 5000000,    floor: 'sprites/floors/goroma.gif',          monster: { name: 'Demon',          sprite: 'sprites/monsters/demon.gif',          maxHp: 8000,  exp: 5280,  goldMin: 720,  goldMax: 1680, size: 32 } },
+  { name: 'Formogar Mines',  minLevel: 200, cost: 10000000,   floor: 'sprites/floors/formogar_mines.gif',  monster: { name: 'Juggernaut',     sprite: 'sprites/monsters/juggernaut.gif',     maxHp: 12000, exp: 7920,  goldMin: 720,  goldMax: 1680, size: 32 } },
+  { name: 'Roshamuul',       minLevel: 250, cost: 50000000,   floor: 'sprites/floors/roshamuul.gif',       monster: { name: 'Guzzlemaw',      sprite: 'sprites/monsters/guzzlemaw.gif',      maxHp: 18000, exp: 11880, goldMin: 1080, goldMax: 2520, size: 32 } },
+  { name: 'The Void',        minLevel: 300, cost: 100000000,  floor: 'sprites/floors/void.gif',            monster: { name: 'Void Emissary',  sprite: 'sprites/monsters/voidling.gif',       maxHp: 30000, exp: 19800, goldMin: 1800, goldMax: 4200, size: 32 } },
+];
 
 // ── EXP formula ───────────────────────────────────────────────
 // Exp required to go from level `lvl` to `lvl + 1`:  50·lvl² − 150·lvl + 200

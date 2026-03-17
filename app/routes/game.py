@@ -52,6 +52,20 @@ _WEAPONS = [
     {'level': 300, 'cost': 2500000000},
 ]
 
+_AREAS = [
+    {'minLevel': 1,   'cost': 0},          # Rookgaard
+    {'minLevel': 8,   'cost': 100},         # Rotworm Cave
+    {'minLevel': 30,  'cost': 5000},        # Cyclopolis
+    {'minLevel': 50,  'cost': 50000},       # Hell Gate
+    {'minLevel': 70,  'cost': 100000},      # Dragon Lair
+    {'minLevel': 100, 'cost': 200000},      # Plains of Havoc
+    {'minLevel': 130, 'cost': 1000000},     # Demona
+    {'minLevel': 175, 'cost': 5000000},     # Goroma
+    {'minLevel': 200, 'cost': 10000000},    # Formogar Mines
+    {'minLevel': 250, 'cost': 50000000},    # Roshamuul
+    {'minLevel': 300, 'cost': 100000000},   # The Void
+]
+
 
 def _exp_for_level(lvl):
     return 50 * lvl * lvl - 150 * lvl + 200
@@ -62,7 +76,8 @@ def _total_exp_at(level, exp):
     return sum(_exp_for_level(l) for l in range(1, level)) + exp
 
 
-def _validate_save(level, exp, gold, w_index, unlocked_list, prev_row, now):
+def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
+                   max_area_index, prev_row, now):
     """Returns None if valid, or an error string describing the violation."""
     # ── State consistency ──
     if level < 1 or level > 500:
@@ -80,6 +95,12 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, prev_row, now):
             return f'Invalid weapon index {idx}'
         if _WEAPONS[idx]['level'] > level:
             return f'Weapon {idx} requires level {_WEAPONS[idx]["level"]}'
+
+    # ── Area consistency ──
+    if not (0 <= area_index <= max_area_index < len(_AREAS)):
+        return 'Invalid area indices'
+    if _AREAS[max_area_index]['minLevel'] > level:
+        return f'Area {max_area_index} requires level {_AREAS[max_area_index]["minLevel"]}'
 
     # ── Delta validation (skip on first-ever save) ──
     if prev_row is None:
@@ -100,10 +121,14 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, prev_row, now):
     if exp_gained > elapsed * _MAX_EXP_PER_SEC:
         return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s)'
 
-    # Gold rate check (credit gold spent on newly-unlocked weapons)
+    # Gold rate check (credit gold spent on newly-unlocked weapons + area travel)
     newly_unlocked = set(unlocked_list) - set(prev_unlocked)
     gold_spent = sum(_WEAPONS[i]['cost'] for i in newly_unlocked
                      if 0 <= i < len(_WEAPONS))
+    prev_max_area   = int(prev_row.get('max_area_index', 0))
+    for ai in range(prev_max_area + 1, max_area_index + 1):
+        if 0 <= ai < len(_AREAS):
+            gold_spent += _AREAS[ai].get('cost', 0)
     gold_gained = (gold - prev_gold) + gold_spent
     if gold_gained < -1:
         return 'Gold anomaly'
@@ -126,24 +151,26 @@ def save():
 
     data = request.get_json(force=True) or {}
     try:
-        level         = max(1,  int(data['level']))
-        exp           = max(0,  int(data['exp']))
-        gold          = max(0,  int(data['gold']))
-        w_index       = max(0,  int(data['weaponIndex']))
-        unlocked_list = [int(x) for x in data['unlockedWeapons']]
+        level          = max(1,  int(data['level']))
+        exp            = max(0,  int(data['exp']))
+        gold           = max(0,  int(data['gold']))
+        w_index        = max(0,  int(data['weaponIndex']))
+        unlocked_list  = [int(x) for x in data['unlockedWeapons']]
+        area_index     = max(0, min(10, int(data.get('areaIndex',    0))))
+        max_area_index = max(0, min(10, int(data.get('maxAreaIndex', 0))))
     except (KeyError, ValueError, TypeError):
         return jsonify({'error': 'Invalid payload'}), 400
 
     # Load previous state for delta validation (1 extra read per save)
     result   = execute(
-        'SELECT level, exp, gold, unlocked_weapons, last_saved '
+        'SELECT level, exp, gold, unlocked_weapons, last_saved, max_area_index '
         'FROM player_state WHERE user_id = ?', [user_id],
     )
     rows     = rows_as_dicts(result)
     prev_row = rows[0] if rows else None
 
     violation = _validate_save(level, exp, gold, w_index, unlocked_list,
-                               prev_row, now)
+                               area_index, max_area_index, prev_row, now)
     if violation:
         print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
 
@@ -151,17 +178,21 @@ def save():
     execute(
         """
         INSERT INTO player_state
-            (user_id, level, exp, gold, weapon_index, unlocked_weapons, last_saved)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+            (user_id, level, exp, gold, weapon_index, unlocked_weapons,
+             area_index, max_area_index, last_saved)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(user_id) DO UPDATE SET
             level            = excluded.level,
             exp              = excluded.exp,
             gold             = excluded.gold,
             weapon_index     = excluded.weapon_index,
             unlocked_weapons = excluded.unlocked_weapons,
+            area_index       = excluded.area_index,
+            max_area_index   = excluded.max_area_index,
             last_saved       = excluded.last_saved
         """,
-        [user_id, level, exp, gold, w_index, unlocked, now],
+        [user_id, level, exp, gold, w_index, unlocked,
+         area_index, max_area_index, now],
     )
     _last_save[user_id] = now
     return jsonify({'ok': True})
@@ -174,7 +205,8 @@ def reset():
     user_id = session['user_id']
     execute(
         """UPDATE player_state SET level=1, exp=0, gold=0,
-           weapon_index=0, unlocked_weapons='[0]', last_saved=?
+           weapon_index=0, unlocked_weapons='[0]',
+           area_index=0, max_area_index=0, last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],
     )
@@ -194,6 +226,7 @@ def load():
         return jsonify({
             'level': 1, 'exp': 0, 'gold': 0,
             'weaponIndex': 0, 'unlockedWeapons': [0],
+            'areaIndex': 0, 'maxAreaIndex': 0,
         })
 
     row = rows[0]
@@ -203,4 +236,6 @@ def load():
         'gold':            int(row['gold']),
         'weaponIndex':     int(row['weapon_index']),
         'unlockedWeapons': json.loads(row['unlocked_weapons']),
+        'areaIndex':       int(row.get('area_index',     0) or 0),
+        'maxAreaIndex':    int(row.get('max_area_index', 0) or 0),
     })

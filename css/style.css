@@ -41,7 +41,6 @@ body {
 #game-board {
   position: relative;
   flex-shrink: 0;
-  background-image: url('../sprites/floors/grass.gif');
   background-repeat: repeat;
   background-size: 32px 32px;
   cursor: crosshair;
@@ -603,224 +602,95 @@ body {
 .btn-equip:hover:not(:disabled) { background: #1a1a2a; border-color: #4466aa; color: #88aaff; }
 .btn-buy:disabled               { opacity: 0.35; cursor: default; }
 
-  --dmg-color:  #ff5555;
-  --exp-color:  #ffdd22;
-  --gold-color: #55ffaa;
-  --hud-bg:     #0e0e0e;
-  --hud-border: #3a3a3a;
-  --hud-text:   #d4d4d4;
-  --hud-muted:  #777;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background: #0a0a0a;
-  color: var(--hud-text);
-  font-family: 'Courier New', monospace;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* ── Travel panel ──────────────────────────────────────────────── */
+#travel-panel {
+  position: fixed;
+  top: 0;
+  right: -420px;
+  width: 380px;
   height: 100vh;
-  width: 100vw;
-}
-
-/* ── App layout ──────────────────────────────────────────────── */
-#app {
-  display: flex;
-  flex-direction: row;
-  border: 2px solid var(--hud-border);
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
-}
-
-/* ── Game board ──────────────────────────────────────────────── */
-#game-board {
-  position: relative;
-  flex-shrink: 0;
-  background-image: url('../sprites/floors/grass.gif');
-  background-repeat: repeat;
-  background-size: 32px 32px;
-  cursor: crosshair;
-  overflow: hidden;
-}
-
-/* ── Monster ─────────────────────────────────────────────────── */
-.monster-wrap {
-  position: absolute;
-  width: 32px;
-  cursor: crosshair;
-}
-
-.monster-name {
-  position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 10px;
-  color: #ffeecc;
-  text-shadow: 1px 1px 2px #000, -1px -1px 2px #000;
-  pointer-events: none;
-}
-
-.hp-bar-outer {
-  width: 32px;
-  height: 4px;
-  background: #222;
-  border: 1px solid #000;
-  margin-bottom: 1px;
-}
-
-.hp-bar-inner {
-  height: 100%;
-  background: #44dd44;
-  transition: width 0.08s, background-color 0.15s;
-}
-
-.monster-sprite {
-  display: block;
-  width: 32px;
-  height: 32px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.monster-sprite:hover {
-  filter: brightness(1.4);
-}
-
-/* ── Floating numbers ────────────────────────────────────────── */
-@keyframes floatUp {
-  0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
-  100% { opacity: 0; transform: translateX(-50%) translateY(-52px); }
-}
-
-.floater {
-  position: absolute;
-  font-weight: bold;
-  font-size: 13px;
-  text-shadow: 1px 1px 2px #000;
-  pointer-events: none;
-  white-space: nowrap;
-  animation: floatUp 0.9s ease-out forwards;
-}
-
-/* ── HUD panel ───────────────────────────────────────────────── */
-#hud {
-  width: 185px;
-  background: var(--hud-bg);
+  background: #0a0a0a;
   border-left: 2px solid var(--hud-border);
   display: flex;
   flex-direction: column;
+  z-index: 500;
+  transition: right 0.25s ease;
   overflow: hidden;
 }
+#travel-panel.open { right: 0; }
 
-.hud-section {
-  padding: 12px 14px;
+#travel-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
 }
+#travel-list::-webkit-scrollbar       { width: 4px; }
+#travel-list::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
 
-.hud-divider {
-  height: 1px;
-  background: var(--hud-border);
-  margin: 0 10px;
-}
-
-.hud-title {
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--hud-muted);
-  margin-bottom: 8px;
-}
-
-.hud-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
-.hud-label {
-  color: var(--hud-muted);
-}
-
-/* EXP bar */
-.hud-bar-wrap {
-  width: 100%;
-  height: 6px;
-  background: #1a1a1a;
-  border: 1px solid #2e2e2e;
-  border-radius: 3px;
-  overflow: hidden;
-  margin-bottom: 8px;
-  margin-top: 2px;
-}
-
-.hud-exp-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #2277dd, #55aaff);
-  transition: width 0.3s ease;
-  border-radius: 3px;
-}
-
-/* Weapon row */
-.hud-weapon-row {
+.travel-row {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #141414;
+  transition: background 0.1s;
 }
+.travel-row:hover:not(.travel-locked):not(.travel-current) { background: #111; }
 
-.hud-icon {
-  width: 32px;
-  height: 32px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+.travel-current {
+  background: #0a1a0d;
+  border-left: 3px solid #44ff88;
+  padding-left: 11px;
 }
+.travel-locked { opacity: 0.35; }
 
-.hud-weapon-name {
-  font-size: 13px;
-}
-
-.hud-weapon-dmg {
-  font-size: 11px;
-  color: var(--hud-muted);
-  margin-top: 2px;
-}
-
-/* Attack cooldown bar */
-.hud-atk-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #cc3311, #ff6633);
-  transition: width 0.1s linear;
-  border-radius: 3px;
-}
-.hud-save-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #226644, #44bb77);
-  transition: width 1s linear;
-  border-radius: 3px;
-}
-
-.hud-save-status {
+.travel-here {
   font-size: 10px;
-  letter-spacing: 1px;
-  text-align: center;
-  color: var(--hud-muted);
-  margin-top: 2px;
-}
-.hud-atk-status {
-  font-size: 10px;
-  letter-spacing: 1.5px;
-  text-align: center;
-  color: var(--hud-muted);
-}
-
-.hud-atk-status.ready {
   color: #44ff88;
+  letter-spacing: 1.5px;
+  padding: 3px 6px;
+  border: 1px solid #226633;
+  border-radius: 2px;
+}
+.travel-locked-badge {
+  font-size: 10px;
+  color: #555;
+  white-space: nowrap;
+}
+
+.travel-btn {
+  background: #161616;
+  border: 1px solid #333;
+  color: var(--hud-text);
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 2px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.travel-btn:disabled { opacity: 0.4; cursor: default; }
+
+.travel-ready {
+  color: #ccaa00;
+  border-color: #5a4500;
+  background: #100d00;
+  animation: pulse-gold 2.5s ease-in-out infinite;
+}
+.travel-ready:hover:not(:disabled) { background: #201800; border-color: #ccaa00; }
+
+.travel-back                    { color: #7799cc; border-color: #334466; }
+.travel-back:hover:not(:disabled) { background: #0a0d18; border-color: #5566aa; }
+
+/* ── Location label in HUD ─────────────────────────────────────── */
+.hud-location {
+  color: #88aaff;
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
 }
 

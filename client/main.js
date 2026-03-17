@@ -2,7 +2,7 @@
  * Rotworm Killer 3.0 — Client Entry Point
  */
 
-import { BOARD_W, BOARD_H, monsterCount }           from './data/config.js';
+import { BOARD_W, BOARD_H, monsterCount, AREAS }           from './data/config.js';
 import { Monster }                                    from './systems/monster.js';
 import { tryAttack }                                  from './systems/combat.js';
 import { loadState, player, resetProgress,
@@ -11,6 +11,7 @@ import { apiMe, apiLoad }                            from './systems/auth.js';
 import { startAutoSave }                              from './systems/save.js';
 import { buildHud, refreshHud }                      from './ui/hud.js';
 import { buildWeaponShop, toggleShop, refreshShop }  from './ui/weapons.js';
+import { buildTravelPanel, toggleTravel, refreshTravel } from './ui/areas.js';
 import { buildNavCol, refreshNavCol }                from './ui/nav.js';
 import { buildAuthModal }                            from './ui/auth.js';
 
@@ -32,14 +33,25 @@ async function init() {
   board.style.width  = `${BOARD_W}px`;
   board.style.height = `${BOARD_H}px`;
 
+  function updateBoardBg() {
+    board.style.backgroundImage = `url('${AREAS[player.areaIndex].floor}')`;
+  }
+  updateBoardBg();
+
   // ── HUD ───────────────────────────────────────────────────────
   buildHud(username);
 
   // ── Nav column ────────────────────────────────────────────────
-  buildNavCol(() => { toggleShop(); refreshShop(); });
+  buildNavCol(
+    () => { toggleShop(); toggleTravel(false); refreshShop(); },
+    () => { toggleTravel(); toggleShop(false); refreshTravel(); },
+  );
 
   // ── Weapon shop ───────────────────────────────────────────────
   buildWeaponShop();
+
+  // ── Travel panel ─────────────────────────────────────────────
+  buildTravelPanel(() => { updateBoardBg(); refreshShop(); });
 
   // ── Dev overlay (only with ?dev in URL) ────────────────────────
   if (new URLSearchParams(window.location.search).has('dev')) {
@@ -81,6 +93,7 @@ async function init() {
   // ── Monster pool ──────────────────────────────────────────────
   const monsters   = [];
   let   _lastCount = 0;
+  let   _lastAreaIndex = player.areaIndex;
 
   function makeMonsterEl(m) {
     const wrap = document.createElement('div');
@@ -132,6 +145,14 @@ async function init() {
 
   function syncMonsters() {
     const needed = monsterCount(player.level);
+
+    // Area change — force-respawn all monsters with new monster type
+    if (player.areaIndex !== _lastAreaIndex) {
+      _lastAreaIndex = player.areaIndex;
+      _lastCount     = 0;
+      monsters.forEach(({ m, img }) => { m.spawn(); img.src = m.sprite; });
+    }
+
     if (needed !== _lastCount) {
       _lastCount = needed;
       syncMonsterPool();
@@ -162,6 +183,7 @@ async function init() {
     syncMonsters();
     refreshHud();
     refreshNavCol();
+    refreshTravel();
     requestAnimationFrame(gameLoop);
   }
 

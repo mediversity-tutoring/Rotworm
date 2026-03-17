@@ -1,6 +1,6 @@
 import { player, getWeapon } from '../systems/player.js';
-import { ATTACK_COOLDOWN }   from '../data/config.js';
-import { apiLogout }         from '../systems/auth.js';
+import { ATTACK_COOLDOWN, AREAS } from '../data/config.js';
+import { apiLogout }             from '../systems/auth.js';
 
 function fmt(n) {
   if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '') + 'B';
@@ -20,6 +20,7 @@ export function buildHud(username) {
       <div class="hud-row"><span class="hud-label">EXP</span><span id="hud-exp-val">0 / 100</span></div>
       <div class="hud-bar-wrap"><div id="hud-exp-fill" class="hud-exp-fill"></div></div>
       <div class="hud-row"><span class="hud-label">Gold</span><span id="hud-gold-val">0</span></div>
+      <div class="hud-row"><span class="hud-label">Location</span><span id="hud-location-val" class="hud-location">Rookgaard</span></div>
     </div>
 
     <div class="hud-divider"></div>
@@ -66,6 +67,7 @@ export function refreshHud() {
   document.getElementById('hud-exp-val').textContent   = `${player.exp} / ${player.expToNext}`;
   document.getElementById('hud-gold-val').textContent  = fmt(player.gold);
   document.getElementById('hud-exp-fill').style.width  = `${(player.exp / player.expToNext) * 100}%`;
+  document.getElementById('hud-location-val').textContent = AREAS[player.areaIndex].name;
 
   // Only update weapon display when the weapon actually changes.
   // Use weaponIndex === -1 sentinel on _lastWeaponIndex so it always

@@ -1,0 +1,12 @@
+Area,Level required,Pay to go there,Floor,Monster,Monster picture (.gif),Monster hp,Monster exp,Monster gold min,Monster gold max,Boss,Boss picture (.gif)
+Rookgaard,1 (starting area),0 (starting area),rookgaard,Rat,rat,15,10,3,7,Cave Rat,cave_rath
+Rotworm Cave,8,100,rotworm_cave,Rotworm,rotworm,60,40,13,29,Versperoth,versperoth
+Cyclopolis,30,5000,cyclopolis,Cyclops,cyclops,260,180,47,109,Behemoth,behemoth
+Hell Gate,50,50000,hell_gate,Demon Skeleton,demon_skeleton,400,260,72,168,Bonebeast,bonebeast
+Dragon Lair,70,100000,dragon_lair,Dragon,dragon,1000,660,120,280,Dragon Lord,dragon_lord
+Plains of Havoc,100,200000,plains_of_havoc,Giant Spider,giant_spider,1300,860,156,364,Mamma Long Legs,unwanted
+Demona,130,1000000,demona,Warlock,warlock,4000,2640,360,840,Infernalist,infernalist
+Goroma,175,5000000,goroma,Demon,demon_skeleton,8000,5280,720,1680,Orshabaal,weakened_demon
+Formogar Mines,200,10000000,formogar_mines,Juggernaut,juggernaut,12000,7920,720,1680,Massacre ,arbaziloth
+Roshamuul,250,50000000,roshamuul,Guzzlemaw,guzzlemaw,18000,11880,1080,2520,Sight of Surrender,sight_of_surrender
+The Void,300,100000000,void,Void Emissary,voidling,30000,19800,1800,4200,Devovorga,devovorga

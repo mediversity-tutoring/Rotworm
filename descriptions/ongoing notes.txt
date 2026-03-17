@@ -2,3 +2,19 @@
 - move 'weapons' button and 'save' button to the next column right from where all the hud currently is. add buttons for "Upgrades" "My stats" "Scoreboard"
 - move test buttons somewhere far, like top left corner and add 'reset everything' button that will remove all the progress and character is back to location 1 with 0 exp, 1 lvl and 0 gold and no weapons unlocked
 - monsters default spawn should be 10, not 1. max 20
+
+Now, we need an upgrade system.
+
+It's all described in one file - skills.txt available in /descriptions.
+
+There are a couple of skills that require introducing entirely new functions:
+
+Generally - offline progress. They player should be able to logout and certain actions should take place independently from that fact.
+
+Auto Attack - the game attacks a monster automatically until it dies and then moves to the next one and so on and so on - should work offline. We need to add auto attack cooldown bar.
+
+Great Fireball (Fireball) - the game casts a "diamond shape" using a fireball animation (fireball_animation.gif in /sprites/animations) - but do not enlarge the animation, combine original size animations into one big shape; the size of the diamond should be like "10 fields" (hexes, whatever) and it should be targeted automatically. We need to add Great Fireball cooldown bar.
+
+Heavy Magic Missile
+
+Also, please restore the testing buttons with added gold / exp / reset.

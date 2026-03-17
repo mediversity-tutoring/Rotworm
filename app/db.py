@@ -92,3 +92,13 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     """)
+
+    # Safe migrations — add columns that may not exist on existing DBs
+    for col_sql in [
+        "ALTER TABLE player_state ADD COLUMN area_index     INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE player_state ADD COLUMN max_area_index INTEGER NOT NULL DEFAULT 0",
+    ]:
+        try:
+            execute(col_sql)
+        except Exception:
+            pass  # column already exists

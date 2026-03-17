@@ -1,4 +1,5 @@
-import { RAT_DEF, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
+import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
+import { player } from './player.js';
 
 function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
@@ -12,7 +13,7 @@ export class Monster {
   }
 
   spawn() {
-    const d       = RAT_DEF;
+    const d       = AREAS[player.areaIndex].monster;
     this.name     = d.name;
     this.maxHp    = d.maxHp;
     this.hp       = d.maxHp;
