@@ -10,6 +10,109 @@ game_bp = Blueprint('game', __name__)
 _last_save: dict[int, int] = {}
 SAVE_RATE_LIMIT = 30  # minimum seconds between saves
 
+# ── Anti-cheat: game constants (mirrors client config.js) ───────
+_ATTACK_COOLDOWN_S = 0.3
+_RAT_EXP           = 5
+_RAT_GOLD_MAX      = 3
+_TOLERANCE         = 5.0   # generous margin to avoid false positives
+
+_MAX_KILLS_PER_SEC = 1 / _ATTACK_COOLDOWN_S          # ~3.33
+_MAX_EXP_PER_SEC   = _MAX_KILLS_PER_SEC * _RAT_EXP * _TOLERANCE   # ~83
+_MAX_GOLD_PER_SEC  = _MAX_KILLS_PER_SEC * _RAT_GOLD_MAX * _TOLERANCE  # ~50
+
+_WEAPONS = [
+    {'level': 1,   'cost': 0},
+    {'level': 2,   'cost': 50},
+    {'level': 4,   'cost': 200},
+    {'level': 5,   'cost': 500},
+    {'level': 7,   'cost': 1000},
+    {'level': 10,  'cost': 2500},
+    {'level': 12,  'cost': 5000},
+    {'level': 14,  'cost': 10000},
+    {'level': 17,  'cost': 20000},
+    {'level': 20,  'cost': 50000},
+    {'level': 25,  'cost': 100000},
+    {'level': 30,  'cost': 150000},
+    {'level': 35,  'cost': 200000},
+    {'level': 40,  'cost': 500000},
+    {'level': 50,  'cost': 1000000},
+    {'level': 60,  'cost': 2500000},
+    {'level': 70,  'cost': 5000000},
+    {'level': 80,  'cost': 10000000},
+    {'level': 90,  'cost': 20000000},
+    {'level': 100, 'cost': 35000000},
+    {'level': 120, 'cost': 50000000},
+    {'level': 130, 'cost': 75000000},
+    {'level': 150, 'cost': 100000000},
+    {'level': 175, 'cost': 150000000},
+    {'level': 200, 'cost': 200000000},
+    {'level': 220, 'cost': 300000000},
+    {'level': 240, 'cost': 500000000},
+    {'level': 250, 'cost': 750000000},
+    {'level': 275, 'cost': 1000000000},
+    {'level': 300, 'cost': 2500000000},
+]
+
+
+def _exp_for_level(lvl):
+    return 50 * lvl * lvl - 150 * lvl + 200
+
+
+def _total_exp_at(level, exp):
+    """Cumulative EXP earned to reach `level` with `exp` toward the next."""
+    return sum(_exp_for_level(l) for l in range(1, level)) + exp
+
+
+def _validate_save(level, exp, gold, w_index, unlocked_list, prev_row, now):
+    """Returns None if valid, or an error string describing the violation."""
+    # ── State consistency ──
+    if level < 1 or level > 500:
+        return 'Invalid level'
+    if exp < 0 or exp >= _exp_for_level(level):
+        return 'EXP out of range for level'
+    if gold < 0:
+        return 'Negative gold'
+    if 0 not in unlocked_list:
+        return 'Missing starter weapon'
+    if w_index not in unlocked_list:
+        return 'Equipped weapon not unlocked'
+    for idx in unlocked_list:
+        if idx < 0 or idx >= len(_WEAPONS):
+            return f'Invalid weapon index {idx}'
+        if _WEAPONS[idx]['level'] > level:
+            return f'Weapon {idx} requires level {_WEAPONS[idx]["level"]}'
+
+    # ── Delta validation (skip on first-ever save) ──
+    if prev_row is None:
+        return None
+
+    prev_level    = int(prev_row['level'])
+    prev_exp      = int(prev_row['exp'])
+    prev_gold     = int(prev_row['gold'])
+    prev_unlocked = json.loads(prev_row['unlocked_weapons'])
+    prev_saved    = int(prev_row['last_saved'])
+
+    elapsed = max(1, now - prev_saved)
+
+    # EXP rate check
+    exp_gained = _total_exp_at(level, exp) - _total_exp_at(prev_level, prev_exp)
+    if exp_gained < 0:
+        return 'EXP went backwards'
+    if exp_gained > elapsed * _MAX_EXP_PER_SEC:
+        return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s)'
+
+    # Gold rate check (credit gold spent on newly-unlocked weapons)
+    newly_unlocked = set(unlocked_list) - set(prev_unlocked)
+    gold_spent = sum(_WEAPONS[i]['cost'] for i in newly_unlocked
+                     if 0 <= i < len(_WEAPONS))
+    gold_gained = (gold - prev_gold) + gold_spent
+    if gold_gained < -1:
+        return 'Gold anomaly'
+    if gold_gained > elapsed * _MAX_GOLD_PER_SEC:
+        return f'Gold gain rate exceeded ({int(gold_gained)} in {elapsed}s)'
+
+    return None
+
 
 @game_bp.route('/api/save', methods=['POST'])
 def save():
@@ -24,14 +127,30 @@ def save():
 
     data = request.get_json(force=True) or {}
     try:
-        level    = max(1,  int(data['level']))
-        exp      = max(0,  int(data['exp']))
-        gold     = max(0,  int(data['gold']))
-        w_index  = max(0,  int(data['weaponIndex']))
-        unlocked = json.dumps([int(x) for x in data['unlockedWeapons']])
+        level         = max(1,  int(data['level']))
+        exp           = max(0,  int(data['exp']))
+        gold          = max(0,  int(data['gold']))
+        w_index       = max(0,  int(data['weaponIndex']))
+        unlocked_list = [int(x) for x in data['unlockedWeapons']]
     except (KeyError, ValueError, TypeError):
         return jsonify({'error': 'Invalid payload'}), 400
 
+    # Load previous state for delta validation (1 extra read per save)
+    result   = execute(
+        'SELECT level, exp, gold, unlocked_weapons, last_saved '
+        'FROM player_state WHERE user_id = ?', [user_id],
+    )
+    rows     = rows_as_dicts(result)
+    prev_row = rows[0] if rows else None
+
+    violation = _validate_save(level, exp, gold, w_index, unlocked_list,
+                               prev_row, now)
+    if violation:
+        return jsonify({
+            'error': 'Save rejected', 'cheating': True, 'detail': violation,
+        }), 422
+
+    unlocked = json.dumps(unlocked_list)
     execute(
         """
         INSERT INTO player_state

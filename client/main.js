@@ -41,28 +41,30 @@ async function init() {
   // ── Weapon shop ───────────────────────────────────────────────
   buildWeaponShop();
 
-  // ── Dev overlay (top-left of board) ───────────────────────────
-  const devOverlay = document.createElement('div');
-  devOverlay.id = 'dev-overlay';
-  devOverlay.innerHTML = `
-    <div class="dev-title">⚙ DEV</div>
-    <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
-    <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
-    <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
-    <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
-    <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
-  `;
-  board.appendChild(devOverlay);
+  // ── Dev overlay (only with ?dev in URL) ────────────────────────
+  if (new URLSearchParams(window.location.search).has('dev')) {
+    const devOverlay = document.createElement('div');
+    devOverlay.id = 'dev-overlay';
+    devOverlay.innerHTML = `
+      <div class="dev-title">⚙ DEV</div>
+      <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
+      <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
+      <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
+      <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
+      <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
+    `;
+    board.appendChild(devOverlay);
 
-  document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
-  document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
-  document.getElementById('dev-1k-gp').addEventListener('click',    () => gainGold(1_000));
-  document.getElementById('dev-100k-gp').addEventListener('click',  () => gainGold(100_000));
-  document.getElementById('dev-reset').addEventListener('click', async () => {
-    if (!confirm('Reset ALL progress? This cannot be undone.')) return;
-    await fetch('/api/reset', { method: 'POST' });
-    resetProgress();
-  });
+    document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
+    document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
+    document.getElementById('dev-1k-gp').addEventListener('click',    () => gainGold(1_000));
+    document.getElementById('dev-100k-gp').addEventListener('click',  () => gainGold(100_000));
+    document.getElementById('dev-reset').addEventListener('click', async () => {
+      if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+      await fetch('/api/reset', { method: 'POST' });
+      resetProgress();
+    });
+  }
 
   // ── Floating numbers ──────────────────────────────────────────
   function spawnFloater(x, y, text, color) {
