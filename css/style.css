@@ -1,4 +1,14 @@
-/* Rotworm Killer 3.0 — Base Styles */
+/* Rotworm Killer 3.0 — Styles */
+
+:root {
+  --dmg-color:  #ff5555;
+  --exp-color:  #ffdd22;
+  --gold-color: #55ffaa;
+  --hud-bg:     #0e0e0e;
+  --hud-border: #3a3a3a;
+  --hud-text:   #d4d4d4;
+  --hud-muted:  #777;
+}
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -8,28 +18,194 @@
 
 body {
   background: #0a0a0a;
-  color: #e0e0e0;
+  color: var(--hud-text);
   font-family: 'Courier New', monospace;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* ── App layout ──────────────────────────────────────────────── */
+#app {
+  display: flex;
+  flex-direction: row;
+  border: 2px solid var(--hud-border);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+}
+
+/* ── Game board ──────────────────────────────────────────────── */
+#game-board {
+  position: relative;
+  flex-shrink: 0;
+  background-image: url('../sprites/floors/grass.gif');
+  background-repeat: repeat;
+  background-size: 32px 32px;
+  cursor: crosshair;
   overflow: hidden;
 }
 
-#app {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-}
-
-#gameCanvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-#ui-root {
+/* ── Monster ─────────────────────────────────────────────────── */
+.monster-wrap {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  width: 32px;
+  cursor: crosshair;
+}
+
+.monster-name {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  color: #ffeecc;
+  text-shadow: 1px 1px 2px #000, -1px -1px 2px #000;
   pointer-events: none;
 }
+
+.hp-bar-outer {
+  width: 32px;
+  height: 4px;
+  background: #222;
+  border: 1px solid #000;
+  margin-bottom: 1px;
+}
+
+.hp-bar-inner {
+  height: 100%;
+  background: #44dd44;
+  transition: width 0.08s, background-color 0.15s;
+}
+
+.monster-sprite {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.monster-sprite:hover {
+  filter: brightness(1.4);
+}
+
+/* ── Floating numbers ────────────────────────────────────────── */
+@keyframes floatUp {
+  0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-52px); }
+}
+
+.floater {
+  position: absolute;
+  font-weight: bold;
+  font-size: 13px;
+  text-shadow: 1px 1px 2px #000;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: floatUp 0.9s ease-out forwards;
+}
+
+/* ── HUD panel ───────────────────────────────────────────────── */
+#hud {
+  width: 185px;
+  background: var(--hud-bg);
+  border-left: 2px solid var(--hud-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hud-section {
+  padding: 12px 14px;
+}
+
+.hud-divider {
+  height: 1px;
+  background: var(--hud-border);
+  margin: 0 10px;
+}
+
+.hud-title {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--hud-muted);
+  margin-bottom: 8px;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.hud-label {
+  color: var(--hud-muted);
+}
+
+/* EXP bar */
+.hud-bar-wrap {
+  width: 100%;
+  height: 6px;
+  background: #1a1a1a;
+  border: 1px solid #2e2e2e;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  margin-top: 2px;
+}
+
+.hud-exp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2277dd, #55aaff);
+  transition: width 0.3s ease;
+  border-radius: 3px;
+}
+
+/* Weapon row */
+.hud-weapon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hud-weapon-name {
+  font-size: 13px;
+}
+
+.hud-weapon-dmg {
+  font-size: 11px;
+  color: var(--hud-muted);
+  margin-top: 2px;
+}
+
+/* Attack cooldown bar */
+.hud-atk-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #cc3311, #ff6633);
+  transition: width 0.1s linear;
+  border-radius: 3px;
+}
+
+.hud-atk-status {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  color: var(--hud-muted);
+}
+
+.hud-atk-status.ready {
+  color: #44ff88;
+}
+

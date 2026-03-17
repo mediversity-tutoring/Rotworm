@@ -1,4 +1,4 @@
 flask>=3.0
+gunicorn
 python-dotenv
-psycopg2-binary
 flask-cors
