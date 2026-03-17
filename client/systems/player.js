@@ -55,6 +55,8 @@ export function resetProgress() {
   player.unlockedWeapons = new Set([0]);
   player.lastAttackTime  = 0;
 }
+
+export function tryUnlockWeapon(index) {
   const w = WEAPONS[index];
   if (!w)                              return { ok: false, error: 'Unknown weapon' };
   if (player.unlockedWeapons.has(index)) return { ok: false, error: 'Already unlocked' };
