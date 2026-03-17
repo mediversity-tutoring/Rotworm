@@ -167,10 +167,11 @@ async function init() {
       _lastCount = needed;
       syncMonsterPool();
     }
+    const bossAlive = monsters.some((e, idx) => idx < needed && e.m.alive && e.m.type !== 'regular');
     monsters.forEach((entry, i) => {
       const { m, wrap, hpOuter, hpInner, nameLabel, img } = entry;
       if (i >= needed) return;
-      const respawned = m.checkRespawn();
+      const respawned = m.checkRespawn(bossAlive && m.type === 'regular');
       if (!m.alive) { wrap.style.display = 'none'; return; }
       if (respawned) applyMonsterVisuals(entry);
 

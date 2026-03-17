@@ -5,8 +5,8 @@ function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
-const UBER_CHANCE = 0.10; // 10% — checked first
-const BOSS_CHANCE = 0.20; // 20% — checked if uber roll failed
+const UBER_CHANCE = 0.01; // 1%  — checked first
+const BOSS_CHANCE = 0.02; // 2%  — checked if uber roll failed
 
 export class Monster {
   constructor() {
@@ -50,13 +50,17 @@ export class Monster {
     }
   }
 
-  /** Returns true when a fresh respawn just occurred. */
-  checkRespawn() {
+  /** Returns true when a fresh respawn just occurred.
+   * @param {boolean} bossAlive - if true, boss/uber rolls are suppressed */
+  checkRespawn(bossAlive = false) {
     if (!this.alive && Date.now() - this.deathTime >= RESPAWN_DELAY) {
-      const roll = Math.random();
-      const type = roll < UBER_CHANCE                   ? 'uber'
-                 : roll < UBER_CHANCE + BOSS_CHANCE     ? 'boss'
-                 : 'regular';
+      let type = 'regular';
+      if (!bossAlive) {
+        const roll = Math.random();
+        type = roll < UBER_CHANCE                 ? 'uber'
+             : roll < UBER_CHANCE + BOSS_CHANCE   ? 'boss'
+             : 'regular';
+      }
       this.spawn(type);
       return true;
     }
