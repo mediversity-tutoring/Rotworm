@@ -2,18 +2,40 @@
  * Rotworm Killer 3.0 — Client Entry Point
  */
 
-import { BOARD_W, BOARD_H, monsterCount, AREAS }           from './data/config.js';
-import { Monster }                                    from './systems/monster.js';
-import { tryAttack }                                  from './systems/combat.js';
+import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
+import { Monster }                                           from './systems/monster.js';
+import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
-         gainExp, gainGold }                          from './systems/player.js';
-import { apiMe, apiLoad }                            from './systems/auth.js';
-import { startAutoSave }                              from './systems/save.js';
-import { buildHud, refreshHud }                      from './ui/hud.js';
-import { buildWeaponShop, toggleShop, refreshShop }  from './ui/weapons.js';
-import { buildTravelPanel, toggleTravel, refreshTravel, rebuildTravelList } from './ui/areas.js';
-import { buildNavCol, refreshNavCol }                from './ui/nav.js';
-import { buildAuthModal }                            from './ui/auth.js';
+         gainExp, gainGold }                                 from './systems/player.js';
+import { apiMe, apiLoad }                                    from './systems/auth.js';
+import { startAutoSave }                                     from './systems/save.js';
+import { buildHud, refreshHud }                              from './ui/hud.js';
+import { buildWeaponShop, toggleShop, refreshShop }          from './ui/weapons.js';
+import { buildTravelPanel, toggleTravel, refreshTravel,
+         rebuildTravelList }                                  from './ui/areas.js';
+import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
+import { buildAuthModal }                                    from './ui/auth.js';
+import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
+import { computeOfflineGains }                               from './systems/offline.js';
+import * as spells                                           from './systems/spells.js';
+
+function fmtNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
+  return n.toLocaleString();
+}
+
+function showOfflineToast(gold, exp, seconds) {
+  const time = seconds >= 3600
+    ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+    : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+  const el     = document.createElement('div');
+  el.className = 'offline-toast';
+  el.innerHTML = `⏰ Away for ${time} — +${fmtNum(gold)} gp &nbsp;|&nbsp; +${fmtNum(exp)} exp`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
 
 async function init() {
   // ── Auth ─────────────────────────────────────────────────────
@@ -22,10 +44,19 @@ async function init() {
     ? me.username
     : await buildAuthModal();
 
-  // ── Load saved state ─────────────────────────────────────────
+  // ── Load saved state (with offline gains) ────────────────────────
+  let _offlineGains = null;
   try {
     const state = await apiLoad();
-    if (state && !state.error) loadState(state);
+    if (state && !state.error) {
+      const elapsed = state.savedAt ? Date.now() - state.savedAt : 0;
+      if (elapsed > 10000) {
+        _offlineGains = computeOfflineGains(elapsed, state);
+        state.gold    = (state.gold || 0) + _offlineGains.gold;
+        state.exp     = (state.exp  || 0) + _offlineGains.exp;
+      }
+      loadState(state);
+    }
   } catch (_) { /* first visit or network issue — start fresh */ }
 
   // ── Board ─────────────────────────────────────────────────────
@@ -43,9 +74,27 @@ async function init() {
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
-    () => { toggleShop(); toggleTravel(false); refreshShop(); },
-    () => { toggleTravel(); toggleShop(false); },
+    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false);
+            document.getElementById('nav-skills')?.classList.remove('active');
+            refreshShop(); },
+    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false);
+            document.getElementById('nav-skills')?.classList.remove('active'); },
+    () => { const open = toggleSkillTree();
+            if (open) { toggleShop(false); toggleTravel(false); } },
   );
+
+  // ── Skill tree panel ──────────────────────────────────────
+  buildSkillTree();
+  // Close button wired internally; also close when clicking the nav btn again
+  document.getElementById('sk-close')?.addEventListener('click', () => {
+    toggleSkillTree(false);
+    document.getElementById('nav-skills')?.classList.remove('active');
+  });
+
+  // ── Offline toast ──────────────────────────────────────────
+  if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {
+    showOfflineToast(_offlineGains.gold, _offlineGains.exp, _offlineGains.seconds);
+  }
 
   // ── Weapon shop ───────────────────────────────────────────────
   buildWeaponShop();
@@ -129,13 +178,34 @@ async function init() {
     applyMonsterVisuals(entry);
 
     function handleAttack() {
-      const result = tryAttack(m);
+      const needed      = monsterCount(player.level);
+      const liveMonsters = monsters.slice(0, needed).map(e => e.m).filter(mm => mm.alive);
+      const result = tryAttack(m, liveMonsters);
       if (!result) return;
+
+      // Primary hit
       spawnFloater(m.x + m.size / 2, m.y - 4,  `-${result.dmg}`,             'var(--dmg-color)');
       if (result.reward) {
         spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
       }
+
+      // Splash / cleave extras (K7/K8/K3)
+      result.extras?.forEach(({ monster: em, dmg: ed, reward: er }) => {
+        spawnFloater(em.x + em.size / 2, em.y - 4, `-${ed}`, '#ffaa44');
+        if (er) {
+          spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
+          spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
+        }
+      });
+
+      // K11 purge floaters
+      result.purge?.forEach(({ monster: pm, reward: pr }) => {
+        if (pr) {
+          spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
+          spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
+        }
+      });
     }
     img.addEventListener('click',  handleAttack);
     wrap.addEventListener('click', e => { if (e.target !== img) handleAttack(); });
@@ -186,13 +256,152 @@ async function init() {
     });
   }
 
+  // ── Spell visual helpers ─────────────────────────────────────
+  function spawnFireballDiamond(cx, cy) {
+    const RADIUS = 5;
+    const imgs   = [];
+    for (let dx = -RADIUS; dx <= RADIUS; dx++) {
+      const maxDy = RADIUS - Math.abs(dx);
+      for (let dy = -maxDy; dy <= maxDy; dy++) {
+        const x = Math.round(cx + dx * TILE_SIZE - TILE_SIZE / 2);
+        const y = Math.round(cy + dy * TILE_SIZE - TILE_SIZE / 2);
+        if (x < -TILE_SIZE || x > BOARD_W || y < -TILE_SIZE || y > BOARD_H) continue;
+        const img      = document.createElement('img');
+        img.className  = 'fireball-tile';
+        img.src        = 'sprites/effects/fireball_animation.gif';
+        img.style.left = `${x}px`;
+        img.style.top  = `${y}px`;
+        // Stagger slightly based on distance from center for wave effect
+        img.style.animationDelay = `${(Math.abs(dx) + Math.abs(dy)) * 18}ms`;
+        board.appendChild(img);
+        imgs.push(img);
+      }
+    }
+    setTimeout(() => imgs.forEach(img => img.remove()), 1100);
+  }
+
+  function spawnMissileProjectile(target) {
+    const startX = BOARD_W / 2 - 4;
+    const startY = BOARD_H / 2 - 4;
+    const endX   = target.x + target.size / 2 - 4;
+    const endY   = target.y + target.size / 2 - 4;
+
+    const el       = document.createElement('div');
+    el.className   = 'missile-projectile';
+    el.style.left  = `${startX}px`;
+    el.style.top   = `${startY}px`;
+    board.appendChild(el);
+
+    // Force reflow then transition to target
+    el.getBoundingClientRect();
+    el.style.left = `${endX}px`;
+    el.style.top  = `${endY}px`;
+
+    setTimeout(() => {
+      el.remove();
+      const exp      = document.createElement('div');
+      exp.className  = 'missile-explosion';
+      exp.style.left = `${endX + 4}px`;
+      exp.style.top  = `${endY + 4}px`;
+      board.appendChild(exp);
+      setTimeout(() => exp.remove(), 400);
+    }, 300);
+  }
+
+  function spawnExplosionOverlay() {
+    const el     = document.createElement('div');
+    el.className = 'ultimate-explosion-overlay';
+    board.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+  }
+
+  function flashMonster(m, cssClass, duration = 500) {
+    const entry = monsters.find(e => e.m === m);
+    if (!entry) return;
+    entry.img.classList.remove(cssClass);
+    void entry.img.offsetWidth; // restart animation
+    entry.img.classList.add(cssClass);
+    setTimeout(() => entry.img.classList.remove(cssClass), duration);
+  }
+
+  // ── Spell tick dispatcher ────────────────────────────────────
+  function tickSpells() {
+    const needed = monsterCount(player.level);
+    const alive  = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
+    if (alive.length === 0) return;
+
+    // ─ Auto-attack ─
+    const autoHits = spells.tickAutoAttack(alive);
+    if (autoHits) {
+      autoHits.forEach(({ m, dmg, reward }) => {
+        flashMonster(m, 'auto-hit-flash', 180);
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ffaa44');
+        if (reward) {
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+        }
+      });
+    }
+
+    // ─ Fireball ─
+    const fb = spells.tickFireball(alive);
+    if (fb) {
+      spawnFireballDiamond(fb.cx, fb.cy);
+      fb.hits.forEach(({ m, dmg, reward }) => {
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ff6600');
+        if (reward) {
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+        }
+      });
+    }
+
+    // ─ Magic Missile / Ultimate Explosion ─
+    const mm = spells.tickMissile(alive);
+    if (mm) {
+      if (mm.explosion) {
+        spawnExplosionOverlay();
+        mm.hits.forEach(({ m, reward }) => {
+          if (reward) {
+            spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+          }
+        });
+      } else {
+        mm.hits.forEach(({ m, dmg, reward }) => {
+          spawnMissileProjectile(m);
+          spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,              '#44aaff');
+          if (reward) {
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+            spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
+          }
+        });
+      }
+    }
+
+    // ─ Sudden Death ─
+    const sd = spells.tickSuddenDeath(alive);
+    if (sd) {
+      flashMonster(sd.m, 'sd-hit-flash', 500);
+      spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 4,  `-${sd.dmg}`,              '#ff0044');
+      if (sd.reward) {
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
+      }
+      if (spells.isDoubleDmgActive()) {
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, '⚡ DOUBLE DMG!', '#ff6622');
+      }
+    }
+  }
+
   // Initial pool
   syncMonsterPool();
   _lastCount = monsterCount(player.level);
 
-  // ── Game loop ─────────────────────────────────────────────────
+  // ── Game loop ────────────────────────────────────────────
   function gameLoop() {
     syncMonsters();
+    tickSpells();
     refreshHud();
     refreshNavCol();
     refreshTravel();

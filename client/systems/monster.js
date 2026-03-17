@@ -1,5 +1,6 @@
 import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
 import { player } from './player.js';
+import * as sk from './skills.js';
 
 function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
@@ -55,10 +56,17 @@ export class Monster {
   checkRespawn(bossAlive = false) {
     if (!this.alive && Date.now() - this.deathTime >= RESPAWN_DELAY) {
       let type = 'regular';
-      if (!bossAlive) {
-        const roll = Math.random();
-        type = roll < UBER_CHANCE                 ? 'uber'
-             : roll < UBER_CHANCE + BOSS_CHANCE   ? 'boss'
+      if (this._forceUber) {
+        // K10: forced uber boss next spawn
+        type = 'uber';
+        this._forceUber = false;
+      } else if (!bossAlive) {
+        const bonus      = sk.bossSpawnBonus();
+        const uberChance = UBER_CHANCE + bonus.uber;
+        const bossChance = BOSS_CHANCE + bonus.boss;
+        const roll       = Math.random();
+        type = roll < uberChance                   ? 'uber'
+             : roll < uberChance + bossChance      ? 'boss'
              : 'regular';
       }
       this.spawn(type);
