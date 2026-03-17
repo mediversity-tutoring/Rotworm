@@ -94,6 +94,18 @@ async function init() {
   let   _lastCount = 0;
   let   _lastAreaIndex = player.areaIndex;
 
+  function applyMonsterVisuals(entry) {
+    const { m, wrap, hpOuter, nameLabel, img } = entry;
+    img.src             = m.sprite;
+    img.style.width     = `${m.size}px`;
+    img.style.height    = `${m.size}px`;
+    wrap.style.width    = `${m.size}px`;
+    hpOuter.style.width = `${m.size}px`;
+    nameLabel.className = `monster-name${
+      m.type === 'uber' ? ' uber-name' : m.type === 'boss' ? ' boss-name' : ''
+    }`;
+  }
+
   function makeMonsterEl(m) {
     const wrap = document.createElement('div');
     wrap.className = 'monster-wrap';
@@ -105,17 +117,16 @@ async function init() {
     hpOuter.appendChild(hpInner);
 
     const nameLabel = document.createElement('div');
-    nameLabel.className = 'monster-name';
-
     const img = document.createElement('img');
     img.className = 'monster-sprite';
-    img.src       = m.sprite;
-    img.alt       = m.name;
 
     wrap.appendChild(nameLabel);
     wrap.appendChild(hpOuter);
     wrap.appendChild(img);
     board.appendChild(wrap);
+
+    const entry = { m, wrap, hpOuter, hpInner, nameLabel, img };
+    applyMonsterVisuals(entry);
 
     function handleAttack() {
       const result = tryAttack(m);
@@ -129,7 +140,7 @@ async function init() {
     img.addEventListener('click',  handleAttack);
     wrap.addEventListener('click', e => { if (e.target !== img) handleAttack(); });
 
-    return { m, wrap, hpInner, nameLabel, img };
+    return entry;
   }
 
   function syncMonsterPool() {
@@ -145,22 +156,23 @@ async function init() {
   function syncMonsters() {
     const needed = monsterCount(player.level);
 
-    // Area change — force-respawn all monsters with new monster type
+    // Area change — force-respawn all monsters as regular type
     if (player.areaIndex !== _lastAreaIndex) {
       _lastAreaIndex = player.areaIndex;
       _lastCount     = 0;
-      monsters.forEach(({ m, img }) => { m.spawn(); img.src = m.sprite; });
+      monsters.forEach(entry => { entry.m.spawn('regular'); applyMonsterVisuals(entry); });
     }
 
     if (needed !== _lastCount) {
       _lastCount = needed;
       syncMonsterPool();
     }
-    monsters.forEach(({ m, wrap, hpInner, nameLabel, img }, i) => {
+    monsters.forEach((entry, i) => {
+      const { m, wrap, hpOuter, hpInner, nameLabel, img } = entry;
       if (i >= needed) return;
       const respawned = m.checkRespawn();
       if (!m.alive) { wrap.style.display = 'none'; return; }
-      if (respawned) img.src = m.sprite;
+      if (respawned) applyMonsterVisuals(entry);
 
       wrap.style.display = 'block';
       wrap.style.left    = `${m.x}px`;

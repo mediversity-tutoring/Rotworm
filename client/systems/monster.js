@@ -5,29 +5,40 @@ function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
+const UBER_CHANCE = 0.01; // 1%  — checked first
+const BOSS_CHANCE = 0.02; // 2%  — checked if uber roll failed
+
 export class Monster {
   constructor() {
     this.alive     = false;
     this.deathTime = null;
-    this.spawn();
+    this.spawn('regular');
   }
 
-  spawn() {
-    const d       = AREAS[player.areaIndex].monster;
-    this.name     = d.name;
-    this.maxHp    = d.maxHp;
-    this.hp       = d.maxHp;
-    this.exp      = d.exp;
-    this.goldMin  = d.goldMin;
-    this.goldMax  = d.goldMax;
-    this.size     = d.size;
-    this.sprite   = d.sprite;
-    this.alive    = true;
-    // Random tile, 2-tile padding from each edge
-    this.tileX    = randInt(2, BOARD_COLS - 3);
-    this.tileY    = randInt(2, BOARD_ROWS - 3);
-    this.x        = this.tileX * TILE_SIZE;
-    this.y        = this.tileY * TILE_SIZE;
+  spawn(type = 'regular') {
+    const area = AREAS[player.areaIndex];
+    const base = area.monster;
+    const mult = type === 'uber' ? 20 : type === 'boss' ? 10 : 1;
+
+    this.type    = type;
+    this.name    = type === 'uber' ? `Uber ${area.boss.name}`
+                 : type === 'boss' ? area.boss.name
+                 : base.name;
+    this.sprite  = type !== 'regular' ? area.boss.sprite : base.sprite;
+    this.maxHp   = base.maxHp * mult;
+    this.hp      = this.maxHp;
+    this.exp     = base.exp * mult;
+    this.goldMin = base.goldMin * mult;
+    this.goldMax = base.goldMax * mult;
+    this.size    = type !== 'regular' ? 64 : 32;
+    this.alive   = true;
+
+    // Bosses occupy 2 tiles — use slightly larger edge padding
+    const pad  = type !== 'regular' ? 3 : 2;
+    this.tileX = randInt(pad, BOARD_COLS - pad - 1);
+    this.tileY = randInt(pad, BOARD_ROWS - pad - 1);
+    this.x     = this.tileX * TILE_SIZE;
+    this.y     = this.tileY * TILE_SIZE;
   }
 
   takeDamage(amount) {
@@ -42,7 +53,11 @@ export class Monster {
   /** Returns true when a fresh respawn just occurred. */
   checkRespawn() {
     if (!this.alive && Date.now() - this.deathTime >= RESPAWN_DELAY) {
-      this.spawn();
+      const roll = Math.random();
+      const type = roll < UBER_CHANCE                   ? 'uber'
+                 : roll < UBER_CHANCE + BOSS_CHANCE     ? 'boss'
+                 : 'regular';
+      this.spawn(type);
       return true;
     }
     return false;

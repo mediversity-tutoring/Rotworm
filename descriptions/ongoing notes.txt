@@ -19,3 +19,5 @@ Great Fireball (Fireball) - the game casts a "diamond shape" using a fireball an
 
 Heavy Magic Missile - automatically targets 1 (or 2, or 3 - depends on the later upgrades) monsters and deals damage to them. Works offline. We need a cooldown bar.
 
+Ultimate explosion - triggered by HMM - damaged all the monsters on the screen with explosion. We need a cooldown bar. Works offline.
+
