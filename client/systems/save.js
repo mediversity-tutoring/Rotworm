@@ -1,5 +1,5 @@
-import { getSerializable, loadState } from './player.js';
-import { apiSave, apiLoad }            from './auth.js';
+import { getSerializable } from './player.js';
+import { apiSave }         from './auth.js';
 
 const SAVE_INTERVAL = 60_000; // 60 seconds
 
@@ -17,12 +17,7 @@ export function startAutoSave() {
 
 export async function saveNow() {
   try {
-    const res = await apiSave(getSerializable());
-    if (res && res.cheating) {
-      console.warn('[Save] Rejected by server:', res.detail);
-      const state = await apiLoad();
-      if (state && !state.error) loadState(state);
-    }
+    await apiSave(getSerializable());
   } catch (err) {
     console.warn('[Save] Failed:', err);
   }

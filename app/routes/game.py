@@ -16,9 +16,8 @@ _RAT_EXP           = 5
 _RAT_GOLD_MAX      = 3
 _TOLERANCE         = 5.0   # generous margin to avoid false positives
 
-_MAX_KILLS_PER_SEC = 1 / _ATTACK_COOLDOWN_S          # ~3.33
-_MAX_EXP_PER_SEC   = _MAX_KILLS_PER_SEC * _RAT_EXP * _TOLERANCE   # ~83
-_MAX_GOLD_PER_SEC  = _MAX_KILLS_PER_SEC * _RAT_GOLD_MAX * _TOLERANCE  # ~50
+_MAX_EXP_PER_SEC  = 1_500_000  # end-game cap
+_MAX_GOLD_PER_SEC =    50_000  # end-game cap
 
 _WEAPONS = [
     {'level': 1,   'cost': 0},
@@ -146,9 +145,7 @@ def save():
     violation = _validate_save(level, exp, gold, w_index, unlocked_list,
                                prev_row, now)
     if violation:
-        return jsonify({
-            'error': 'Save rejected', 'cheating': True, 'detail': violation,
-        }), 422
+        print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
 
     unlocked = json.dumps(unlocked_list)
     execute(
