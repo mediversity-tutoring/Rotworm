@@ -5,8 +5,8 @@ function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
-const UBER_CHANCE = 0.01; // 1%  — checked first
-const BOSS_CHANCE = 0.02; // 2%  — checked if uber roll failed
+const UBER_CHANCE = 0.10; // 10% — checked first
+const BOSS_CHANCE = 0.20; // 20% — checked if uber roll failed
 
 export class Monster {
   constructor() {
