@@ -240,7 +240,141 @@ body {
 }
 .test-btn:hover { background: #1f1508; border-color: #7a5522; }
 
-/* ── Auth modal ───────────────────────────────────────────────── */
+.btn-buy-ready {
+  color: #ccaa00;
+  border-color: #5a4500;
+  background: #100d00;
+  animation: pulse-gold 2.5s ease-in-out infinite;
+}
+
+@keyframes pulse-gold {
+  0%, 100% { box-shadow: none; }
+  50%       { box-shadow: 0 0 7px rgba(200,160,0,0.45); }
+}
+
+.btn-buy-ready:hover:not(:disabled) {
+  background: #201800;
+  border-color: #ccaa00;
+  color: #ffdd44;
+}
+
+/* ── Nav column ─────────────────────────────────────────────── */
+#nav-col {
+  width: 72px;
+  background: #080808;
+  border-left: 2px solid var(--hud-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 0;
+  gap: 6px;
+  align-self: stretch;
+}
+
+.nav-btn {
+  width: 54px;
+  height: 54px;
+  background: #121212;
+  border: 1px solid var(--hud-border);
+  color: #999;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 4px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  padding: 0;
+  line-height: 1;
+}
+
+.nav-icon  { font-size: 20px; line-height: 1; }
+.nav-label { font-family: 'Courier New', monospace; font-size: 7px; color: #555; letter-spacing: 0.5px; }
+
+.nav-btn:hover:not(.soon) { background: #1e1e1e; border-color: #555; color: #ddd; }
+.nav-btn:hover:not(.soon) .nav-label { color: #888; }
+.nav-btn.soon     { opacity: 0.25; cursor: default; }
+.nav-btn.active   { border-color: var(--accent); background: #0d1520; color: #fff; }
+.nav-btn.active .nav-label { color: var(--accent); }
+
+.nav-save-wrap {
+  margin-top: auto;
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 3px;
+  border-top: 1px solid var(--hud-border);
+}
+
+.nav-save-label {
+  font-family: 'Courier New', monospace;
+  font-size: 7px;
+  letter-spacing: 1.5px;
+  color: #333;
+}
+
+.nav-bar-outer {
+  width: 44px;
+  height: 3px;
+  background: #1a1a1a;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.nav-save-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1a5533, #33aa66);
+  transition: width 1s linear;
+}
+
+.nav-save-status {
+  font-family: 'Courier New', monospace;
+  font-size: 9px;
+  color: #333;
+}
+
+/* ── Dev overlay ───────────────────────────────────────────── */
+#dev-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.6);
+  border-right: 1px solid #1e1e1e;
+  border-bottom: 1px solid #1e1e1e;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: all;
+}
+
+.dev-title {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #444;
+  text-transform: uppercase;
+  margin-bottom: 1px;
+}
+
+.dev-btn {
+  background: #0e0e0e;
+  border: 1px solid #222;
+  color: #775522;
+  font-family: 'Courier New', monospace;
+  font-size: 9px;
+  padding: 3px 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+}
+.dev-btn:hover   { background: #181000; border-color: #553311; }
+.dev-reset       { color: #882222; border-color: #3a1111; margin-top: 3px; }
+.dev-reset:hover { background: #180000; border-color: #882222; }
 #auth-modal {
   position: fixed;
   inset: 0;

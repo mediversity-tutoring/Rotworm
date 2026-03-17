@@ -64,7 +64,7 @@ export function refreshShop() {
       let title = '';
       if (!canLevel)  title = `Need level ${w.level}`;
       else if (!canAfford) title = 'Not enough gold';
-      actionHtml = `<button class="btn-buy" data-i="${i}"
+      actionHtml = `<button class="btn-buy ${canLevel && canAfford ? 'btn-buy-ready' : ''}" data-i="${i}"
         ${!canLevel || !canAfford ? 'disabled' : ''}
         title="${title}">Buy</button>`;
     }

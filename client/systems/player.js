@@ -46,7 +46,15 @@ export function getSerializable() {
   };
 }
 
-export function tryUnlockWeapon(index) {
+export function resetProgress() {
+  player.gold            = 0;
+  player.exp             = 0;
+  player.level           = 1;
+  player.expToNext       = expForLevel(1);
+  player.weaponIndex     = 0;
+  player.unlockedWeapons = new Set([0]);
+  player.lastAttackTime  = 0;
+}
   const w = WEAPONS[index];
   if (!w)                              return { ok: false, error: 'Unknown weapon' };
   if (player.unlockedWeapons.has(index)) return { ok: false, error: 'Already unlocked' };

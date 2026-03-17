@@ -6,9 +6,9 @@ export const BOARD_W    = TILE_SIZE * BOARD_COLS; // 896
 export const BOARD_H    = TILE_SIZE * BOARD_ROWS; // 704
 
 // ── Monster count ────────────────────────────────────────────
-// 1 monster at level 1, +1 per 20 levels, capped at 20
+// Default 10, +1 per 20 levels, hard cap 20
 export function monsterCount(level) {
-  return Math.min(20, 1 + Math.floor(level / 20));
+  return Math.min(20, 10 + Math.floor(level / 20));
 }
 
 // ── Combat ────────────────────────────────────────────────────

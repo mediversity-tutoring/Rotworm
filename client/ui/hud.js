@@ -1,7 +1,6 @@
-import { player, gainExp, gainGold, getWeapon } from '../systems/player.js';
-import { ATTACK_COOLDOWN }                       from '../data/config.js';
-import { getNextSaveAt }                         from '../systems/save.js';
-import { apiLogout }                             from '../systems/auth.js';
+import { player, getWeapon } from '../systems/player.js';
+import { ATTACK_COOLDOWN }   from '../data/config.js';
+import { apiLogout }         from '../systems/auth.js';
 
 function fmt(n) {
   if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '') + 'B';
@@ -46,44 +45,10 @@ export function buildHud(username) {
 
     <div class="hud-divider"></div>
 
-    <div class="hud-section hud-actions">
-      <button id="shop-btn" class="hud-btn">⚔ Weapons</button>
-    </div>
-
-    <div class="hud-divider"></div>
-
-    <div class="hud-section">
-      <div class="hud-title">Auto-Save</div>
-      <div class="hud-bar-wrap"><div id="hud-save-fill" class="hud-save-fill"></div></div>
-      <div id="hud-save-status" class="hud-save-status">saving in 60s</div>
-    </div>
-
-    <div class="hud-divider"></div>
-
-    <div class="hud-section">
-      <div class="hud-title hud-test-label">⚙ Test Buttons</div>
-      <div class="hud-test-grid">
-        <button class="hud-btn test-btn" id="test-1k-exp">+1K EXP</button>
-        <button class="hud-btn test-btn" id="test-100k-exp">+100K EXP</button>
-        <button class="hud-btn test-btn" id="test-1k-gp">+1K GP</button>
-        <button class="hud-btn test-btn" id="test-100k-gp">+100K GP</button>
-      </div>
-    </div>
-
-    <div class="hud-divider"></div>
-
     <div class="hud-section">
       <button id="logout-btn" class="hud-btn hud-btn-danger">Logout</button>
     </div>
   `;
-
-  // (no save button handler — replaced by countdown)
-
-  // Test buttons
-  document.getElementById('test-1k-exp').addEventListener('click',   () => gainExp(1_000));
-  document.getElementById('test-100k-exp').addEventListener('click', () => gainExp(100_000));
-  document.getElementById('test-1k-gp').addEventListener('click',    () => gainGold(1_000));
-  document.getElementById('test-100k-gp').addEventListener('click',  () => gainGold(100_000));
 
   // Logout
   document.getElementById('logout-btn').addEventListener('click', async () => {
@@ -111,16 +76,6 @@ export function refreshHud() {
     document.getElementById('hud-weapon-icon').alt     = weapon.name;
     document.getElementById('hud-weapon-name').textContent = weapon.name;
     document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}–${weapon.maxDmg} dmg`;
-  }
-
-  // Save countdown
-  const nextSave = getNextSaveAt();
-  if (nextSave > 0) {
-    const remaining = Math.max(0, nextSave - Date.now());
-    const frac60    = remaining / 60_000;
-    const secs      = Math.ceil(remaining / 1000);
-    document.getElementById('hud-save-fill').style.width  = `${(1 - frac60) * 100}%`;
-    document.getElementById('hud-save-status').textContent = `saving in ${secs}s`;
   }
 
   document.getElementById('hud-atk-fill').style.width = `${frac * 100}%`;

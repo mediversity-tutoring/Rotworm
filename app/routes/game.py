@@ -51,6 +51,20 @@ def save():
     return jsonify({'ok': True})
 
 
+@game_bp.route('/api/reset', methods=['POST'])
+def reset():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not authenticated'}), 401
+    user_id = session['user_id']
+    execute(
+        """UPDATE player_state SET level=1, exp=0, gold=0,
+           weapon_index=0, unlocked_weapons='[0]', last_saved=?
+           WHERE user_id=?""",
+        [int(time.time()), user_id],
+    )
+    return jsonify({'ok': True})
+
+
 @game_bp.route('/api/load')
 def load():
     if 'user_id' not in session:
