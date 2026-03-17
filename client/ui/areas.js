@@ -32,11 +32,18 @@ export function toggleTravel(forceState) {
   const panel = document.getElementById('travel-panel');
   if (!panel) return;
   panel.classList.toggle('open', _panelOpen);
-  if (_panelOpen) refreshTravel();
+  if (_panelOpen) rebuildTravelList();
 }
 
+/** Called from game loop — only updates the meta bar, never destroys the list. */
 export function refreshTravel() {
   if (!_panelOpen) return;
+  const meta = document.getElementById('travel-meta');
+  if (meta) meta.textContent = `Level ${player.level}  ·  ${fmt(player.gold)} gp`;
+}
+
+/** Full rebuild — called on open and after a successful travel. */
+export function rebuildTravelList() {
   const meta = document.getElementById('travel-meta');
   const list = document.getElementById('travel-list');
   if (!list) return;
@@ -94,7 +101,7 @@ export function refreshTravel() {
     btn.addEventListener('click', () => {
       const ok = travelTo(parseInt(btn.dataset.i));
       if (ok && _onTravel) _onTravel();
-      if (ok) refreshTravel();
+      if (ok) rebuildTravelList();
     });
   });
 }

@@ -1,0 +1,63 @@
+ESSENCE DROP SYSTEM – SUMMARY
+
+------------------------------------------------------------
+1. ESSENCE DROP CHANCE PER TIER
+(Linear from 2% to 12%)
+
+Tier 1: 2%
+Tier 2: 3%
+Tier 3: 4%
+Tier 4: 5%
+Tier 5: 6%
+Tier 6: 7%
+Tier 7: 8%
+Tier 8: 9%
+Tier 9: 10%
+Tier 10: 11%
+Tier 11: 12%
+
+Mechanic:
+On monster kill, roll once against the tier’s drop chance.
+If successful, drop exactly 1 essence.
+
+------------------------------------------------------------
+2. ESSENCE RARITY DISTRIBUTION PER TIER
+(Conditional on drop. Higher tiers drop rarer essences more often.)
+
+Tier 1:  Green 90%, Blue 8%,  Yellow 2%,  Red 0%
+Tier 2:  Green 88%, Blue 8%,  Yellow 3%,  Red 1%
+Tier 3:  Green 85%, Blue 9%,  Yellow 4%,  Red 2%
+Tier 4:  Green 82%, Blue 10%, Yellow 5%,  Red 3%
+Tier 5:  Green 78%, Blue 11%, Yellow 7%,  Red 4%
+Tier 6:  Green 74%, Blue 12%, Yellow 9%,  Red 5%
+Tier 7:  Green 70%, Blue 13%, Yellow 11%, Red 6%
+Tier 8:  Green 65%, Blue 15%, Yellow 13%, Red 7%
+Tier 9:  Green 60%, Blue 17%, Yellow 14%, Red 9%
+Tier 10: Green 55%, Blue 18%, Yellow 15%, Red 12%
+Tier 11: Green 50%, Blue 20%, Yellow 15%, Red 15%
+
+Mechanic:
+If an essence drops, roll once using the tier’s rarity distribution.
+
+------------------------------------------------------------
+3. EXPECTED KILLS FOR 5 GREEN + 5 BLUE ESSENCES (TIER 4)
+
+Tier 4 drop chance: 5%
+Tier 4 rarity distribution:
+Green 82%
+Blue 10%
+
+Expected drop per kill:
+Green: 0.05 * 0.82 = 0.041 (4.1% per kill)
+Blue:  0.05 * 0.10 = 0.005 (0.5% per kill)
+
+Kills needed:
+5 green  = 5 / 0.041 ≈ 122 kills
+5 blue   = 5 / 0.005 = 1000 kills
+
+Result:
+You need approximately 1000 tier-4 kills to obtain 5 green and 5 blue essences.
+(Green completes earlier; blue is the bottleneck.)
+
+------------------------------------------------------------
+END OF FILE

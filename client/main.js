@@ -11,7 +11,7 @@ import { apiMe, apiLoad }                            from './systems/auth.js';
 import { startAutoSave }                              from './systems/save.js';
 import { buildHud, refreshHud }                      from './ui/hud.js';
 import { buildWeaponShop, toggleShop, refreshShop }  from './ui/weapons.js';
-import { buildTravelPanel, toggleTravel, refreshTravel } from './ui/areas.js';
+import { buildTravelPanel, toggleTravel, refreshTravel, rebuildTravelList } from './ui/areas.js';
 import { buildNavCol, refreshNavCol }                from './ui/nav.js';
 import { buildAuthModal }                            from './ui/auth.js';
 
@@ -44,39 +44,38 @@ async function init() {
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
     () => { toggleShop(); toggleTravel(false); refreshShop(); },
-    () => { toggleTravel(); toggleShop(false); refreshTravel(); },
+    () => { toggleTravel(); toggleShop(false); },
   );
 
   // ── Weapon shop ───────────────────────────────────────────────
   buildWeaponShop();
 
   // ── Travel panel ─────────────────────────────────────────────
-  buildTravelPanel(() => { updateBoardBg(); refreshShop(); });
+  buildTravelPanel(() => { updateBoardBg(); refreshShop(); rebuildTravelList(); });
 
-  // ── Dev overlay (only with ?dev in URL) ────────────────────────
-  if (new URLSearchParams(window.location.search).has('dev')) {
-    const devOverlay = document.createElement('div');
-    devOverlay.id = 'dev-overlay';
-    devOverlay.innerHTML = `
-      <div class="dev-title">⚙ DEV</div>
-      <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
-      <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
-      <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
-      <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
-      <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
-    `;
-    board.appendChild(devOverlay);
+  // ── Dev overlay ───────────────────────────────────────────────
+  const devOverlay = document.createElement('div');
+  devOverlay.id = 'dev-overlay';
+  devOverlay.innerHTML = `
+    <div class="dev-title">⚙ DEV</div>
+    <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
+    <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
+    <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
+    <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
+    <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
+  `;
+  board.appendChild(devOverlay);
 
-    document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
-    document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
-    document.getElementById('dev-1k-gp').addEventListener('click',    () => gainGold(1_000));
-    document.getElementById('dev-100k-gp').addEventListener('click',  () => gainGold(100_000));
-    document.getElementById('dev-reset').addEventListener('click', async () => {
-      if (!confirm('Reset ALL progress? This cannot be undone.')) return;
-      await fetch('/api/reset', { method: 'POST' });
-      resetProgress();
-    });
-  }
+  document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
+  document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
+  document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);   rebuildTravelList(); });
+  document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000); rebuildTravelList(); });
+  document.getElementById('dev-reset').addEventListener('click', async () => {
+    if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+    await fetch('/api/reset', { method: 'POST' });
+    resetProgress();
+    rebuildTravelList();
+  });
 
   // ── Floating numbers ──────────────────────────────────────────
   function spawnFloater(x, y, text, color) {
