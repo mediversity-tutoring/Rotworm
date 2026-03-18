@@ -16,13 +16,8 @@ export function startAutoSave() {
     _nextSaveAt = Date.now() + SAVE_INTERVAL;
   }, SAVE_INTERVAL);
 
-  // Save when the tab becomes hidden (user switches tab or minimises)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) saveNow();
-  });
-
-  // Last-resort save when the player closes/navigates away
-  window.addEventListener('beforeunload', () => {
+  // Shared beacon helper — fetch gets cancelled when tab hides, sendBeacon doesn't
+  function _beacon() {
     try {
       const state = getSerializable();
       state.potions = serializePotions();
@@ -30,7 +25,15 @@ export function startAutoSave() {
         [JSON.stringify(state)], { type: 'application/json' }
       ));
     } catch (_) { /* best-effort */ }
+  }
+
+  // Save when the tab becomes hidden (switch tab, minimise, lock screen)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) _beacon();
   });
+
+  // Save when the player closes or navigates away
+  window.addEventListener('beforeunload', _beacon);
 }
 
 export async function saveNow() {

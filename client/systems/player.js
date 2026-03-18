@@ -95,6 +95,12 @@ export function loadState(state) {
   player.weaponIndex     = state.weaponIndex;
   player.unlockedWeapons = new Set(state.unlockedWeapons);
   player.expToNext       = expForLevel(player.level);
+  // Offline gains may push exp past the level threshold — normalize
+  while (player.exp >= player.expToNext) {
+    player.exp      -= player.expToNext;
+    player.level    += 1;
+    player.expToNext = expForLevel(player.level);
+  }
   player.areaIndex       = state.areaIndex    ?? 0;
   player.maxAreaIndex    = state.maxAreaIndex ?? 0;
   player.skillLevels     = state.skillLevels  ?? {};

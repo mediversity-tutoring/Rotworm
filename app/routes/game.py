@@ -8,7 +8,7 @@ game_bp = Blueprint('game', __name__)
 
 # In-memory rate limiter (per-process): user_id -> last save unix timestamp
 _last_save: dict[int, int] = {}
-SAVE_RATE_LIMIT = 60  # minimum seconds between saves
+SAVE_RATE_LIMIT = 20  # minimum seconds between saves (beacon/emergency saves need <60s)
 
 # Banned/deleted user IDs — saves rejected instantly without hitting the DB
 _banned_ids: set[int] = set()
