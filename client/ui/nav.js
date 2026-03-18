@@ -18,8 +18,8 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <span class="nav-label">Skills</span>
     </button>
     <button class="nav-btn" id="nav-backpack">
-      <span class="nav-icon">🎢</span>
-      <span class="nav-label">Backpack</span>
+      <span class="nav-icon">⚗</span>
+      <span class="nav-label">Crafting</span>
     </button>
     <button class="nav-btn soon" title="Coming soon">
       <span class="nav-icon">📊</span>

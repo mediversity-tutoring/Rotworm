@@ -27,7 +27,7 @@ export function buildBackpack() {
   panel.id = 'backpack-panel';
   panel.innerHTML = `
     <div class="bp-header">
-      <span class="bp-title">🎒 BACKPACK</span>
+      <span class="bp-title">⚗ CRAFTING</span>
       <button id="bp-close" class="bp-close-btn">✕</button>
     </div>
 
@@ -86,6 +86,21 @@ export function buildBackpack() {
     );
     _renderCraftingContent();
   });
+
+  // Event delegation on the container — survives innerHTML replacement
+  document.getElementById('bp-crafting-content').addEventListener('click', e => {
+    const btn = e.target.closest('.bp-craft-btn');
+    if (!btn || btn.disabled) return;
+    const type  = btn.dataset.type;
+    const check = canCraft(type, player);
+    if (!check.ok) return;
+    consumeCraftingMaterials(type, player);
+    activatePotion(type);
+    _renderCraftingContent();
+    _renderActivePotions();
+    _updateCounts();
+    _showCraftToast(CRAFTING_RECIPES[type].name);
+  });
 }
 
 // ── Toggle ─────────────────────────────────────────────────────────────
@@ -102,18 +117,21 @@ export function toggleBackpack(force) {
 // ── Refresh ─────────────────────────────────────────────────────────────
 
 export function refreshBackpack() {
+  if (!_open) return; // don't rebuild DOM when panel is hidden
+  _updateCounts();
+  _renderActivePotions();
+  _renderCraftingContent();
+}
+
+function _updateCounts() {
   ESSENCE_ROWS.forEach(e => {
     const el = document.getElementById(`bp-essence-${e.key}`);
     if (el) el.textContent = fmt(player.essences[e.key] || 0);
   });
-
   const bossEl = document.getElementById('bp-core-boss');
   const uberEl = document.getElementById('bp-core-uber');
   if (bossEl) bossEl.textContent = fmt(player.bossCores ?? 0);
   if (uberEl) uberEl.textContent = fmt(player.uberCores ?? 0);
-
-  _renderActivePotions();
-  _renderCraftingContent();
 }
 
 // ── Active potions widget ──────────────────────────────────────────────
@@ -157,11 +175,11 @@ function _renderCraftingContent() {
   if (!group) return;
 
   container.innerHTML = group.potions.map(type => {
-    const recipe = CRAFTING_RECIPES[type];
-    const ing    = getActiveRecipe(type);
-    const check  = canCraft(type, player);
-    const locked = player.level < recipe.levelReq;
-    const ingStr = formatIngredients(ing);
+    const recipe  = CRAFTING_RECIPES[type];
+    const ing     = getActiveRecipe(type);
+    const check   = canCraft(type, player);
+    const locked  = player.level < recipe.levelReq;
+    const ingStr  = formatIngredients(ing);
     const goldStr = fmt(recipe.goldCost);
 
     return `<div class="bp-recipe${locked ? ' bp-recipe-locked' : ''}">
@@ -181,18 +199,7 @@ function _renderCraftingContent() {
       }
     </div>`;
   }).join('');
-
-  container.querySelectorAll('.bp-craft-btn:not([disabled])').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const type  = btn.dataset.type;
-      const check = canCraft(type, player);
-      if (!check.ok) return;
-      consumeCraftingMaterials(type, player);
-      activatePotion(type);
-      refreshBackpack();
-      _showCraftToast(CRAFTING_RECIPES[type].name);
-    });
-  });
+  // No per-button listeners here — handled by delegation in buildBackpack()
 }
 
 function _showCraftToast(name) {
