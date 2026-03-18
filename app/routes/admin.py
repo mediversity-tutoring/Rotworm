@@ -6,8 +6,8 @@ import os
 import time
 import html as _html
 
-from flask import Blueprint, request, Response
-from app.db import pipeline, rows_as_dicts
+from flask import Blueprint, request, Response, jsonify
+from app.db import pipeline, execute, rows_as_dicts
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -62,13 +62,13 @@ def admin_dashboard():
              'AVG(CAST(level AS REAL)) as avg_level, MAX(level) as max_level, '
              'SUM(total_kills) as sum_kills, SUM(total_clicks) as sum_clicks, '
              'SUM(total_gold) as sum_gold FROM player_state', None),
-            # 8: top 10 players by total clicks
-            ('SELECT u.username, ps.level, ps.total_clicks, ps.total_kills, '
+            # 8: top 15 players by total clicks
+            ('SELECT u.id, u.username, ps.level, ps.total_clicks, ps.total_kills, '
              'ps.total_gold, ps.last_saved '
              'FROM player_state ps JOIN users u ON u.id = ps.user_id '
-             'ORDER BY ps.total_clicks DESC LIMIT 10', None),
+             'ORDER BY ps.total_clicks DESC LIMIT 15', None),
             # 9: players active in last hour
-            ('SELECT u.username, ps.level, ps.total_clicks, ps.last_saved '
+            ('SELECT u.id, u.username, ps.level, ps.total_clicks, ps.last_saved '
              'FROM player_state ps JOIN users u ON u.id = ps.user_id '
              'WHERE ps.last_saved > ? ORDER BY ps.last_saved DESC', [now - 3600]),
         ])
@@ -96,23 +96,31 @@ def admin_dashboard():
     top_players    = rows_as_dicts(results[8])
     recent_players = rows_as_dicts(results[9])
 
+    def _del_btn(uid, uname):
+        safe = _html.escape(str(uname))
+        return (f'<button class="del-btn" '
+                f'onclick="delUser({uid},\'{safe}\')"'
+                f'>✕ Remove</button>')
+
     def _row_top(p):
         name = _html.escape(str(p['username']))
         return (f'<tr><td>{name}</td><td>{p["level"]}</td>'
                 f'<td>{_fmt(p["total_clicks"])}</td><td>{_fmt(p["total_kills"])}</td>'
                 f'<td>{_fmt(p["total_gold"])} gp</td>'
-                f'<td style="color:#888">{_ago(p["last_saved"])}</td></tr>')
+                f'<td style="color:#888">{_ago(p["last_saved"])}</td>'
+                f'<td>{_del_btn(p["id"], p["username"])}</td></tr>')
 
     def _row_recent(p):
         name = _html.escape(str(p['username']))
         return (f'<tr><td>{name}</td><td>{p["level"]}</td>'
                 f'<td>{_fmt(p["total_clicks"])}</td>'
-                f'<td style="color:#88ee88">{_ago(p["last_saved"])}</td></tr>')
+                f'<td style="color:#88ee88">{_ago(p["last_saved"])}</td>'
+                f'<td>{_del_btn(p["id"], p["username"])}</td></tr>')
 
     top_rows    = ''.join(_row_top(p)    for p in top_players)
     recent_rows = ''.join(_row_recent(p) for p in recent_players)
     if not recent_rows:
-        recent_rows = ('<tr><td colspan="4" style="color:#444;text-align:center;padding:16px">'
+        recent_rows = ('<tr><td colspan="5" style="color:#444;text-align:center;padding:16px">'
                        'No players active in the last hour</td></tr>')
 
     token_esc = _html.escape(request.args.get('token', ''))
@@ -145,6 +153,8 @@ th{{background:#0a0a0a;color:#553300;font-size:10px;text-transform:uppercase;let
 td{{padding:7px 12px;border-bottom:1px solid #141414;color:#bbaa77}}
 tr:last-child td{{border-bottom:none}}
 tr:hover td{{background:#111}}
+.del-btn{{background:#1a0000;border:1px solid #550000;color:#cc3333;font-family:'Courier New',monospace;font-size:10px;padding:3px 8px;cursor:pointer}}
+.del-btn:hover{{background:#330000;border-color:#882222}}
 @media(max-width:700px){{.g5,.g4{{grid-template-columns:repeat(2,1fr)}}}}
 </style>
 </head>
@@ -182,23 +192,65 @@ tr:hover td{{background:#111}}
   <div class="card"><div class="lbl">Total Gold Earned</div><div class="val dim">{_fmt(sum_gold)}</div></div>
 </div>
 
-<div class="sec">Top 10 Players (by total clicks)</div>
+<div class="sec">Top 15 Players (by total clicks)</div>
 <table>
-  <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Kills</th><th>Gold Earned</th><th>Last Seen</th></tr></thead>
+  <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Kills</th><th>Gold Earned</th><th>Last Seen</th><th></th></tr></thead>
   <tbody>{top_rows}</tbody>
 </table>
 
 <div class="sec">Active in Last Hour</div>
 <table>
-  <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Last Seen</th></tr></thead>
+  <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Last Seen</th><th></th></tr></thead>
   <tbody>{recent_rows}</tbody>
 </table>
 
 <script>
 document.getElementById('ts').textContent = new Date().toLocaleTimeString();
 setTimeout(() => location.reload(), 60000);
+
+async function delUser(uid, uname) {{
+  if (!confirm('Delete account "' + uname + '" (id=' + uid + ')? This cannot be undone.')) return;
+  const res = await fetch('/admin/delete-user', {{
+    method: 'POST',
+    headers: {{'Content-Type': 'application/json'}},
+    body: JSON.stringify({{token: '{token_esc}', user_id: uid}})
+  }});
+  const data = await res.json();
+  if (data.ok) {{
+    alert('Deleted: ' + uname);
+    location.reload();
+  }} else {{
+    alert('Error: ' + (data.error || 'unknown'));
+  }}
+}}
 </script>
 </body>
 </html>'''
 
     return Response(page, 200, {'Content-Type': 'text/html; charset=utf-8'})
+
+
+@admin_bp.route('/admin/delete-user', methods=['POST'])
+def delete_user():
+    data  = request.get_json(force=True) or {}
+    token = os.environ.get('ADMIN_TOKEN', '')
+    if not token or data.get('token') != token:
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    try:
+        user_id = int(data['user_id'])
+    except (KeyError, ValueError, TypeError):
+        return jsonify({'error': 'Invalid user_id'}), 400
+
+    # Fetch username for the log before deleting
+    r = execute('SELECT username FROM users WHERE id = ?', [user_id])
+    rows = rows_as_dicts(r)
+    if not rows:
+        return jsonify({'error': 'User not found'}), 404
+    username = rows[0]['username']
+
+    execute('DELETE FROM player_state WHERE user_id = ?', [user_id])
+    execute('DELETE FROM users WHERE id = ?', [user_id])
+    print(f'[admin] Deleted user id={user_id} username={username}', flush=True)
+
+    return jsonify({'ok': True, 'deleted': username})
