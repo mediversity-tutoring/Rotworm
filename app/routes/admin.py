@@ -4,11 +4,14 @@ Access: /admin?token=YOUR_ADMIN_TOKEN  (set ADMIN_TOKEN in Railway env vars)
 """
 import os
 import time
+import json
 import html as _html
 
 from flask import Blueprint, request, Response, jsonify
+import math as _math
+
 from app.db import pipeline, execute, rows_as_dicts
-from app.routes.game import ban_user, get_cheat_log
+from app.routes.game import ban_user, get_cheat_log, _compute_offline_rate
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -266,6 +269,96 @@ async function delUser(uid, uname) {{
   }}
 }}
 </script>
+</body>
+</html>'''
+
+    return Response(page, 200, {'Content-Type': 'text/html; charset=utf-8'})
+
+
+@admin_bp.route('/admin/caps')
+def admin_caps():
+    """Per-player computed rate-cap analysis — /admin/caps?token=X"""
+    if not _authed():
+        return Response('Unauthorized', 401)
+
+    try:
+        res = execute(
+            'SELECT u.id, u.username, ps.level, ps.gold, '
+            'ps.area_index, ps.weapon_index, ps.skill_levels '
+            'FROM player_state ps JOIN users u ON u.id = ps.user_id '
+            'ORDER BY ps.level DESC',
+            []
+        )
+    except Exception as e:
+        return Response(f'<pre>DB error: {_html.escape(str(e))}</pre>', 500,
+                        {'Content-Type': 'text/html'})
+
+    players = rows_as_dicts(res)
+    _RATE_MULT       = 8
+    _CLICK_GOLD_FLOOR = 300
+    _CLICK_EXP_FLOOR  = 1_000
+    SAVE_WIN = 60  # seconds
+
+    rows_html = []
+    for p in players:
+        skills  = json.loads(p.get('skill_levels') or '{}')
+        wi      = int(p.get('weapon_index') or 0)
+        ai      = int(p.get('area_index')   or 0)
+        lv      = int(p.get('level')        or 1)
+        name    = _html.escape(str(p['username']))
+
+        g_rate, e_rate = _compute_offline_rate(skills, wi, ai)
+        cap_g  = max(_CLICK_GOLD_FLOOR, g_rate * _RATE_MULT)
+        cap_e  = max(_CLICK_EXP_FLOOR,  e_rate * _RATE_MULT)
+        src_g  = 'floor' if g_rate * _RATE_MULT < _CLICK_GOLD_FLOOR else 'computed'
+        src_e  = 'floor' if e_rate * _RATE_MULT < _CLICK_EXP_FLOOR  else 'computed'
+        c_src  = '#888' if src_g == 'floor' else '#88cc88'
+
+        rows_html.append(
+            f'<tr>'
+            f'<td>{lv}</td>'
+            f'<td>{name}</td>'
+            f'<td>area {ai} / wep {wi}</td>'
+            f'<td style="color:{c_src}">{cap_g:,.0f}/s <span style="color:#444;font-size:10px">({src_g})</span></td>'
+            f'<td>{cap_g*SAVE_WIN:,.0f}</td>'
+            f'<td>{cap_e:,.0f}/s</td>'
+            f'<td>{cap_e*SAVE_WIN:,.0f}</td>'
+            f'<td style="color:#555">{g_rate:,.0f}/s</td>'
+            f'</tr>'
+        )
+
+    tbody = ''.join(rows_html) or '<tr><td colspan="8" style="color:#444;text-align:center;padding:16px">No players</td></tr>'
+
+    page = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>RWK Cap Analysis</title>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#080808;color:#ccb88a;font-family:'Courier New',monospace;font-size:12px;padding:24px;max-width:1200px;margin:0 auto}}
+h1{{color:#e8d090;font-size:16px;margin-bottom:4px}}
+.sub{{color:#555;font-size:10px;margin-bottom:20px}}
+table{{width:100%;border-collapse:collapse;background:#0e0e0e;border:1px solid #1c1c1c}}
+th{{background:#0a0a0a;color:#553300;font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:8px 10px;text-align:left;border-bottom:1px solid #1c1c1c}}
+td{{padding:6px 10px;border-bottom:1px solid #111;color:#bbaa77}}
+tr:hover td{{background:#111}}
+.note{{color:#555;font-size:10px;margin-top:14px}}
+</style>
+</head>
+<body>
+<h1>⚔ Rate Cap Analysis — All Players</h1>
+<div class="sub">Multiplier: 8× computed offline rate&nbsp;·&nbsp;Floor: 300 gold/s, 1000 exp/s&nbsp;·&nbsp;"Max/save" = cap × 60s</div>
+<table>
+<thead><tr>
+  <th>Lv</th><th>Username</th><th>Area/Weapon</th>
+  <th>Gold cap/s</th><th>Max gold/save</th>
+  <th>Exp cap/s</th><th>Max exp/save</th>
+  <th>Actual gold/s</th>
+</tr></thead>
+<tbody>{tbody}</tbody>
+</table>
+<p class="note">Green cap/s = computed from player build. Grey = floor applied (player is weak/early game).</p>
+<p class="note">Total players: {len(players)}</p>
 </body>
 </html>'''
 
