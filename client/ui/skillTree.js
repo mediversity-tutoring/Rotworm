@@ -68,7 +68,7 @@ export function rebuildSkillTree() {
       const canBuy = canBuyNext(id);
       const cost   = maxed ? 0 : skill.costs[lvl];
       const reqDesc = skill.requires
-        ? Object.entries(skill.requires).map(([r, l]) => `${r} ≥ ${l}`).join(', ')
+        ? Object.entries(skill.requires).map(([r, l]) => `${SKILLS[r]?.name ?? r} (×${l})`).join(', ')
         : '';
 
       const card = document.createElement('div');
@@ -77,15 +77,23 @@ export function rebuildSkillTree() {
         !met   ? 'sk-locked' : '',
         maxed  ? 'sk-maxed'  : '',
       ].filter(Boolean).join(' ');
+      // Prevent any click from reaching a locked card's children
+      if (!met) card.style.pointerEvents = 'none';
 
       let btnHtml;
       if (maxed) {
         btnHtml = `<button class="sk-buy-btn" disabled>MAX</button>`;
       } else if (!met) {
-        btnHtml = `<button class="sk-buy-btn" disabled title="Requires: ${reqDesc}">🔒</button>`;
+        btnHtml = `<button class="sk-buy-btn" disabled>🔒 LOCKED</button>`;
       } else {
         btnHtml = `<button class="sk-buy-btn ${canBuy ? 'sk-available' : ''}" data-id="${id}" ${canBuy ? '' : 'disabled'}>BUY</button>`;
       }
+
+      const reqLine = skill.requires
+        ? (met
+            ? `<div class="sk-req-met">✔ Requires: ${reqDesc}</div>`
+            : `<div class="sk-req">🔒 Requires: ${reqDesc}</div>`)
+        : '';
 
       card.innerHTML = `
         <div class="sk-card-top">
@@ -93,13 +101,13 @@ export function rebuildSkillTree() {
           <span class="sk-card-lvl">${lvl}/${skill.maxLevel}</span>
         </div>
         <div class="sk-card-desc">${skill.desc}</div>
+        ${reqLine}
         <div class="sk-card-bot">
           ${maxed
             ? `<span class="sk-card-cost" style="color:#446622">✓ MASTERED</span>`
             : `<span class="sk-card-cost ${canBuy ? 'canafford' : ''}">${fmt(cost)} gp</span>`}
           ${btnHtml}
         </div>
-        ${reqDesc && !met ? `<div class="sk-req">Requires: ${reqDesc}</div>` : ''}
       `;
 
       body.appendChild(card);

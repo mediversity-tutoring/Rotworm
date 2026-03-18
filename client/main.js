@@ -258,14 +258,15 @@ async function init() {
 
   // ── Spell visual helpers ─────────────────────────────────────
   function spawnFireballDiamond(cx, cy) {
-    const RADIUS = 5;
-    const imgs   = [];
+    const RADIUS  = 5;
+    const FB_TILE = 48; // display size of each fireball sprite
+    const imgs    = [];
     for (let dx = -RADIUS; dx <= RADIUS; dx++) {
       const maxDy = RADIUS - Math.abs(dx);
       for (let dy = -maxDy; dy <= maxDy; dy++) {
-        const x = Math.round(cx + dx * TILE_SIZE - TILE_SIZE / 2);
-        const y = Math.round(cy + dy * TILE_SIZE - TILE_SIZE / 2);
-        if (x < -TILE_SIZE || x > BOARD_W || y < -TILE_SIZE || y > BOARD_H) continue;
+        const x = Math.round(cx + dx * TILE_SIZE - FB_TILE / 2);
+        const y = Math.round(cy + dy * TILE_SIZE - FB_TILE / 2);
+        if (x < -FB_TILE || x > BOARD_W || y < -FB_TILE || y > BOARD_H) continue;
         const img      = document.createElement('img');
         img.className  = 'fireball-tile';
         img.src        = 'sprites/effects/fireball_animation.gif';
