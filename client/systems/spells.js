@@ -10,6 +10,7 @@ import { rollEssenceDrop } from '../data/loot.js';
 
 // ── Internal state ───────────────────────────────────────────────────
 let _autoLastTime  = 0;
+let _autoTarget    = null; // sticky target — kept until it dies
 let _fbLastTime    = 0;
 let _mmLastTime    = 0;
 let _sdLastTime    = 0;
@@ -34,7 +35,7 @@ function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function processKill(m) {
   const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
   const exp     = Math.round(m.exp * sk.expMult());
-  const essence = rollEssenceDrop(player.areaIndex);
+  const essence = rollEssenceDrop(player.areaIndex, m.type);
   gainExp(exp);
   gainGold(gold);
   gainEssence(essence);
@@ -60,9 +61,21 @@ export function tickAutoAttack(aliveMonsters) {
   const w       = getWeapon();
   const atkMult = sk.autoAttackDmgMult() * dmgMult();
 
-  // Always prioritize boss/uber over regular monsters
-  const bosses   = aliveMonsters.filter(m => m.type !== 'regular');
-  const primary  = bosses.length > 0 ? bosses[0] : randItem(aliveMonsters);
+  // Sticky target: keep attacking the same monster until it dies.
+  // Bosses/ubers always take priority — switch to one if it appears.
+  const bosses = aliveMonsters.filter(m => m.type !== 'regular');
+  if (bosses.length > 0) {
+    // If current target isn't a boss, or target is dead/gone, switch to first boss
+    if (!_autoTarget || _autoTarget.type === 'regular' || !aliveMonsters.includes(_autoTarget)) {
+      _autoTarget = bosses[0];
+    }
+  } else {
+    // No boss — keep sticky regular target if still alive, else pick a new one
+    if (!_autoTarget || !aliveMonsters.includes(_autoTarget)) {
+      _autoTarget = randItem(aliveMonsters);
+    }
+  }
+  const primary = _autoTarget;
 
   const doHit = (m) => {
     const base = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));

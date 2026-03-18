@@ -568,7 +568,17 @@ body {
   padding: 0 4px;
   line-height: 1;
 }
-#shop-close:hover { color: var(--hud-text); }
+#shop-close:hover  { color: var(--hud-text); }
+#travel-close {
+  background: none;
+  border: none;
+  color: var(--hud-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+#travel-close:hover { color: var(--hud-text); }
 
 .shop-meta {
   font-size: 12px;

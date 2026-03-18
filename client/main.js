@@ -18,7 +18,6 @@ import { buildAuthModal }                                    from './ui/auth.js'
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
-import { ESSENCE_EMOJI }                                     from './data/loot.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -116,16 +115,20 @@ async function init() {
     <div class="dev-title">⚙ DEV</div>
     <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
     <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
+    <button class="dev-btn" id="dev-1b-exp">+1B EXP</button>
     <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
     <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
+    <button class="dev-btn" id="dev-10b-gp">+10B GP</button>
     <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
   `;
   board.appendChild(devOverlay);
 
   document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
   document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
-  document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);   rebuildTravelList(); });
-  document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000); rebuildTravelList(); });
+  document.getElementById('dev-1b-exp').addEventListener('click',   () => gainExp(1_000_000_000));
+  document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);            rebuildTravelList(); });
+  document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000);          rebuildTravelList(); });
+  document.getElementById('dev-10b-gp').addEventListener('click',   () => { gainGold(10_000_000_000);   rebuildTravelList(); });
   document.getElementById('dev-reset').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress? This cannot be undone.')) return;
     await fetch('/api/reset', { method: 'POST' });
@@ -138,6 +141,7 @@ async function init() {
     if (text.endsWith(' gp')  && !settings.showGold) return;
     if (text.endsWith(' exp') && !settings.showExp)  return;
     if ((text.startsWith('-') || text.startsWith('☠') || text.startsWith('★')) && !settings.showDmg) return;
+    if (text.startsWith('+1 ') && !text.endsWith(' gp') && !text.endsWith(' exp') && !settings.showLoot) return;
     const el       = document.createElement('div');
     el.className   = 'floater';
     el.textContent = text;
@@ -198,7 +202,7 @@ async function init() {
       if (result.reward) {
         spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
-        if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[result.reward.essence], '#ffffff');
+        if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${result.reward.essence}`, '#c8c8c8');
       }
 
       // Splash / cleave extras (K7/K8/K3)
@@ -207,7 +211,7 @@ async function init() {
         if (er) {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
           spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
-          if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, ESSENCE_EMOJI[er.essence], '#ffffff');
+          if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, `+1 ${er.essence}`, '#c8c8c8');
         }
       });
 
@@ -216,7 +220,7 @@ async function init() {
         if (pr) {
           spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
           spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
-          if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, ESSENCE_EMOJI[pr.essence], '#ffffff');
+          if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, `+1 ${pr.essence}`, '#c8c8c8');
         }
       });
     }
@@ -353,7 +357,7 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
         }
       });
     }
@@ -367,7 +371,7 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
         }
       });
     }
@@ -381,7 +385,7 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
-            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 32, ESSENCE_EMOJI[reward.essence], '#ffffff');
+            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 32, `+1 ${reward.essence}`, '#c8c8c8');
           }
         });
       } else {
@@ -391,7 +395,7 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
             spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
-            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
+            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
           }
         });
       }
@@ -405,7 +409,7 @@ async function init() {
       if (sd.reward) {
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
-        if (sd.reward.essence) spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, ESSENCE_EMOJI[sd.reward.essence], '#ffffff');
+        if (sd.reward.essence) spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, `+1 ${sd.reward.essence}`, '#c8c8c8');
       }
       if (spells.isDoubleDmgActive()) {
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '⚡ DOUBLE DMG!', '#ff6622');

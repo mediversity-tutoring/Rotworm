@@ -22,11 +22,13 @@ export const ESSENCE_EMOJI = { green: '💚', blue: '💙', yellow: '💛', red:
 /**
  * Roll for an essence drop from a killed monster.
  * @param {number} areaIndex  0-10
+ * @param {string} monsterType  'regular'|'boss'|'uber'
  * @returns {string|null}  'green'|'blue'|'yellow'|'red' or null
  */
-export function rollEssenceDrop(areaIndex) {
+export function rollEssenceDrop(areaIndex, monsterType = 'regular') {
   const tier = ESSENCE_TIERS[Math.min(areaIndex, ESSENCE_TIERS.length - 1)];
-  if (Math.random() >= tier.dropChance) return null;
+  const mult = monsterType === 'uber' ? 6 : monsterType === 'boss' ? 3 : 1;
+  if (Math.random() >= tier.dropChance * mult) return null;
   const r = Math.random();
   if (r < tier.green)  return 'green';
   if (r < tier.blue)   return 'blue';

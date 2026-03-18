@@ -111,7 +111,7 @@ export function tryAttack(monster, allMonsters = []) {
 function _killReward(m) {
   const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
   const exp     = Math.round(m.exp * sk.expMult());
-  const essence = rollEssenceDrop(player.areaIndex);
+  const essence = rollEssenceDrop(player.areaIndex, m.type);
   gainGold(gold);
   gainExp(exp);
   gainEssence(essence);

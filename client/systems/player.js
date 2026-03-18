@@ -1,10 +1,11 @@
 import { WEAPONS, AREAS, expForLevel } from '../data/config.js';
 
 export const settings = {
-  showDmg:  true,
-  showGold: true,
-  showExp:  true,
-  numFmt:   'abbr',  // 'abbr' | 'comma' | 'euro'
+  showDmg:   true,
+  showGold:  true,
+  showExp:   true,
+  showLoot:  true,
+  numFmt:    'abbr',  // 'abbr' | 'comma' | 'euro'
 };
 
 export function fmt(n) {

@@ -89,6 +89,10 @@ export function buildHud(username) {
         <button class="hud-toggle-btn" id="tog-exp">ON</button>
       </div>
       <div class="hud-toggle-row">
+        <span class="hud-label">Loot</span>
+        <button class="hud-toggle-btn" id="tog-loot">ON</button>
+      </div>
+      <div class="hud-toggle-row">
         <span class="hud-label">Numbers</span>
         <button class="hud-toggle-btn" id="tog-fmt">1.5M</button>
       </div>
@@ -115,6 +119,7 @@ export function buildHud(username) {
     set('tog-dmg',  settings.showDmg);
     set('tog-gold', settings.showGold);
     set('tog-exp',  settings.showExp);
+    set('tog-loot', settings.showLoot);
     const tFmt = document.getElementById('tog-fmt');
     if (tFmt) tFmt.textContent = FMT_LABELS[settings.numFmt] ?? '1.5M';
   }
@@ -123,6 +128,7 @@ export function buildHud(username) {
   document.getElementById('tog-dmg').addEventListener('click',  () => { settings.showDmg  = !settings.showDmg;  _syncToggles(); });
   document.getElementById('tog-gold').addEventListener('click', () => { settings.showGold = !settings.showGold; _syncToggles(); });
   document.getElementById('tog-exp').addEventListener('click',  () => { settings.showExp  = !settings.showExp;  _syncToggles(); });
+  document.getElementById('tog-loot').addEventListener('click', () => { settings.showLoot = !settings.showLoot; _syncToggles(); });
   document.getElementById('tog-fmt').addEventListener('click',  () => {
     const idx = FMT_CYCLE.indexOf(settings.numFmt);
     settings.numFmt = FMT_CYCLE[(idx + 1) % FMT_CYCLE.length];
