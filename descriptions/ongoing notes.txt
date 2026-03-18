@@ -39,10 +39,25 @@ Let's improve loot system by introducing Boss Core (dropping only from bosses wi
 
 Please introduce crafting system based on crafting.txt description. Please note, that only one potion of the given type might be active at the time. And if the given potion have different tiers (e.g. gold or exp boost) - they cannot be stacked. Please consider that potions influence other aspects of the game like cooldowns, getting gold/exp, spawn rates, boss spawn rates. etc. these all must be modified for real by the potions.	
 
-- exp formulas are off. can you implement it as described in https://www.tibia.com/library/?subtopic=experiencetable
+
+
+
+
+
+- exp formulas are off. can you implement it as described in https://www.tibia.com/library/?subtopic=experiencetable4
+- check if essences and boss cores saves properly in the database for the Player - i am not sure if it works like it should
 - scoreboard - with sorting by achieved level/total farmed gold/total killed monsters (the button is already there)
 - personal statistics: with kills per minute / gold per minute / experience per minute (the button is already there)
-- fix upgrades gold costs based on the updated skills.txt
+- fix upgrades gold costs based on the updated skills.txt - they should be as described in this file (quite precisely per skill per level but also general formulas. if precise number is off, use formulas)
 - review the general_game_description and see what we are missing or what is done differently than intended.
+--------
+
+- potions still does not work 
+- remove "future use" remarks from skills
+- mystic salvaging is the same skill as materials harvesting - remove mystic salvaging from the 2nd column and adjust cost / requirements for the remaining skills
+- boss-related skills mess up the spawning mechanism: they spawn multiple bosses overlooking the fact that only one boss/current boss can be spawned at given time. or it could be UE/HMM/GFB related - maybe UE killing multiple monsters at once triggers multi-spawn 
+
+- introduce chat
+- see if anything in the chat could make it 'too heavy' server wise or client wise by making too many unnecessary calls. maybe scoreboard should be refreshed not that often, maybe chat mechanism should be different - IDK, just see what doesn't make sense from optimization site
 
 

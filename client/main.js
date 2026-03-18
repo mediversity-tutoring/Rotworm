@@ -6,7 +6,8 @@ import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
-         gainExp, gainGold, settings, fmt }                  from './systems/player.js';
+         gainExp, gainGold, settings, fmt,
+         setExpGainedCallback, setGoldGainedCallback, setKillCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave }                                     from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
@@ -19,6 +20,10 @@ import { buildSkillTree, toggleSkillTree }                   from './ui/skillTre
 import * as spells                                           from './systems/spells.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
 import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
+import { buildScoreboardPanel, toggleScoreboard,
+         setScoreboardUsername, initSessionStats,
+         recordSessionKill, recordSessionExp,
+         recordSessionGold }                                 from './ui/scoreboard.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -55,6 +60,13 @@ async function init() {
     }
   } catch (_) { /* first visit or network issue — start fresh */ }
 
+  // ── Session stats & scoreboard setup ─────────────────────────────────
+  setScoreboardUsername(username);
+  initSessionStats();
+  setExpGainedCallback(recordSessionExp);
+  setGoldGainedCallback(recordSessionGold);
+  setKillCallback(recordSessionKill);
+
   // ── Board ─────────────────────────────────────────────────────
   const board = document.getElementById('game-board');
   board.style.width  = `${BOARD_W}px`;
@@ -83,6 +95,10 @@ async function init() {
     () => { const open = toggleBackpack();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
                         document.getElementById('nav-skills')?.classList.remove('active'); } },
+    () => { const open = toggleScoreboard();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
+                        document.getElementById('nav-skills')?.classList.remove('active');
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
   );
 
   // ── Skill tree panel ──────────────────────────────────────
@@ -98,6 +114,9 @@ async function init() {
   document.getElementById('bp-close')?.addEventListener('click', () => {
     document.getElementById('nav-backpack')?.classList.remove('active');
   });
+
+  // ── Scoreboard / Stats panel ──────────────────────────────
+  buildScoreboardPanel();
 
   // ── Offline toast ──────────────────────────────────────────
   if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {

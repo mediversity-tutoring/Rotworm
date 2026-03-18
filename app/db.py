@@ -126,6 +126,11 @@ def init_db():
         "ALTER TABLE player_state ADD COLUMN max_area_index INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE player_state ADD COLUMN skill_levels   TEXT    NOT NULL DEFAULT '{}'",
         "ALTER TABLE player_state ADD COLUMN essences       TEXT    NOT NULL DEFAULT '{}'",
+        "ALTER TABLE player_state ADD COLUMN boss_cores     INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE player_state ADD COLUMN uber_cores     INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE player_state ADD COLUMN total_kills    INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE player_state ADD COLUMN total_gold     INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE player_state ADD COLUMN potions        TEXT    NOT NULL DEFAULT '{}'",
     ]:
         try:
             execute(col_sql)

@@ -34,14 +34,24 @@ export const player = {
   essences:        { green: 0, blue: 0, yellow: 0, red: 0 },
   bossCores:       0,    // crafting material: Boss Core
   uberCores:       0,    // crafting material: Uber Core
-
+  totalKills:      0,    // lifetime monster kills
+  totalGold:       0,    // lifetime gold earned
 };
 
 export function getWeapon() {
   return WEAPONS[player.weaponIndex];
 }
 
+let _onExpGained  = null;
+let _onKill       = null;
+let _onGoldGained = null;
+
+export function setExpGainedCallback(fn)  { _onExpGained  = fn; }
+export function setKillCallback(fn)       { _onKill       = fn; }
+export function setGoldGainedCallback(fn) { _onGoldGained = fn; }
+
 export function gainExp(amount) {
+  if (_onExpGained) _onExpGained(amount);
   player.exp += amount;
   while (player.exp >= player.expToNext) {
     player.exp      -= player.expToNext;
@@ -51,7 +61,9 @@ export function gainExp(amount) {
 }
 
 export function gainGold(amount) {
-  player.gold += amount;
+  player.gold      += amount;
+  player.totalGold += amount;
+  if (_onGoldGained) _onGoldGained(amount);
 }
 
 export function gainEssence(type) {
@@ -78,6 +90,8 @@ export function loadState(state) {
   if (state.essences)  Object.assign(player.essences, state.essences);
   player.bossCores     = state.bossCores ?? 0;
   player.uberCores     = state.uberCores ?? 0;
+  player.totalKills    = state.totalKills ?? 0;
+  player.totalGold     = state.totalGold  ?? 0;
 }
 
 export function getSerializable() {
@@ -95,6 +109,8 @@ export function getSerializable() {
     essences:        { ...player.essences },
     bossCores:       player.bossCores ?? 0,
     uberCores:       player.uberCores ?? 0,
+    totalKills:      player.totalKills ?? 0,
+    totalGold:       player.totalGold  ?? 0,
   };
 }
 
@@ -113,6 +129,8 @@ export function resetProgress() {
   player.essences        = { green: 0, blue: 0, yellow: 0, red: 0 };
   player.bossCores       = 0;
   player.uberCores       = 0;
+  player.totalKills      = 0;
+  player.totalGold       = 0;
 }
 
 /**

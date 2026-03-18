@@ -70,13 +70,18 @@ _AREAS = [
 ]
 
 
+def _total_exp_for(x):
+    """Tibia cubic total EXP required to reach level x."""
+    return (50 * (x*x*x - 6*x*x + 17*x - 12)) // 3
+
+
 def _exp_for_level(lvl):
-    return 50 * lvl * lvl - 150 * lvl + 200
+    return _total_exp_for(lvl + 1) - _total_exp_for(lvl)
 
 
 def _total_exp_at(level, exp):
     """Cumulative EXP earned to reach `level` with `exp` toward the next."""
-    return sum(_exp_for_level(l) for l in range(1, level)) + exp
+    return _total_exp_for(level) + exp
 
 
 def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int):
@@ -232,6 +237,11 @@ def save():
     unlocked          = json.dumps(unlocked_list)
     skill_levels_json = json.dumps(data.get('skillLevels', {}))
     essences_json     = json.dumps(data.get('essences', {}))
+    boss_cores        = max(0, int(data.get('bossCores',   0)))
+    uber_cores        = max(0, int(data.get('uberCores',   0)))
+    total_kills       = max(0, int(data.get('totalKills',  0)))
+    total_gold        = max(0, int(data.get('totalGold',   0)))
+    potions_json      = json.dumps(data.get('potions', {}))
 
     # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
     results = pipeline([
@@ -244,8 +254,9 @@ def save():
             """
             INSERT INTO player_state
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
-                 area_index, max_area_index, skill_levels, essences, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 area_index, max_area_index, skill_levels, essences,
+                 boss_cores, uber_cores, total_kills, total_gold, potions, last_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -256,10 +267,16 @@ def save():
                 max_area_index   = excluded.max_area_index,
                 skill_levels     = excluded.skill_levels,
                 essences         = excluded.essences,
+                boss_cores       = excluded.boss_cores,
+                uber_cores       = excluded.uber_cores,
+                total_kills      = excluded.total_kills,
+                total_gold       = excluded.total_gold,
+                potions          = excluded.potions,
                 last_saved       = excluded.last_saved
             """,
             [user_id, level, exp, gold, w_index, unlocked,
-             area_index, max_area_index, skill_levels_json, essences_json, now],
+             area_index, max_area_index, skill_levels_json, essences_json,
+             boss_cores, uber_cores, total_kills, total_gold, potions_json, now],
         ),
     ])
 
@@ -282,11 +299,42 @@ def reset():
     execute(
         """UPDATE player_state SET level=1, exp=0, gold=0,
            weapon_index=0, unlocked_weapons='[0]',
-           area_index=0, max_area_index=0, skill_levels='{}', essences='{}', last_saved=?
+           area_index=0, max_area_index=0, skill_levels='{}', essences='{}',
+           boss_cores=0, uber_cores=0, total_kills=0, total_gold=0, potions='{}',
+           last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],
     )
     return jsonify({'ok': True})
+
+
+@game_bp.route('/api/scoreboard')
+def scoreboard():
+    """Return top-50 players sorted by level, total_gold, or total_kills."""
+    allowed = {'level', 'total_gold', 'total_kills'}
+    sort_by = request.args.get('sort', 'level')
+    if sort_by not in allowed:
+        sort_by = 'level'
+
+    result = execute(
+        f"""
+        SELECT u.username, ps.level, ps.total_gold, ps.total_kills
+        FROM player_state ps
+        JOIN users u ON u.id = ps.user_id
+        ORDER BY ps.{sort_by} DESC
+        LIMIT 50
+        """
+    )
+    rows = rows_as_dicts(result)
+    return jsonify({'rows': [
+        {
+            'username':    r['username'],
+            'level':       int(r.get('level',       0) or 0),
+            'total_gold':  int(r.get('total_gold',  0) or 0),
+            'total_kills': int(r.get('total_kills', 0) or 0),
+        }
+        for r in rows
+    ]})
 
 
 @game_bp.route('/api/load')
@@ -334,6 +382,11 @@ def load():
         'skillLevels':     skill_levels,
         'essences':        json.loads(row.get('essences') or '{}'),
         'momentumMult':    float(row.get('momentum_mult') or 0),
+        'bossCores':       int(row.get('boss_cores',  0) or 0),
+        'uberCores':       int(row.get('uber_cores',  0) or 0),
+        'totalKills':      int(row.get('total_kills', 0) or 0),
+        'totalGold':       int(row.get('total_gold',  0) or 0),
+        'potions':         json.loads(row.get('potions') or '{}'),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

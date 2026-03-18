@@ -6,9 +6,9 @@ export const BOARD_W    = TILE_SIZE * BOARD_COLS; // 896
 export const BOARD_H    = TILE_SIZE * BOARD_ROWS; // 704
 
 // ── Monster count ────────────────────────────────────────────
-// Default 10, +1 per 20 levels, hard cap 20
+// Default 10, +1 per 50 levels, hard cap 20
 export function monsterCount(level) {
-  return Math.min(20, 10 + Math.floor(level / 20));
+  return Math.min(20, 10 + Math.floor(level / 50));
 }
 
 // ── Combat ────────────────────────────────────────────────────
@@ -34,10 +34,11 @@ export const AREAS = [
 ];
 
 // ── EXP formula ───────────────────────────────────────────────
-// Tibia-exact: exp to advance from level `lvl` to `lvl+1` = 50(lvl²−3·lvl+4)
-// Matches https://tibia.fandom.com/wiki/Experience_Formula
+// Tibia-exact cubic: totalAt(x) = floor(50*(x³−6x²+17x−12)/3)
+// expForLevel(lvl) = totalAt(lvl+1) − totalAt(lvl)
 export function expForLevel(lvl) {
-  return 50 * lvl * lvl - 150 * lvl + 200;
+  const totalAt = x => Math.floor(50 * (x*x*x - 6*x*x + 17*x - 12) / 3);
+  return totalAt(lvl + 1) - totalAt(lvl);
 }
 
 // ── Weapons ───────────────────────────────────────────────────

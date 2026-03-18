@@ -1321,3 +1321,160 @@ body {
   }
 }
 
+/* ── Scoreboard / Stats Panel ─────────────────────────────────────── */
+#scoreboard-panel {
+  position: fixed;
+  top: 0;
+  right: -400px;
+  width: 360px;
+  height: 100vh;
+  background: var(--hud-bg);
+  border-left: 1px solid var(--hud-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+  transition: right 0.25s ease;
+  overflow-y: auto;
+}
+#scoreboard-panel.open { right: 0; }
+
+.sc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hud-border);
+  flex-shrink: 0;
+}
+.sc-title {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: bold;
+}
+.sc-close-btn {
+  background: none;
+  border: none;
+  color: var(--hud-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.sc-close-btn:hover { color: var(--hud-text); }
+
+.sc-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--hud-border);
+  flex-shrink: 0;
+}
+.sc-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--hud-muted);
+  font-size: 11px;
+  padding: 8px 0;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.sc-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.sc-tab:hover { color: var(--hud-text); }
+
+.sc-body {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.sc-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--hud-muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.sc-sort-btn {
+  background: var(--hud-border);
+  border: 1px solid var(--hud-border);
+  color: var(--hud-muted);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.sc-sort-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+}
+.sc-sort-btn:hover:not(.active) { color: var(--hud-text); }
+
+.sc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.sc-table thead th {
+  text-align: left;
+  color: var(--hud-muted);
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--hud-border);
+  font-size: 10px;
+}
+.sc-table thead th.sc-sorted { color: var(--accent); }
+.sc-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+.sc-table tbody tr.sc-self { background: rgba(50,200,80,0.08); }
+.sc-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.sc-rank  { color: var(--hud-muted); width: 28px; }
+.sc-name  { color: var(--hud-text); font-weight: bold; }
+.sc-val   { color: var(--accent); text-align: right; }
+
+.sc-loading, .sc-error, .sc-empty {
+  text-align: center;
+  color: var(--hud-muted);
+  font-size: 12px;
+  padding: 24px 0;
+}
+.sc-error { color: #e05050; }
+
+/* my stats */
+.sc-stats-section {
+  margin-bottom: 18px;
+}
+.sc-stats-title {
+  font-size: 10px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.sc-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.sc-stat-label { color: var(--hud-muted); }
+.sc-stat-val   { color: var(--hud-text); font-weight: bold; }
+

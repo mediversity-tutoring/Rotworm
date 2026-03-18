@@ -120,6 +120,7 @@ function _killReward(m) {
   gainExp(exp);
   gainEssence(essence);
   if (core) gainCore(core);
+  player.totalKills = (player.totalKills ?? 0) + 1;
 
   // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
   let alchemistPotion = null;
