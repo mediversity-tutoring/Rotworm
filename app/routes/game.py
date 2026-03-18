@@ -3,7 +3,7 @@ import time
 import json
 import math
 
-from app.db import execute, rows_as_dicts
+from app.db import execute, pipeline, rows_as_dicts
 
 game_bp = Blueprint('game', __name__)
 
@@ -229,41 +229,45 @@ def save():
     except (KeyError, ValueError, TypeError):
         return jsonify({'error': 'Invalid payload'}), 400
 
-    # Load previous state for delta validation (1 extra read per save)
-    result   = execute(
-        'SELECT level, exp, gold, unlocked_weapons, last_saved, max_area_index '
-        'FROM player_state WHERE user_id = ?', [user_id],
-    )
-    rows     = rows_as_dicts(result)
-    prev_row = rows[0] if rows else None
+    unlocked          = json.dumps(unlocked_list)
+    skill_levels_json = json.dumps(data.get('skillLevels', {}))
 
+    # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
+    results = pipeline([
+        (
+            'SELECT level, exp, gold, unlocked_weapons, last_saved, max_area_index '
+            'FROM player_state WHERE user_id = ?',
+            [user_id],
+        ),
+        (
+            """
+            INSERT INTO player_state
+                (user_id, level, exp, gold, weapon_index, unlocked_weapons,
+                 area_index, max_area_index, skill_levels, last_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                level            = excluded.level,
+                exp              = excluded.exp,
+                gold             = excluded.gold,
+                weapon_index     = excluded.weapon_index,
+                unlocked_weapons = excluded.unlocked_weapons,
+                area_index       = excluded.area_index,
+                max_area_index   = excluded.max_area_index,
+                skill_levels     = excluded.skill_levels,
+                last_saved       = excluded.last_saved
+            """,
+            [user_id, level, exp, gold, w_index, unlocked,
+             area_index, max_area_index, skill_levels_json, now],
+        ),
+    ])
+
+    prev_rows = rows_as_dicts(results[0])
+    prev_row  = prev_rows[0] if prev_rows else None
     violation = _validate_save(level, exp, gold, w_index, unlocked_list,
                                area_index, max_area_index, prev_row, now)
     if violation:
         print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
 
-    unlocked = json.dumps(unlocked_list)
-    skill_levels_json = json.dumps(data.get('skillLevels', {}))
-    execute(
-        """
-        INSERT INTO player_state
-            (user_id, level, exp, gold, weapon_index, unlocked_weapons,
-             area_index, max_area_index, skill_levels, last_saved)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(user_id) DO UPDATE SET
-            level            = excluded.level,
-            exp              = excluded.exp,
-            gold             = excluded.gold,
-            weapon_index     = excluded.weapon_index,
-            unlocked_weapons = excluded.unlocked_weapons,
-            area_index       = excluded.area_index,
-            max_area_index   = excluded.max_area_index,
-            skill_levels     = excluded.skill_levels,
-            last_saved       = excluded.last_saved
-        """,
-        [user_id, level, exp, gold, w_index, unlocked,
-         area_index, max_area_index, skill_levels_json, now],
-    )
     _last_save[user_id] = now
     return jsonify({'ok': True})
 

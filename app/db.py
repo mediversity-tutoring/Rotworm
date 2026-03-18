@@ -3,7 +3,7 @@ Turso (libSQL) — lightweight synchronous HTTP client.
 Uses the v2/pipeline HTTP API; no third-party libsql driver needed.
 """
 import os
-import requests as _req
+import requests as _req  # type: ignore[import-untyped]
 
 _BASE_URL   = None
 _AUTH_TOKEN = None
@@ -59,6 +59,39 @@ def execute(sql, args=None):
     if res0.get('type') == 'error':
         raise RuntimeError(res0['error']['message'])
     return res0['response']['result']
+
+
+def pipeline(statements):
+    """
+    Execute multiple SQL statements in a single HTTP round trip.
+    `statements` is a list of (sql, args_or_None) tuples.
+    Returns a list of result dicts, one per statement.
+    """
+    url, token = _cfg()
+    reqs = []
+    for sql, args in statements:
+        stmt = {'sql': sql}
+        if args:
+            stmt['args'] = [_wrap(a) for a in args]
+        reqs.append({'type': 'execute', 'stmt': stmt})
+    reqs.append({'type': 'close'})
+    resp = _req.post(
+        url,
+        json={'requests': reqs},
+        headers={
+            'Authorization': f'Bearer {token}',
+            'Content-Type': 'application/json',
+        },
+        timeout=10,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    results = []
+    for res in data['results'][:-1]:  # skip the 'close' entry
+        if res.get('type') == 'error':
+            raise RuntimeError(res['error']['message'])
+        results.append(res['response']['result'])
+    return results
 
 
 def rows_as_dicts(result):
