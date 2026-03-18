@@ -31,8 +31,10 @@ def create_app():
     # Blueprints
     from app.routes.auth import auth_bp
     from app.routes.game import game_bp
+    from app.routes.admin import admin_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(game_bp)
+    app.register_blueprint(admin_bp)
 
     @app.route('/')
     def index():
