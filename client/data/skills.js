@@ -48,8 +48,7 @@ export const SKILLS = {
   S3:  { id:'S3',  col:1, row:6,  name:'Triple Missile Chance',    maxLevel:10, requires:{S2:1},      desc:'+5% chance to fire 3 extra missiles on cast/lvl',       costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
   S4:  { id:'S4',  col:1, row:7,  name:'Ultimate Explosion',       maxLevel:10, requires:{S3:1},      desc:'+3% chance to wipe all non-bosses per missile cast/lvl', costs:[2700,4050,6075,9112,13668,20502,30753,46129,69194,103791] },
 
-  S6:  { id:'S6',  col:2, row:4,  name:'Mystic Salvaging',         maxLevel:10, requires:{B4:1},      desc:'+5% essence & core drop chance/lvl',                     costs:[16200,24300,36450,54675,82012,123018,184527,276791,415186,622779] },
-  S8:  { id:'S8',  col:2, row:5,  name:'Grand Alchemist',          maxLevel:10, requires:{S6:1},      desc:'+2% chance on boss kill to trigger random potion/lvl',   costs:[145800,218700,328050,492075,738112,1107168,1660752,2491128,3736692,5605038] },
+  S8:  { id:'S8',  col:2, row:4,  name:'Grand Alchemist',          maxLevel:10, requires:{B4:1},      desc:'+2% chance on boss kill to trigger random potion/lvl',   costs:[16200,24300,36450,54675,82012,123018,184527,276791,415186,622779] },
 
   S9:  { id:'S9',  col:1, row:8,  name:'Bane of Titans',           maxLevel:10, requires:{S4:1},      desc:'+2% bonus damage vs bosses/lvl (+20% total)',            costs:[100,150,225,338,507,760,1139,1708,2565,3844] },
   S10: { id:'S10', col:1, row:9,  name:'Arcane Weakening',         maxLevel:10, requires:{S9:1},      desc:'+2% increased boss damage taken/lvl (+20% total)',       costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
@@ -59,7 +58,7 @@ export const SKILLS = {
   // ── Column 2 — Economy & Utility ───────────────────────────────────
   B1:  { id:'B1',  col:2, row:0,  name:'Wealth Training',          maxLevel:10, requires:null,        desc:'+5% gold from all kills/lvl (+50% total)',               costs:[200,300,450,675,1012,1518,2277,3415,5123,7687] },
   B2:  { id:'B2',  col:2, row:1,  name:'Experience Mastery',       maxLevel:10, requires:{B1:1},      desc:'+5% exp from all kills/lvl (+50% total)',                costs:[600,900,1350,2025,3037,4556,6834,10251,15376,23064] },
-  B3:  { id:'B3',  col:2, row:2,  name:'Material Harvesting',      maxLevel:10, requires:{B2:1},      desc:'+5% material drop chance/lvl (future use)',              costs:[1800,2700,4050,6075,9112,13668,20502,30753,46129,69194] },
+  B3:  { id:'B3',  col:2, row:2,  name:'Material Harvesting',      maxLevel:10, requires:{B2:1},      desc:'+5% material drop chance/lvl',                           costs:[1800,2700,4050,6075,9112,13668,20502,30753,46129,69194] },
   B4:  { id:'B4',  col:2, row:3,  name:'Boss Attraction',          maxLevel:10, requires:{B3:1},      desc:'+2% boss spawn & +1% uber spawn chance/lvl',             costs:[5400,8100,12150,18225,27337,41006,61509,92263,138395,207593] },
 };
 
@@ -67,5 +66,5 @@ export const SKILLS = {
 export const SKILL_COLS = [
   ['A1','A2','A3','A4','K1','K2','K3','K4','K5','K6','K7','K8','K9','K10','K11','K12'],
   ['C1','C2','C3','C4','S1','S2','S3','S4','S9','S10','S11','S12'],
-  ['B1','B2','B3','B4','S6','S8'],
+  ['B1','B2','B3','B4','S8'],
 ];

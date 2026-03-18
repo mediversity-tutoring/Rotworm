@@ -23,7 +23,7 @@ export const ESSENCE_EMOJI = { green: '💚', blue: '💙', yellow: '💛', red:
  * Roll for an essence drop from a killed monster.
  * @param {number} areaIndex     0-10
  * @param {string} monsterType   'regular'|'boss'|'uber'
- * @param {number} materialMult  Multiplier from B3/S6 skills (default 1)
+ * @param {number} materialMult  Multiplier from B3 skill (default 1)
  * @returns {string|null}  'green'|'blue'|'yellow'|'red' or null
  */
 export function rollEssenceDrop(areaIndex, monsterType = 'regular', materialMult = 1) {
@@ -42,7 +42,7 @@ export function rollEssenceDrop(areaIndex, monsterType = 'regular', materialMult
  * - Boss type:      4% → 'bossCore'
  * - Uber type:      2% → 'uberCore', then 4% → 'bossCore' (both rolls are independent)
  * @param {string} monsterType   'boss'|'uber' (returns null for 'regular')
- * @param {number} materialMult  Multiplier from B3/S6 skills (default 1)
+ * @param {number} materialMult  Multiplier from B3 skill (default 1)
  * @returns {'bossCore'|'uberCore'|null}
  */
 export function rollCoreDrop(monsterType, materialMult = 1) {

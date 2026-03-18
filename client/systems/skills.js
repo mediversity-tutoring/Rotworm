@@ -105,10 +105,8 @@ export const bossSpawnBonus = () => ({
   uber: 0.01 * lv('B4') + getDangerUberBonus(),
 });
 
-// ── Crafting skills (S6, S8) ──────────────────────────────────────────
-/** Bonus drop chance multiplier from S6 – Mystic Salvaging. */
-export const mysticSalvageMult    = () => 1 + 0.05 * lv('S6');
-/** Combined material harvest + mystic salvage multiplier for drop rolls. */
-export const materialDropMult     = () => (1 + 0.05 * lv('B3')) * mysticSalvageMult();
+// ── Crafting skills (S8) ──────────────────────────────────────────
+/** Combined material / essence / core drop multiplier from B3. */
+export const materialDropMult     = () => 1 + 0.05 * lv('B3');
 /** Chance for a boss kill to trigger a random potion effect (S8 – Grand Alchemist). */
 export const grandAlchemistChance = () => 0.02 * lv('S8');
