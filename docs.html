@@ -229,13 +229,12 @@
       <li><a href="#combat">Combat</a></li>
       <li><a href="#areas">Areas &amp; Progression</a></li>
       <li><a href="#weapons">Weapons</a></li>
-      <li><a href="#skills">General Skill Tree</a></li>
-      <li><a href="#ascension">Ascension — Knight &amp; Sorcerer</a></li>
+      <li><a href="#skills">Skill Trees</a></li>
       <li><a href="#potions">Potions</a></li>
       <li><a href="#crafting">Crafting</a></li>
       <li><a href="#offline">Offline Income</a></li>
       <li><a href="#scoreboard">Scoreboard</a></li>
-      <li><a href="#test-server">Test Server Notice</a></li>
+      <li><a href="#early-dev">Early Development Notice</a></li>
     </ol>
   </nav>
 
@@ -253,7 +252,7 @@
       <li>Register a free account (username 3–20 chars, password 4+ chars, email optional).</li>
       <li>After login you start in <span class="hl">Rookgaard</span> with a basic Club weapon.</li>
       <li>Click on a monster to attack it. Each kill earns gold &amp; experience.</li>
-      <li>Spend gold to buy better weapons and unlock skills as you level up.</li>
+      <li>Spend gold to buy better weapons and unlock skills from the skill panel.</li>
       <li>Your progress is saved automatically every 30 seconds and when you close the tab.</li>
     </ul>
     <div class="tip">Tip: The game saves automatically. You can safely close the browser — your progress will be waiting when you return.</div>
@@ -302,56 +301,71 @@
     <div class="tip">Tip: You can only equip the weapon you've purchased. Buy the next one as soon as the gold and level requirements are met.</div>
   </div>
 
-  <!-- 6. General Skill Tree -->
+  <!-- 6. Skill Trees -->
   <div class="section" id="skills">
-    <h2>6. General Skill Tree</h2>
-    <p>The General Skill Tree is available to all players. It is a 3×4 grid of skills, each upgradeable up to 10 points. Each point costs roughly double the previous one.</p>
+    <h2>6. Skill Trees</h2>
+    <p>All skills are purchased with gold — they are not tied to levelling up. Each skill has up to 10 levels; each additional level costs ×1.5 the previous one. Skills within a column must be unlocked in order (each requires the one above it).</p>
+    <p>There are three columns: <strong>Physical / Auto-Attack</strong>, <strong>Spells</strong>, and <strong>Economy</strong>.</p>
+
+    <p><strong>Column 1 — Physical &amp; Auto-Attack</strong></p>
     <table class="doc-table">
-      <thead>
-        <tr><th>ID</th><th>Skill</th><th>Effect</th></tr>
-      </thead>
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
       <tbody>
-        <tr><td>A1</td><td>Auto-Attack Unlock</td><td>Enables auto-attack (0.7 s cooldown, -50 ms/pt)</td></tr>
-        <tr><td>A2</td><td>Auto-Attack Damage</td><td>+10% auto damage per point</td></tr>
-        <tr><td>A3</td><td>Multi-Target</td><td>+10%/pt chance to hit a 2nd monster</td></tr>
-        <tr><td>A4</td><td>Hyper Automation</td><td>+10%/pt damage &amp; chance to hit a 3rd monster</td></tr>
-        <tr><td>B1</td><td>Wealth Training</td><td>+5%/pt gold gain</td></tr>
-        <tr><td>B2</td><td>Experience Mastery</td><td>+5%/pt EXP gain</td></tr>
-        <tr><td>B3</td><td>Material Harvesting</td><td>+5%/pt material drop chance</td></tr>
-        <tr><td>B4</td><td>Boss Attraction</td><td>+2%/pt boss spawn rate, +1%/pt uber boss rate</td></tr>
-        <tr><td>C1</td><td>Fireball Mastery</td><td>Unlocks Fireball; +5%/pt fire damage (10–60% of mob max HP)</td></tr>
-        <tr><td>C2</td><td>Fireball CDR</td><td>-0.7 s cooldown per point (min 8 s)</td></tr>
-        <tr><td>C3</td><td>Fireball Annihilation</td><td>10–30% instakill chance on non-boss mobs</td></tr>
-        <tr><td>C4</td><td>Ember of Renewal</td><td>10–20% chance to reset Fireball cooldown on kill</td></tr>
+        <tr><td>A1</td><td>Auto-Attack Unlock</td><td>Unlocks auto-attack; −0.05 s cooldown/lvl (0.70 s → 0.20 s)</td></tr>
+        <tr><td>A2</td><td>Auto-Attack Damage</td><td>+10% auto-attack damage/lvl (+100% at max)</td></tr>
+        <tr><td>A3</td><td>Multi-Target Automation</td><td>+10% chance to hit 1 extra monster per auto/lvl (100% max)</td></tr>
+        <tr><td>A4</td><td>Hyper Automation</td><td>+10% auto damage &amp; +10% chance to hit a 3rd target/lvl</td></tr>
+        <tr><td>K1</td><td>Strike Training</td><td>+20% click damage/lvl (+200% at max)</td></tr>
+        <tr><td>K2</td><td>Precision Execution</td><td>+1% of monster's max HP added as bonus click damage/lvl</td></tr>
+        <tr><td>K3</td><td>Cleaving Blows</td><td>+0.25% of mob max HP dealt as AoE to all non-bosses on click/lvl</td></tr>
+        <tr><td>K4</td><td>Double Strike Instinct</td><td>+3% chance to strike twice per click/lvl</td></tr>
+        <tr><td>K5</td><td>Combo Meter</td><td>−0.02 s manual attack cooldown/lvl (0.30 s → 0.10 s)</td></tr>
+        <tr><td>K6</td><td>Adrenaline Reset</td><td>+2% chance to instantly reset manual cooldown on kill/lvl</td></tr>
+        <tr><td>K7</td><td>Sweeping Strikes</td><td>+3% chance to hit 1 extra target per click/lvl</td></tr>
+        <tr><td>K8</td><td>Whirlwind Extension</td><td>+2% chance to hit 2 additional targets per click/lvl</td></tr>
+        <tr><td>K9</td><td>Decapitation Chance</td><td>+0.5% chance to instantly kill a boss per click/lvl</td></tr>
+        <tr><td>K10</td><td>Endless Challenge</td><td>+1% chance to force an uber boss on next respawn/lvl</td></tr>
+        <tr><td>K11</td><td>Battlefield Purge</td><td>+5% chance on boss kill to wipe all non-boss monsters/lvl</td></tr>
+        <tr><td>K12</td><td>Momentum Overdrive</td><td>+0.0001% permanent weapon damage per click/lvl (stacks forever)</td></tr>
       </tbody>
     </table>
-    <p>You unlock upgrades for gold with progressing cost.</p>
+
+    <p><strong>Column 2 — Spells</strong></p>
+    <table class="doc-table">
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
+      <tbody>
+        <tr><td>C1</td><td>Fireball Mastery</td><td>Unlocks Fireball; +5% of mob max HP as fire damage/lvl (10%→60%)</td></tr>
+        <tr><td>C2</td><td>Fireball Cooldown</td><td>−1 s cooldown/lvl (20 s → 10 s)</td></tr>
+        <tr><td>C3</td><td>Fireball Annihilation</td><td>+2% chance to instantly kill non-boss enemies on fireball/lvl</td></tr>
+        <tr><td>C4</td><td>Ember of Renewal</td><td>+2% chance to reset Fireball cooldown immediately on kill/lvl</td></tr>
+        <tr><td>S1</td><td>Magic Missile</td><td>Unlocks Magic Missile; +7% mob max HP damage &amp; −0.5 s cd/lvl</td></tr>
+        <tr><td>S2</td><td>Heavy Magic Missile</td><td>−0.5 s missile cooldown &amp; +0.5 extra targets per cast/lvl</td></tr>
+        <tr><td>S3</td><td>Triple Missile Chance</td><td>+5% chance to fire 3 additional missiles per cast/lvl</td></tr>
+        <tr><td>S4</td><td>Ultimate Explosion</td><td>+3% chance to wipe all non-boss enemies per missile cast/lvl</td></tr>
+        <tr><td>S9</td><td>Bane of Titans</td><td>+2% bonus damage dealt to bosses/lvl (+20% at max)</td></tr>
+        <tr><td>S10</td><td>Arcane Weakening</td><td>+2% increased damage taken by bosses/lvl (+20% at max)</td></tr>
+        <tr><td>S11</td><td>Sudden Death</td><td>Unlocks Sudden Death nuke; −45 s cooldown/lvl (600 s → 150 s)</td></tr>
+        <tr><td>S12</td><td>Essence Gathering</td><td>After a boss kill: deal double damage for 30 s +3 s/lvl</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Column 3 — Economy</strong></p>
+    <table class="doc-table">
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
+      <tbody>
+        <tr><td>B1</td><td>Wealth Training</td><td>+5% gold from all kills/lvl (+50% at max)</td></tr>
+        <tr><td>B2</td><td>Experience Mastery</td><td>+5% EXP from all kills/lvl (+50% at max)</td></tr>
+        <tr><td>B3</td><td>Material Harvesting</td><td>+5% material drop chance/lvl</td></tr>
+        <tr><td>B4</td><td>Boss Attraction</td><td>+2% boss spawn chance &amp; +1% uber boss spawn chance/lvl</td></tr>
+        <tr><td>S8</td><td>Grand Alchemist</td><td>+2% chance to auto-trigger a random potion on boss kill/lvl</td></tr>
+      </tbody>
+    </table>
+    <div class="tip">Tip: Skills cost gold, not level points. Costs start low and increase by ×1.5 per level. Earlier skills in each column are cheaper than later ones.</div>
   </div>
 
-  <!-- 7. Ascension -->
-  <div class="section" id="ascension">
-    <h2>7. Ascension — Knight &amp; Sorcerer</h2>
-    <p>At <span class="hl">level 30</span> you can choose a class: <span class="pill">Knight</span> or <span class="pill">Sorcerer</span>. This unlocks a second, class-specific skill tree and powerful class abilities.</p>
-    <p>You can respec your class later for a large gold fee (the cost increases each time). Respeccing removes all class skills — you do <em>not</em> get a refund.</p>
-
-    <p><strong>Knight</strong> — focused on click damage, multi-hit, and boss-killing.</p>
-    <ul>
-      <li><span class="hl">K1–K4:</span> More click damage, % of mob HP as bonus damage, AoE cleave, double-strike chance.</li>
-      <li><span class="hl">K5–K8:</span> Shorter click cooldown, cooldown reset on kill, chance to hit extra monsters per click.</li>
-      <li><span class="hl">K9–K12:</span> Instakill bosses, chain uber-boss spawns, wipe the field on boss kill, permanent damage scaling with total lifetime clicks.</li>
-    </ul>
-
-    <p><strong>Sorcerer</strong> — focused on magic missiles, boss damage, and potion utility.</p>
-    <ul>
-      <li><span class="hl">S1–S4:</span> Light/Heavy Magic Missile auto-fires on a timer, triple missile chance, instakill explosion.</li>
-      <li><span class="hl">S5–S8:</span> Bonus gold, materials, longer potion durations, auto-potion on boss kill.</li>
-      <li><span class="hl">S9–S12:</span> Bonus boss damage, stacking debuff on bosses hit by missiles, Sudden Death nuke (kills boss instantly on a long CD), and a double-damage buff after boss kills.</li>
-    </ul>
-  </div>
-
-  <!-- 8. Potions -->
+  <!-- 7. Potions -->
   <div class="section" id="potions">
-    <h2>8. Potions</h2>
+    <h2>7. Potions</h2>
     <p>Potions are crafted from materials dropped by monsters and bosses. Each potion gives a timed buff. You can only have one of each active at a time.</p>
     <table class="doc-table">
       <thead>
@@ -368,36 +382,34 @@
     <div class="tip">Tip: Potion of Madness + Fireball is one of the fastest XP strategies in the early-mid game.</div>
   </div>
 
-  <!-- 9. Crafting -->
+  <!-- 8. Crafting -->
   <div class="section" id="crafting">
-    <h2>9. Crafting</h2>
+    <h2>8. Crafting</h2>
     <p>Monsters drop crafting materials (shown in your backpack). Open the <strong>Backpack</strong> panel to see your materials and craft potions.</p>
     <p>Each recipe requires a set amount of specific materials. Crafting is instant — there is no time gate. Boss monsters drop higher-tier materials needed for the stronger potions.</p>
   </div>
 
-  <!-- 10. Offline Income -->
+  <!-- 9. Offline Income -->
   <div class="section" id="offline">
-    <h2>10. Offline Income</h2>
+    <h2>9. Offline Income</h2>
     <p>When you close the game or switch tabs, the server continues to calculate passive gold income on your behalf. When you return, you receive a summary of the gold earned while you were away.</p>
     <p>Offline income is based on your current area and gold-per-kill rate. It is not as fast as actively playing, but it means you are always making progress.</p>
     <div class="tip">Tip: Move to the highest area you can reach before logging off to maximise offline gold income.</div>
   </div>
 
-  <!-- 11. Scoreboard -->
+  <!-- 10. Scoreboard -->
   <div class="section" id="scoreboard">
-    <h2>11. Scoreboard</h2>
+    <h2>10. Scoreboard</h2>
     <p>The global scoreboard ranks all players by <strong>total score</strong> (kill count). Open the <strong>Scoreboard</strong> panel to see the top players and where you rank.</p>
     <p>Score is purely cosmetic at this stage — it shows bragging rights for who has killed the most monsters.</p>
   </div>
 
-  <!-- 12. Test Server -->
-  <div class="section" id="test-server">
-    <h2>12. Test Server Notice</h2>
-    <div class="tip" style="border-color:#c0392b; background:#2a0a00;">
-      <strong>⚠ You are playing on the TEST server.</strong><br><br>
-      This server exists for testing and feedback purposes only. The database may be wiped at any time without warning. Do not become too attached to your progress here.<br><br>
-      <strong>Cheating, exploiting, and experimenting are actively encouraged</strong> — that is the whole point of the test server. If you find a bug, a broken interaction, or an obvious exploit, please report it via Discord or email so it can be fixed before the real launch.<br><br>
-      Thank you for helping make the game better!
+  <!-- 11. Early Development Notice -->
+  <div class="section" id="early-dev">
+    <h2>11. Early Development Notice</h2>
+    <div class="tip">
+      Rotworm Killer 3.0 is still in early development. While this version is a significant improvement in stability and content compared to what came before, you may still occasionally run into unexpected bugs or rough edges. These will be fixed as the game continues to grow.<br><br>
+      If something seems broken or behaves strangely, it most likely is — please let us know so we can fix it!
     </div>
     <br>
     <p>Got feedback, bug reports, or ideas? Reach out:</p>
