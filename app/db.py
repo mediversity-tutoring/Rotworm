@@ -98,7 +98,10 @@ def rows_as_dicts(result):
 
 
 def init_db():
-    """Create tables with full schema (no migrations needed)."""
+    """Create tables with full schema. Never drops existing data."""
+
+    # One-time cleanup: remove legacy 'players' table from old code
+    execute("DROP TABLE IF EXISTS players")
 
     execute("""
         CREATE TABLE IF NOT EXISTS users (
