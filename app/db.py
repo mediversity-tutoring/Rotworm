@@ -189,14 +189,13 @@ def init_db():
         )
     """)
 
-    # Seed initial announcements (safe to run on every startup — only inserts missing ones)
-    res = execute("SELECT COUNT(*) as cnt FROM announcements")
-    cnt = int(rows_as_dicts(res)[0]['cnt'])
+    # Seed initial announcements (idempotent — explicit IDs with INSERT OR IGNORE)
     now_ts = int(_time.time())
-    if cnt == 0:
+    try:
         execute(
-            "INSERT INTO announcements (created_at, title, body) VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO announcements (id, created_at, title, body) VALUES (?, ?, ?, ?)",
             [
+                1,
                 now_ts,
                 "Welcome to the Rotworm Killer 3.0 TEST SERVER!",
                 (
@@ -209,11 +208,13 @@ def init_db():
                 ),
             ],
         )
-        print('[init_db] Seeded announcement #1', flush=True)
-    if cnt < 2:
+    except Exception as e:
+        print(f'[init_db] Announcement #1 already exists or insert failed: {e}', flush=True)
+    try:
         execute(
-            "INSERT INTO announcements (created_at, title, body) VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO announcements (id, created_at, title, body) VALUES (?, ?, ?, ?)",
             [
+                2,
                 now_ts,
                 "Welcome to Rotworm Killer 3.0! ⚔",
                 (
@@ -240,7 +241,8 @@ def init_db():
                 ),
             ],
         )
-        print('[init_db] Seeded announcement #2', flush=True)
+    except Exception as e:
+        print(f'[init_db] Announcement #2 already exists or insert failed: {e}', flush=True)
 
     # Indexes for scoreboard queries
     execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")

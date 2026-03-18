@@ -9,7 +9,7 @@ import { loadState, player, resetProgress,
          gainExp, gainGold, settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
-import { startAutoSave }                                     from './systems/save.js';
+import { startAutoSave, saveNow }                            from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
 import { buildWeaponShop, toggleShop, refreshShop }          from './ui/weapons.js';
 import { buildTravelPanel, toggleTravel, refreshTravel,
@@ -59,6 +59,8 @@ async function init() {
       }
       if (state.potions) deserializePotions(state.potions);
       loadState(state);
+      // Persist offline gains immediately so they survive a tab close
+      if (_offlineGains) saveNow();
     }
   } catch (_) { /* first visit or network issue — start fresh */ }
 
@@ -512,12 +514,16 @@ async function init() {
 
   // ── Game loop ────────────────────────────────────────────
   function gameLoop() {
-    syncMonsters();
-    tickSpells();
-    refreshHud();
-    refreshNavCol();
-    refreshTravel();
-    refreshBackpack();
+    try {
+      syncMonsters();
+      tickSpells();
+      refreshHud();
+      refreshNavCol();
+      refreshTravel();
+      refreshBackpack();
+    } catch (err) {
+      console.error('[gameLoop] error:', err);
+    }
     requestAnimationFrame(gameLoop);
   }
 

@@ -20,6 +20,26 @@ _TOLERANCE         = 5.0   # generous margin to avoid false positives
 _MAX_EXP_PER_SEC  = 1_500_000  # end-game cap
 _MAX_GOLD_PER_SEC =    50_000  # end-game cap
 
+# Skill row mapping (mirrors client skills.js) — used to compute upgrade costs
+# Cost formula: floor((row+1)*100 * 1.5^n) for level n = 0..9
+_SKILL_ROWS = {
+    'A1':0,'A2':1,'A3':2,'A4':3,
+    'K1':4,'K2':5,'K3':6,'K4':7,'K5':8,'K6':9,'K7':10,'K8':11,
+    'K9':12,'K10':13,'K11':14,'K12':15,
+    'C1':0,'C2':1,'C3':2,'C4':3,
+    'S1':4,'S2':5,'S3':6,'S4':7,'S8':4,
+    'S9':8,'S10':9,'S11':10,'S12':11,
+    'B1':0,'B2':1,'B3':2,'B4':3,
+}
+
+def _skill_upgrade_cost(skill_id, from_lvl, to_lvl):
+    """Total gold spent upgrading a skill from from_lvl to to_lvl."""
+    row = _SKILL_ROWS.get(skill_id)
+    if row is None:
+        return 0
+    base = (row + 1) * 100
+    return sum(int(base * 1.5 ** n) for n in range(from_lvl, min(to_lvl, 10)))
+
 MAX_OFFLINE_S = 8 * 60 * 60  # 8 hours cap
 
 _WEAPONS = [
@@ -151,7 +171,7 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
 
 def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
                    max_area_index, total_kills, total_gold, total_clicks,
-                   prev_row, now):
+                   skill_levels, prev_row, now):
     """Returns None if valid, or an error string describing the violation."""
     # ── State consistency ──
     if level < 1 or level > 500:
@@ -195,7 +215,7 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
     if exp_gained > elapsed * _MAX_EXP_PER_SEC:
         return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s)'
 
-    # Gold rate check (credit gold spent on newly-unlocked weapons + area travel)
+    # Gold rate check (credit gold spent on newly-unlocked weapons + area travel + skills)
     newly_unlocked = set(unlocked_list) - set(prev_unlocked)
     gold_spent = sum(_WEAPONS[i]['cost'] for i in newly_unlocked
                      if 0 <= i < len(_WEAPONS))
@@ -203,6 +223,13 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
     for ai in range(prev_max_area + 1, max_area_index + 1):
         if 0 <= ai < len(_AREAS):
             gold_spent += _AREAS[ai].get('cost', 0)
+    # Credit gold spent on skill upgrades
+    prev_skills = json.loads(prev_row.get('skill_levels', '{}'))
+    for sid, new_lvl in skill_levels.items():
+        new_lvl = int(new_lvl)
+        old_lvl = int(prev_skills.get(sid, 0))
+        if new_lvl > old_lvl:
+            gold_spent += _skill_upgrade_cost(sid, old_lvl, new_lvl)
     gold_gained = (gold - prev_gold) + gold_spent
     if gold_gained < -1:
         return 'Gold anomaly'
@@ -261,7 +288,7 @@ def save():
     try:
         prev_result = execute(
             'SELECT level, exp, gold, unlocked_weapons, last_saved, '
-            'max_area_index, total_kills, total_gold, total_clicks '
+            'max_area_index, total_kills, total_gold, total_clicks, skill_levels '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -275,10 +302,11 @@ def save():
     prev_row  = prev_rows[0] if prev_rows else None
 
     # ── Step 2: Validate BEFORE writing ──
+    current_skills = json.loads(skill_levels_json) if isinstance(skill_levels_json, str) else skill_levels_json
     violation = _validate_save(level, exp, gold, w_index, unlocked_list,
                                area_index, max_area_index,
                                total_kills, total_gold, total_clicks,
-                               prev_row, now)
+                               current_skills, prev_row, now)
     if violation:
         print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
         return jsonify({'error': 'Save rejected'}), 403
