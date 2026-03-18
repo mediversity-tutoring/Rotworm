@@ -7,6 +7,7 @@ import requests as _req  # type: ignore[import-untyped]
 
 _BASE_URL   = None
 _AUTH_TOKEN = None
+_HTTP       = _req.Session()  # persistent session reuses TCP+TLS connections
 
 
 def _cfg():
@@ -32,19 +33,10 @@ def _wrap(v):
     return {'type': 'text', 'value': str(v)}
 
 
-def execute(sql, args=None):
-    """Execute a single SQL statement. Returns the raw result dict."""
+def _post(body):
+    """Send a pipeline request and return the parsed JSON."""
     url, token = _cfg()
-    stmt = {'sql': sql}
-    if args:
-        stmt['args'] = [_wrap(a) for a in args]
-    body = {
-        'requests': [
-            {'type': 'execute', 'stmt': stmt},
-            {'type': 'close'},
-        ]
-    }
-    resp = _req.post(
+    resp = _HTTP.post(
         url,
         json=body,
         headers={
@@ -54,7 +46,20 @@ def execute(sql, args=None):
         timeout=10,
     )
     resp.raise_for_status()
-    data = resp.json()
+    return resp.json()
+
+
+def execute(sql, args=None):
+    """Execute a single SQL statement. Returns the raw result dict."""
+    stmt = {'sql': sql}
+    if args:
+        stmt['args'] = [_wrap(a) for a in args]
+    data = _post({
+        'requests': [
+            {'type': 'execute', 'stmt': stmt},
+            {'type': 'close'},
+        ]
+    })
     res0 = data['results'][0]
     if res0.get('type') == 'error':
         raise RuntimeError(res0['error']['message'])
@@ -67,7 +72,6 @@ def pipeline(statements):
     `statements` is a list of (sql, args_or_None) tuples.
     Returns a list of result dicts, one per statement.
     """
-    url, token = _cfg()
     reqs = []
     for sql, args in statements:
         stmt = {'sql': sql}
@@ -75,17 +79,7 @@ def pipeline(statements):
             stmt['args'] = [_wrap(a) for a in args]
         reqs.append({'type': 'execute', 'stmt': stmt})
     reqs.append({'type': 'close'})
-    resp = _req.post(
-        url,
-        json={'requests': reqs},
-        headers={
-            'Authorization': f'Bearer {token}',
-            'Content-Type': 'application/json',
-        },
-        timeout=10,
-    )
-    resp.raise_for_status()
-    data = resp.json()
+    data = _post({'requests': reqs})
     results = []
     for res in data['results'][:-1]:  # skip the 'close' entry
         if res.get('type') == 'error':
