@@ -10,6 +10,14 @@ game_bp = Blueprint('game', __name__)
 _last_save: dict[int, int] = {}
 SAVE_RATE_LIMIT = 60  # minimum seconds between saves
 
+# Banned/deleted user IDs — saves rejected instantly without hitting the DB
+_banned_ids: set[int] = set()
+
+def ban_user(user_id: int):
+    """Add a user_id to the in-memory ban list (call after deleting from DB)."""
+    _banned_ids.add(user_id)
+    _last_save.pop(user_id, None)
+
 
 # ── Anti-cheat: game constants (mirrors client config.js) ───────
 _ATTACK_COOLDOWN_S = 0.3
@@ -257,6 +265,10 @@ def save():
 
     user_id = session['user_id']
     now     = int(time.time())
+
+    if user_id in _banned_ids:
+        session.clear()
+        return jsonify({'error': 'Not authenticated'}), 401
 
     if now - _last_save.get(user_id, 0) < SAVE_RATE_LIMIT:
         return jsonify({'ok': True, 'skipped': True})

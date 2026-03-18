@@ -8,6 +8,7 @@ import html as _html
 
 from flask import Blueprint, request, Response, jsonify
 from app.db import pipeline, execute, rows_as_dicts
+from app.routes.game import ban_user
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -251,6 +252,7 @@ def delete_user():
 
     execute('DELETE FROM player_state WHERE user_id = ?', [user_id])
     execute('DELETE FROM users WHERE id = ?', [user_id])
+    ban_user(user_id)  # immediately block any in-flight saves from this user
     print(f'[admin] Deleted user id={user_id} username={username}', flush=True)
 
     return jsonify({'ok': True, 'deleted': username})
