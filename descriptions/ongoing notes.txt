@@ -53,6 +53,12 @@ Please introduce crafting system based on crafting.txt description. Please note,
 --------
 
 - potions still does not work 
+- add a button +1000 materials for me to test crafting
+
+- kills are not tracked at all - it was one of the game design discrepancies, we should add it and include it in both scoreboard and personal stats
+- experience is not calculated properly. we start at level 1 with 0 exp. level 2 is at 100 exp. level 3 is at 200 exp, level 4 is 400 exp. the rest is in https://tibia.fandom.com/wiki/Experience_Table
+
+
 - remove "future use" remarks from skills
 - mystic salvaging is the same skill as materials harvesting - remove mystic salvaging from the 2nd column and adjust cost / requirements for the remaining skills
 - boss-related skills mess up the spawning mechanism: they spawn multiple bosses overlooking the fact that only one boss/current boss can be spawned at given time. or it could be UE/HMM/GFB related - maybe UE killing multiple monsters at once triggers multi-spawn 
