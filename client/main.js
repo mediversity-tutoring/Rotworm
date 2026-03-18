@@ -140,6 +140,7 @@ async function init() {
     <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
     <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
     <button class="dev-btn" id="dev-10b-gp">+10B GP</button>
+    <button class="dev-btn" id="dev-mats">+1000 Materials</button>
     <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
   `;
   board.appendChild(devOverlay);
@@ -150,6 +151,12 @@ async function init() {
   document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);            rebuildTravelList(); });
   document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000);          rebuildTravelList(); });
   document.getElementById('dev-10b-gp').addEventListener('click',   () => { gainGold(10_000_000_000);   rebuildTravelList(); });
+  document.getElementById('dev-mats').addEventListener('click', () => {
+    for (const k of ['green','blue','yellow','red']) player.essences[k] = (player.essences[k] || 0) + 1000;
+    player.bossCores = (player.bossCores || 0) + 1000;
+    player.uberCores = (player.uberCores || 0) + 1000;
+    refreshBackpack();
+  });
   document.getElementById('dev-reset').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress? This cannot be undone.')) return;
     await fetch('/api/reset', { method: 'POST' });
