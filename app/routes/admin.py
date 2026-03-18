@@ -8,7 +8,7 @@ import html as _html
 
 from flask import Blueprint, request, Response, jsonify
 from app.db import pipeline, execute, rows_as_dicts
-from app.routes.game import ban_user
+from app.routes.game import ban_user, get_cheat_log
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -124,6 +124,41 @@ def admin_dashboard():
         recent_rows = ('<tr><td colspan="5" style="color:#444;text-align:center;padding:16px">'
                        'No players active in the last hour</td></tr>')
 
+    # ── Cheater log ──
+    cheat_entries = list(reversed(get_cheat_log()))  # most recent first
+    # Enrich with user_id->username where we have it, group by user_id
+    seen_cheaters: dict[int, dict] = {}
+    for e in cheat_entries:
+        uid = e['user_id']
+        if uid not in seen_cheaters:
+            seen_cheaters[uid] = {
+                'user_id':   uid,
+                'username':  e['username'],
+                'level':     e['level'],
+                'gold':      e['gold'],
+                'violations': [],
+            }
+        seen_cheaters[uid]['violations'].append(
+            f'{e["violation"]} ({_ago(e["ts"])})'
+        )
+
+    def _row_cheat(c):
+        name = _html.escape(str(c['username']))
+        viols = _html.escape(', '.join(c['violations'][:5]))
+        return (f'<tr>'
+                f'<td style="color:#888">{c["user_id"]}</td>'
+                f'<td style="color:#ff6655">{name}</td>'
+                f'<td>{c["level"]}</td>'
+                f'<td>{_fmt(c["gold"])} gp</td>'
+                f'<td style="color:#bb4444;font-size:11px">{viols}</td>'
+                f'<td>{_del_btn(c["user_id"], c["username"])}</td>'
+                f'</tr>')
+
+    cheat_rows = ''.join(_row_cheat(c) for c in seen_cheaters.values())
+    if not cheat_rows:
+        cheat_rows = ('<tr><td colspan="6" style="color:#444;text-align:center;padding:16px">'
+                      'No violations detected since last restart</td></tr>')
+
     token_esc = _html.escape(request.args.get('token', ''))
 
     page = f'''<!DOCTYPE html>
@@ -203,6 +238,12 @@ tr:hover td{{background:#111}}
 <table>
   <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Last Seen</th><th></th></tr></thead>
   <tbody>{recent_rows}</tbody>
+</table>
+
+<div class="sec" style="color:#882222">⚠ Flagged Cheaters (since last restart)</div>
+<table>
+  <thead><tr><th>ID</th><th>Username</th><th>Level</th><th>Gold</th><th>Violations</th><th></th></tr></thead>
+  <tbody>{cheat_rows}</tbody>
 </table>
 
 <script>

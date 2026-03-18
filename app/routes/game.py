@@ -13,10 +13,17 @@ SAVE_RATE_LIMIT = 60  # minimum seconds between saves
 # Banned/deleted user IDs — saves rejected instantly without hitting the DB
 _banned_ids: set[int] = set()
 
+# In-memory cheat log: list of dicts {user_id, username, violation, gold, level, ts}
+_cheat_log: list[dict] = []
+_CHEAT_LOG_MAX = 200  # keep last N violations
+
 def ban_user(user_id: int):
     """Add a user_id to the in-memory ban list (call after deleting from DB)."""
     _banned_ids.add(user_id)
     _last_save.pop(user_id, None)
+
+def get_cheat_log():
+    return list(_cheat_log)
 
 
 # ── Anti-cheat: game constants (mirrors client config.js) ───────
@@ -320,7 +327,18 @@ def save():
                                total_kills, total_gold, total_clicks,
                                current_skills, prev_row, now)
     if violation:
-        print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
+        username = session.get('username', f'uid:{user_id}')
+        print(f'[CHEAT] user_id={user_id} ({username}): {violation}', flush=True)
+        _cheat_log.append({
+            'user_id':   user_id,
+            'username':  username,
+            'violation': violation,
+            'gold':      gold,
+            'level':     level,
+            'ts':        now,
+        })
+        if len(_cheat_log) > _CHEAT_LOG_MAX:
+            _cheat_log.pop(0)
         return jsonify({'error': 'Save rejected'}), 403
 
     # ── Step 3: Write the state ──
