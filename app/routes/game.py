@@ -223,12 +223,28 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
 
     elapsed = max(1, now - prev_saved)
 
+    # ── Compute player-specific rate caps ──
+    # Use their actual build at the time of the PREVIOUS save so they can't
+    # inflate their own cap by claiming high skills they just cheated in.
+    prev_skills     = json.loads(prev_row.get('skill_levels', '{}'))
+    prev_weapon_idx = int(prev_row.get('weapon_index', 0) or 0)
+    prev_area_idx   = int(prev_row.get('area_index',   0) or 0)
+    computed_gold_s, computed_exp_s = _compute_offline_rate(
+        prev_skills, prev_weapon_idx, prev_area_idx)
+    # Multiplier covers: manual clicking (K1-K12), potions, spell burst, rounding.
+    # Floor covers pure-click players who haven't unlocked A1 yet.
+    _RATE_MULT       = 8
+    _CLICK_GOLD_FLOOR = 50     # gold/sec — floor for early/skill-less players
+    _CLICK_EXP_FLOOR  = 150    # exp/sec  — same
+    max_gold_per_s = max(_CLICK_GOLD_FLOOR, computed_gold_s * _RATE_MULT)
+    max_exp_per_s  = max(_CLICK_EXP_FLOOR,  computed_exp_s  * _RATE_MULT)
+
     # EXP rate check
     exp_gained = _total_exp_at(level, exp) - _total_exp_at(prev_level, prev_exp)
     if exp_gained < 0:
         return 'EXP went backwards'
-    if exp_gained > elapsed * _MAX_EXP_PER_SEC:
-        return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s)'
+    if exp_gained > elapsed * max_exp_per_s:
+        return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s, cap {int(max_exp_per_s)}/s)'
 
     # Gold rate check (credit gold spent on newly-unlocked weapons + area travel + skills)
     newly_unlocked = set(unlocked_list) - set(prev_unlocked)
@@ -239,7 +255,6 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
         if 0 <= ai < len(_AREAS):
             gold_spent += _AREAS[ai].get('cost', 0)
     # Credit gold spent on skill upgrades
-    prev_skills = json.loads(prev_row.get('skill_levels', '{}'))
     for sid, new_lvl in skill_levels.items():
         new_lvl = int(new_lvl)
         old_lvl = int(prev_skills.get(sid, 0))
@@ -248,8 +263,8 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
     gold_gained = (gold - prev_gold) + gold_spent
     if gold_gained < -1:
         return 'Gold anomaly'
-    if gold_gained > elapsed * _MAX_GOLD_PER_SEC:
-        return f'Gold gain rate exceeded ({int(gold_gained)} in {elapsed}s)'
+    if gold_gained > elapsed * max_gold_per_s:
+        return f'Gold gain rate exceeded ({int(gold_gained)} in {elapsed}s, cap {int(max_gold_per_s)}/s)'
 
     # ── Totals must never decrease ──
     prev_kills  = int(prev_row.get('total_kills',  0) or 0)
@@ -307,7 +322,8 @@ def save():
     try:
         prev_result = execute(
             'SELECT level, exp, gold, unlocked_weapons, last_saved, '
-            'max_area_index, total_kills, total_gold, total_clicks, skill_levels '
+            'area_index, max_area_index, weapon_index, '
+            'total_kills, total_gold, total_clicks, skill_levels '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
