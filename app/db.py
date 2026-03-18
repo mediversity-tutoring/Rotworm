@@ -98,11 +98,7 @@ def rows_as_dicts(result):
 
 
 def init_db():
-    """Drop and recreate tables for a clean slate, then create with full schema."""
-
-    # Wipe existing tables so we always start fresh
-    execute("DROP TABLE IF EXISTS player_state")
-    execute("DROP TABLE IF EXISTS users")
+    """Create tables with full schema (no migrations needed)."""
 
     execute("""
         CREATE TABLE IF NOT EXISTS users (
