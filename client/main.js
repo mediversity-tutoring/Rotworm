@@ -6,7 +6,7 @@ import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
-         gainExp, gainGold, gainEssence, gainCore, settings, fmt,
+         gainExp, gainGold, settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave }                                     from './systems/save.js';
@@ -140,7 +140,6 @@ async function init() {
     <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
     <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
     <button class="dev-btn" id="dev-10b-gp">+10B GP</button>
-    <button class="dev-btn" id="dev-mats">+1000 Materials</button>
     <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
   `;
   board.appendChild(devOverlay);
@@ -151,15 +150,6 @@ async function init() {
   document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);            rebuildTravelList(); });
   document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000);          rebuildTravelList(); });
   document.getElementById('dev-10b-gp').addEventListener('click',   () => { gainGold(10_000_000_000);   rebuildTravelList(); });
-  document.getElementById('dev-mats').addEventListener('click', () => {
-    for (let i = 0; i < 1000; i++) gainEssence('green');
-    for (let i = 0; i < 1000; i++) gainEssence('blue');
-    for (let i = 0; i < 1000; i++) gainEssence('yellow');
-    for (let i = 0; i < 1000; i++) gainEssence('red');
-    for (let i = 0; i < 1000; i++) gainCore('bossCore');
-    for (let i = 0; i < 1000; i++) gainCore('uberCore');
-    refreshBackpack();
-  });
   document.getElementById('dev-reset').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress? This cannot be undone.')) return;
     await fetch('/api/reset', { method: 'POST' });

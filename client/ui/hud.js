@@ -3,7 +3,6 @@ import { AREAS }             from '../data/config.js';
 import { apiLogout }         from '../systems/auth.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
-import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
 
 let _lastWeaponIndex = -1;
 
@@ -67,11 +66,10 @@ export function buildHud(username) {
       <div id="hud-double-dmg" class="double-dmg-indicator" style="display:none">⚡ DOUBLE DMG</div>
     </div>
 
-    <div class="hud-divider" id="hud-potions-divider" style="display:none"></div>
+    <div class="hud-divider"></div>
 
-    <div class="hud-section" id="hud-potions-section" style="display:none">
-      <div class="hud-title">Active Potions</div>
-      <div id="hud-potion-list"></div>
+    <div class="hud-section">
+      <button id="logout-btn" class="hud-btn hud-btn-danger">Logout</button>
     </div>
 
     <div class="hud-divider"></div>
@@ -186,34 +184,8 @@ export function refreshHud() {
 
   const ddEl = document.getElementById('hud-double-dmg');
   if (ddEl) ddEl.style.display = spells.isDoubleDmgActive() ? '' : 'none';
-
-  // ── Active potions ───────────────────────────────
-  const active      = getActivePotions();
-  const activeVals  = Object.values(active);
-  const potSect     = document.getElementById('hud-potions-section');
-  const potDivider  = document.getElementById('hud-potions-divider');
-  const potList     = document.getElementById('hud-potion-list');
-  if (potSect && potDivider && potList) {
-    const show = activeVals.length > 0;
-    potSect.style.display    = show ? '' : 'none';
-    potDivider.style.display = show ? '' : 'none';
-    if (show) {
-      potList.innerHTML = activeVals.map(({ type, remainingMs }) => {
-        const name  = POTION_NAMES[type] ?? type;
-        const cat   = Object.keys(POTION_EMOJI).find(k => type.toLowerCase().startsWith(k)) ?? 'wealth';
-        const emoji = POTION_EMOJI[cat] ?? '🧪';
-        const secs  = Math.ceil(remainingMs / 1000);
-        const mins  = Math.floor(secs / 60);
-        const s     = secs % 60;
-        return `<div class="hud-potion-row">
-          <span class="hud-potion-icon">${emoji}</span>
-          <span class="hud-potion-name">${name}</span>
-          <span class="hud-potion-timer">${mins}:${String(s).padStart(2,'0')}</span>
-        </div>`;
-      }).join('');
-    }
-  }
 }
+
 function _updateSpellBar(wrapId, fillId, lblId, show, frac) {
   const wrap = document.getElementById(wrapId);
   if (!wrap) return;
