@@ -281,7 +281,7 @@ def save():
                                prev_row, now)
     if violation:
         print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
-        # Still save for now (log-only mode) — flip to reject later if desired
+        return jsonify({'error': 'Save rejected'}), 403
 
     # ── Step 3: Write the state ──
     try:
