@@ -141,6 +141,56 @@ def init_db():
     except Exception as e:
         print(f'[init_db] momentum_mult column already exists or ALTER failed: {e}', flush=True)
 
+    # Add last_seen_announcement column to existing databases that lack it
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN last_seen_announcement INTEGER NOT NULL DEFAULT 0")
+        print('[init_db] Added last_seen_announcement column', flush=True)
+    except Exception as e:
+        print(f'[init_db] last_seen_announcement already exists: {e}', flush=True)
+
+    execute("""
+        CREATE TABLE IF NOT EXISTS announcements (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at INTEGER NOT NULL,
+            title      TEXT    NOT NULL,
+            body       TEXT    NOT NULL
+        )
+    """)
+
+    # Seed first announcement if none exist
+    res = execute("SELECT COUNT(*) as cnt FROM announcements")
+    cnt = int(rows_as_dicts(res)[0]['cnt'])
+    if cnt == 0:
+        import time as _t
+        execute(
+            "INSERT INTO announcements (created_at, title, body) VALUES (?, ?, ?)",
+            [
+                int(_t.time()),
+                "Welcome to the Rotworm Killer 3.0 TEST SERVER!",
+                (
+                    "⚠️ This is a test server. Cheating is not only allowed — it's welcome! "
+                    "Use the DEV panel (bottom-left corner of the game board) to give yourself "
+                    "EXP, Gold, and Materials freely. Stress-testing, exploiting, and breaking "
+                    "things intentionally is encouraged.\n\n"
+                    "⚠️ The database may be wiped at any time without warning. "
+                    "Do NOT get attached to your progress.\n\n"
+                    "📌 Current features:\n"
+                    "• Auto-attack system with cooldown scaling\n"
+                    "• Click-to-attack with AoE, double-strike, splash\n"
+                    "• Fireball, Magic Missile, and Sudden Death spells\n"
+                    "• 16-skill deep Physical tree + 12-skill Spell tree + 5-skill Economy tree\n"
+                    "• 10 explorable areas with travel requirements\n"
+                    "• 30 weapons to unlock and equip\n"
+                    "• Crafting (potions, materials) via the Backpack panel\n"
+                    "• Boss & Uber-boss spawns\n"
+                    "• Offline income — earn gold & EXP while away (up to 8 hours)\n"
+                    "• Scoreboard + personal session stats\n\n"
+                    "Thanks for testing — your feedback is invaluable! 🐛"
+                ),
+            ],
+        )
+        print('[init_db] Seeded first announcement', flush=True)
+
     # Indexes for scoreboard queries
     execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")
     execute("CREATE INDEX IF NOT EXISTS idx_ps_gold  ON player_state(total_gold DESC)")

@@ -31,6 +31,10 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <span class="nav-label">Score</span>
     </button>
     <div class="nav-spacer"></div>
+    <a href="/docs" target="_blank" rel="noopener" class="nav-btn" title="Player Guide">
+      <span class="nav-icon">📖</span>
+      <span class="nav-label">Guide</span>
+    </a>
     <a href="https://discord.gg/d8rE8qSk" target="_blank" rel="noopener" class="nav-btn nav-discord" title="Join our Discord!">
       <span class="nav-icon">💬</span>
       <span class="nav-label">Discord</span>

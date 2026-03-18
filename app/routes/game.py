@@ -375,6 +375,50 @@ def scoreboard():
     ]})
 
 
+@game_bp.route('/api/announcements')
+def get_announcements():
+    """Return all announcements newest-first, plus the user's last-seen ID."""
+    result = execute("SELECT id, created_at, title, body FROM announcements ORDER BY id DESC")
+    rows   = rows_as_dicts(result)
+
+    last_seen = 0
+    if 'user_id' in session:
+        ps = execute(
+            "SELECT last_seen_announcement FROM player_state WHERE user_id = ?",
+            [session['user_id']],
+        )
+        ps_rows = rows_as_dicts(ps)
+        if ps_rows:
+            last_seen = int(ps_rows[0].get('last_seen_announcement') or 0)
+
+    return jsonify({
+        'lastSeen': last_seen,
+        'items': [
+            {
+                'id':        int(r['id']),
+                'createdAt': int(r['created_at']),
+                'title':     r['title'],
+                'body':      r['body'],
+            }
+            for r in rows
+        ],
+    })
+
+
+@game_bp.route('/api/announcements/seen', methods=['POST'])
+def mark_announcements_seen():
+    """Mark the newest announcement as seen for this user."""
+    if 'user_id' not in session:
+        return jsonify({'ok': True})  # not logged in — ignore silently
+    data      = request.get_json(force=True) or {}
+    newest_id = int(data.get('id', 0))
+    execute(
+        "UPDATE player_state SET last_seen_announcement = ? WHERE user_id = ?",
+        [newest_id, session['user_id']],
+    )
+    return jsonify({'ok': True})
+
+
 @game_bp.route('/api/load')
 def load():
     if 'user_id' not in session:

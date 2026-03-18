@@ -24,6 +24,7 @@ import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
          recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
+import { checkAnnouncements }                                        from './ui/announcements.js';
 
 
 function showOfflineToast(gold, exp, seconds) {
@@ -68,7 +69,8 @@ async function init() {
   setGoldGainedCallback(recordSessionGold);
   setKillCallback(recordSessionKill);
   setClickCallback(recordSessionClick);
-
+  // ── Announcements (show popup if unseen news exist) ────────────────
+  checkAnnouncements();
   // ── Board ─────────────────────────────────────────────────────
   const board = document.getElementById('game-board');
   board.style.width  = `${BOARD_W}px`;
@@ -514,26 +516,16 @@ async function init() {
     refreshNavCol();
     refreshTravel();
     refreshBackpack();
-    // Use rAF when visible for smooth rendering; fall back to setTimeout
-    // (1-second throttle is fine) so the game keeps running in background tabs.
-    if (document.hidden) {
-      _loopActive = false;
-      setTimeout(() => { if (!_loopActive) { _loopActive = true; gameLoop(); } }, 1000);
-    } else {
-      requestAnimationFrame(gameLoop);
-    }
+    requestAnimationFrame(gameLoop);
   }
 
-  let _loopActive = false;
+  // When the player returns to the tab, reload so the server can compute
+  // the exact offline progress for the time the tab was hidden.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !_loopActive) {
-      _loopActive = true;
-      requestAnimationFrame(gameLoop);
-    }
+    if (!document.hidden) location.reload();
   });
 
   startAutoSave();
-  _loopActive = true;
   gameLoop();
 
   // Wire stopPropagation AFTER all panels have been appended to the DOM

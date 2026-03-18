@@ -38,6 +38,10 @@ def create_app():
     def index():
         return send_from_directory(_PROJECT_ROOT, 'index.html')
 
+    @app.route('/docs')
+    def docs():
+        return send_from_directory(_PROJECT_ROOT, 'docs.html')
+
     @app.route('/<path:filename>')
     def serve_public(filename):
         top_dir = filename.split('/')[0]
