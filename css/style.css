@@ -419,44 +419,6 @@ body {
   color: var(--hud-muted);
 }
 
-/* ── Dev overlay ───────────────────────────────────────────── */
-#dev-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.6);
-  border-right: 1px solid #1e1e1e;
-  border-bottom: 1px solid #1e1e1e;
-  padding: 6px 5px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  pointer-events: all;
-}
-
-.dev-title {
-  font-size: 8px;
-  letter-spacing: 2px;
-  color: #444;
-  text-transform: uppercase;
-  margin-bottom: 1px;
-}
-
-.dev-btn {
-  background: #0e0e0e;
-  border: 1px solid #222;
-  color: #775522;
-  font-family: 'Courier New', monospace;
-  font-size: 9px;
-  padding: 3px 6px;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.12s;
-}
-.dev-btn:hover   { background: #181000; border-color: #553311; }
-.dev-reset       { color: #882222; border-color: #3a1111; margin-top: 3px; }
-.dev-reset:hover { background: #180000; border-color: #882222; }
 #auth-modal {
   position: fixed;
   inset: 0;

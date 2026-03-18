@@ -6,7 +6,7 @@ import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
-         gainExp, gainGold, settings, fmt,
+         settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave, saveNow }                            from './systems/save.js';
@@ -169,41 +169,6 @@ async function init() {
 
   // ── Travel panel ─────────────────────────────────────────────
   buildTravelPanel(() => { updateBoardBg(); refreshShop(); rebuildTravelList(); });
-
-  // ── Dev overlay ───────────────────────────────────────────────
-  const devOverlay = document.createElement('div');
-  devOverlay.id = 'dev-overlay';
-  devOverlay.innerHTML = `
-    <div class="dev-title">⚙ DEV</div>
-    <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
-    <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
-    <button class="dev-btn" id="dev-1b-exp">+1B EXP</button>
-    <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
-    <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
-    <button class="dev-btn" id="dev-10b-gp">+10B GP</button>
-    <button class="dev-btn" id="dev-mats">+1000 Materials</button>
-    <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
-  `;
-  board.appendChild(devOverlay);
-
-  document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
-  document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
-  document.getElementById('dev-1b-exp').addEventListener('click',   () => gainExp(1_000_000_000));
-  document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);            rebuildTravelList(); });
-  document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000);          rebuildTravelList(); });
-  document.getElementById('dev-10b-gp').addEventListener('click',   () => { gainGold(10_000_000_000);   rebuildTravelList(); });
-  document.getElementById('dev-mats').addEventListener('click', () => {
-    for (const k of ['green','blue','yellow','red']) player.essences[k] = (player.essences[k] || 0) + 1000;
-    player.bossCores = (player.bossCores || 0) + 1000;
-    player.uberCores = (player.uberCores || 0) + 1000;
-    refreshBackpack();
-  });
-  document.getElementById('dev-reset').addEventListener('click', async () => {
-    if (!confirm('Reset ALL progress? This cannot be undone.')) return;
-    await fetch('/api/reset', { method: 'POST' });
-    resetProgress();
-    rebuildTravelList();
-  });
 
   // ── Floating numbers ──────────────────────────────────────────
   function spawnFloater(x, y, text, color) {
