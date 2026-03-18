@@ -1,0 +1,58 @@
+Discrepancies found:
+1. Monster count formula (NOW FIXED in this session)
+
+Spec: 10 + floor(level / 50), cap 20
+Was: 10 + floor(level / 20) — made spawns too crowded earlier
+2. Boss spawn — first spawn after 10 kills
+
+Spec says: "Boss spawns after first 10 kills for the given player (to quickly show the mechanic)"
+Code: no such "first 10 kills" intro mechanic found — boss just has a flat 2% spawn chance from the start
+3. Boss spawn chance after every area unlock
+
+Spec: "every new arena unlocks additional 1 monster"
+Code: area-based bonus monster count is NOT implemented — only the level-based one was (now also fixed to /50)
+These are two separate bonuses that should stack: 10 + areaIndex + floor(level/50)
+4. Score system
+
+Spec: +1 per normal kill, +10 per boss kill — there is a score field described
+Code: player object has no score field at all. totalKills counts everything but doesn't distinguish, and there's no boss-kill weighting
+5. Click cooldown — S8 (general_game_description) vs code
+
+Spec: 0.35s base, K5 reduces by 0.015s/pt → 0.20s min
+Code has 0.30s base and K5 reduces by 0.02s/pt → 0.10s min — both the base and reduction rate differ from spec
+6. Ascension system — NOT IMPLEMENTED at all
+
+Spec describes unlocking at level 30, Knight vs Sorcerer class, respec costs (1M → 100M → 10B gold)
+Code: no ascended, ascendedClass, or respec logic exists anywhere in the client
+The "K" and "S" series skills exist in the current unified skill tree but are NOT class-locked — anyone can buy them
+7. Potions of Danger / Madness — level-gated (ascended only)
+
+Spec: both are ascended only
+Code: potions.js / crafting.js may not enforce the ascended requirement (worth verifying)
+8. Fireball cooldown discrepancy
+
+Spec (section 11): 15s base, C2 reduces by 700ms/pt → 8s min
+Code (skills.js): base appears to be 20s and C2 reduces by 1s/pt → 10s min — one more second off
+9. Magic Missile / "Sudden Death" deal 100% boss HP
+
+Spec: S11 fires every 10 min (–45s/pt → 150s min), deals 100% of boss/uber max HP
+Code: Sudden Death deals 100% HP to ALL monsters (including non-bosses) — likely matches intent but check edge cases
+10. Respec system (missing)
+
+Spec: first respec 1M gold, second 100M, third+ 10B — clears class skills without gold refund
+Code: no /api/respec endpoint, no respecCount tracking
+11. Stats button — removed in this session
+
+The original nav had separate 📊 Stats and 🏆 Score buttons; I merged them into one Score panel with two tabs. If you want them split again, let me know.
+12. /api/stats page (section 14)
+
+Spec mentions a public /api/stats endpoint with server-wide stats (total players, activity, class distribution)
+This endpoint does not exist in the code
+13. Fireball Annihilation (C3) — spec says 10%→30%, code says +2%/pt
+
+At 10 points: 2% × 10 = 20% in code vs 30% in spec — small but meaningful gap
+14. K5 Combo Meter — description mismatch
+
+Spec: "0.35s base, –0.015s/pt → 0.20s min"
+Code skills.js description says: "−0.02s manual attack cooldown/lvl (0.30s→0.10s)"
+Numbers are inconsistent between spec and in-game description

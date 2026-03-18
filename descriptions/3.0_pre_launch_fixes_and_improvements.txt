@@ -1,0 +1,32 @@
+
+
+
+
+More updates:
+
+---
+
+8) UX design fix - I would like general stats panel (name, level, exp bars, cooldowns, toggles etc.) to be maximally to the left, the buttons bar (weapons, travel etc.) should be next to it to the right, the game window should then begin and go right. The overlays from hud should go from left to right (im trying to make it possible to see more screen while having various overlay windows open)
+8A)  make it possible to close HUD overlays with clicking outside them or pressing escape button on keyboard (add letters ESC next to the X button)
+10) HUD doesn't refresh values of level and gold when opening e.g. weapons or travel - but won't it be too heavy? it's not necessary but if it's not something too hard on the server, we could implement it
+
+
+---
+
+AUTO MECHANISM NOT WORKING WHEN TAB IS INACTIVE
+
+---
+
+1) Please create an announcement mechanism. We will be having various news with the newest on the top. When adding a news, it will enforce pop up for the player after their first login. Please create a first news describing briefly the current status of the game (main features). Please start with the information that this is a test server, so cheating is allowed and even welcome, as well as general stress testing. Also, that the database might get randomly deleted so do not get attached to the progress.
+2) Please create a documentation for the players to review with the description of the most important part. In the beginning please include my contact info: ripp1337 @Reddit ripp1337@gmail.com and discord channel https://discord.gg/d8rE8qSk
+
+For later:
+1) Summons in the skill-tree
+2) Add email (non mandatory) and set up Resend mailing service (I got it registered, API keys etc. are there)
+3) Add guest mode - no progress saving at all, simply play in browser until you quit or reset
+4) If possible - add possibility to save the progress as a guest by registering during playing in the guest mode
+5) Wymuszanie zalogowania / jakis check zeby uniknac problemu, ze gra zachowuje stan lokalny w cache
+
+For very later
+1) Equipment and related crafting
+2) Visible monsters drop that must be clicked

@@ -1,0 +1,31 @@
+Name,Min Damage,Max Damage,Cost,Level,Sprite name (gif.)
+Club,3,8,0,1,club
+Rapier,5,10,50,2,rapier
+Mace,7,12,200,4,mace
+Longsword,9,14,500,5,longsword
+Clerical Mace,11,16,1000,7,clerical_mace
+Orcish Axe,13,18,2500,10,orcish_axe
+Dragon Hammer,15,22,5000,12,dragon_hammer
+Dwarven Axe,18,25,10000,14,dwarven_axe
+Fire Sword,20,27,20000,17,fire_sword
+Skull Staff,22,30,50000,20,skull_staff
+Fire Axe,25,35,100000,25,fire_axe
+Bright Sword,30,40,150000,30,bright_sword
+Guardian Halberd,40,55,200000,35,guardian_halberd
+War Axe,55,70,500000,40,war_axe
+War Hammer,70,100,1000000,50,war_hammer
+Giant Sword,85,120,2500000,60,giant_sword
+Twin Axe,100,140,5000000,70,twin_axe
+Silver Mace,120,170,10000000,80,silver_mace
+Enchanted Staff,140,200,20000000,90,enchanted_staff
+Pharaoh Sword,160,230,35000000,100,pharaoh_sword
+Hammer of Wrath,190,270,50000000,120,hammer_of_wrath
+Magic Sword,220,310,75000000,130,magic_sword
+Ice Rapier,260,360,100000000,150,ice_rapier
+Queen's Sceptre,300,420,150000000,175,queen's_sceptre
+Warlord Sword,350,500,200000000,200,warlord_sword
+Great Axe,420,600,300000000,220,great_axe
+Arcane Staff,500,720,500000000,240,arcane_staff
+Stonecutter Axe,600,850,750000000,250,stonecutter_axe
+Thunder Hammer,700,1000,1000000000,275,thunder_hammer
+Magic Longsword,900,1300,2500000000,300,magic_longsword

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotworm Killer 3.0 — Player Guide</title>
+  <style>
+    :root {
+      --bg: #0d0a06;
+      --panel: #1c1208;
+      --border: #4a3310;
+      --accent: #c89b3c;
+      --text: #d4b483;
+      --muted: #7a6040;
+      --white: #f0e8d0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Header ── */
+    .site-header {
+      background: var(--panel);
+      border-bottom: 2px solid var(--border);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .site-header h1 {
+      font-size: 18px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .back-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: Verdana, sans-serif;
+      font-size: 11px;
+      padding: 6px 16px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+    .back-btn:hover { background: #261800; text-decoration: none; }
+
+    /* ── Layout ── */
+    .wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    /* ── Contact Card ── */
+    .contact-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 20px 24px;
+      margin-bottom: 36px;
+    }
+    .contact-card h2 {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .contact-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 40px;
+    }
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .contact-label {
+      color: var(--muted);
+      min-width: 60px;
+    }
+
+    /* ── Section ── */
+    .section {
+      margin-bottom: 30px;
+    }
+    .section h2 {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding: 10px 0 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .section p {
+      margin-bottom: 10px;
+      color: var(--white);
+    }
+    .section ul, .section ol {
+      padding-left: 20px;
+      color: var(--white);
+    }
+    .section li {
+      margin-bottom: 6px;
+    }
+    .pill {
+      display: inline-block;
+      background: #261800;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 1px 7px;
+      text-transform: uppercase;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .hl { color: var(--accent); font-weight: bold; }
+
+    /* ── Table ── */
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .doc-table th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: normal;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-size: 10px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .doc-table td {
+      padding: 5px 10px;
+      border-bottom: 1px solid #2a1a00;
+      color: var(--white);
+    }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table tr:hover td { background: #1f1308; }
+
+    /* ── Tip box ── */
+    .tip {
+      background: #261800;
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 12px;
+      color: var(--white);
+    }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+    .toc h3 {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .toc ol {
+      padding-left: 20px;
+    }
+    .toc li {
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>⚔ Rotworm Killer 3.0 — Player Guide</h1>
+  <a href="/" class="back-btn">← Back to game</a>
+</header>
+
+<div class="wrapper">
+
+  <!-- Contact -->
+  <div class="contact-card">
+    <h2>Contact &amp; Community</h2>
+    <div class="contact-grid">
+      <div class="contact-item">
+        <span class="contact-label">Reddit</span>
+        <a href="https://www.reddit.com/user/ripp1337" target="_blank" rel="noopener">u/ripp1337</a>
+      </div>
+      <div class="contact-item">
+        <span class="contact-label">Email</span>
+        <a href="mailto:ripp1337@gmail.com">ripp1337@gmail.com</a>
+      </div>
+      <div class="contact-item">
+        <span class="contact-label">Discord</span>
+        <a href="https://discord.gg/d8rE8qSk" target="_blank" rel="noopener">discord.gg/d8rE8qSk</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table of contents -->
+  <nav class="toc">
+    <h3>Contents</h3>
+    <ol>
+      <li><a href="#what-is-it">What Is This Game?</a></li>
+      <li><a href="#getting-started">Getting Started</a></li>
+      <li><a href="#combat">Combat</a></li>
+      <li><a href="#areas">Areas &amp; Progression</a></li>
+      <li><a href="#weapons">Weapons</a></li>
+      <li><a href="#skills">Skill Trees</a></li>
+      <li><a href="#potions">Potions</a></li>
+      <li><a href="#crafting">Crafting</a></li>
+      <li><a href="#offline">Offline Income</a></li>
+      <li><a href="#scoreboard">Scoreboard</a></li>
+      <li><a href="#early-dev">Early Development Notice</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1. What is it -->
+  <div class="section" id="what-is-it">
+    <h2>1. What Is This Game?</h2>
+    <p>Rotworm Killer 3.0 is a browser-based idle/clicker RPG inspired by the classic MMORPG Tibia. You fight monsters, collect gold, level up, buy better weapons, and unlock powerful skill trees — all inside your browser with no downloads needed.</p>
+    <p>The game runs while the tab is open and also earns you passive income while you are offline or away.</p>
+  </div>
+
+  <!-- 2. Getting Started -->
+  <div class="section" id="getting-started">
+    <h2>2. Getting Started</h2>
+    <ul>
+      <li>Register a free account (username 3–20 chars, password 4+ chars, email optional).</li>
+      <li>After login you start in <span class="hl">Rookgaard</span> with a basic Club weapon.</li>
+      <li>Click on a monster to attack it. Each kill earns gold &amp; experience.</li>
+      <li>Spend gold to buy better weapons and unlock skills from the skill panel.</li>
+      <li>Your progress is saved automatically every 30 seconds and when you close the tab.</li>
+    </ul>
+    <div class="tip">Tip: The game saves automatically. You can safely close the browser — your progress will be waiting when you return.</div>
+  </div>
+
+  <!-- 3. Combat -->
+  <div class="section" id="combat">
+    <h2>3. Combat</h2>
+    <p><strong>Click combat</strong> — click any monster to deal damage. There is a short cooldown between clicks (default 0.35 s).</p>
+    <p><strong>Auto-attack</strong> — unlock the <span class="pill">A1</span> skill to attack automatically. Auto-attack targets the weakest monster first and fires on its own cooldown. Upgrade further with A2 (more damage), A3 (hit a 2nd monster), A4 (hit a 3rd monster).</p>
+    <p><strong>Bosses</strong> — a boss spawns after quick in the session and then randomly with each kill (~2% chance). Bosses are much tougher but drop much better rewards. An even rarer Uber Boss can also appear.</p>
+    <p><strong>Fireball</strong> — unlocked via the <span class="pill">C1</span> skill. Fires automatically on a 15 s cooldown (reducible), dealing a percentage of the target's max HP. Higher C-column skills add instakill chance and cooldown reset procs.</p>
+    <p><strong>Score</strong> — you score 1 point per normal kill and 10 points per boss kill. Your score is tracked on the global scoreboard.</p>
+  </div>
+
+  <!-- 4. Areas -->
+  <div class="section" id="areas">
+    <h2>4. Areas &amp; Progression</h2>
+    <p>There are 11 areas to unlock, each requiring a minimum level and gold payment:</p>
+    <table class="doc-table">
+      <thead>
+        <tr><th>Area</th><th>Min Level</th><th>Gold Cost</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Rookgaard</td><td>1</td><td>Free</td></tr>
+        <tr><td>Rotworm Cave</td><td>8</td><td>100</td></tr>
+        <tr><td>Cyclopolis</td><td>30</td><td>5,000</td></tr>
+        <tr><td>Hell Gate</td><td>50</td><td>50,000</td></tr>
+        <tr><td>Dragon Lair</td><td>70</td><td>100,000</td></tr>
+        <tr><td>Plains of Havoc</td><td>100</td><td>200,000</td></tr>
+        <tr><td>Demona</td><td>130</td><td>1,000,000</td></tr>
+        <tr><td>Goroma</td><td>175</td><td>5,000,000</td></tr>
+        <tr><td>Formogar Mines</td><td>200</td><td>10,000,000</td></tr>
+        <tr><td>Roshamuul</td><td>250</td><td>50,000,000</td></tr>
+        <tr><td>The Void</td><td>300</td><td>100,000,000</td></tr>
+      </tbody>
+    </table>
+    <p>Each new area brings tougher monsters with more HP, but also better gold and XP rewards. Moving to a higher area also increases the number of monsters that can spawn at once, making farming faster.</p>
+  </div>
+
+  <!-- 5. Weapons -->
+  <div class="section" id="weapons">
+    <h2>5. Weapons</h2>
+    <p>There are 30 weapons to purchase, from a basic Club all the way to the Ice Rapier. Each weapon has a minimum level requirement and a gold cost. Higher weapons deal significantly more damage per hit.</p>
+    <p>You can see all available weapons and their stats in the <strong>Weapons</strong> panel inside the game (top of the sidebar). Weapons you can already afford are highlighted.</p>
+    <div class="tip">Tip: You can only equip the weapon you've purchased. Buy the next one as soon as the gold and level requirements are met.</div>
+  </div>
+
+  <!-- 6. Skill Trees -->
+  <div class="section" id="skills">
+    <h2>6. Skill Trees</h2>
+    <p>All skills are purchased with gold — they are not tied to levelling up. Each skill has up to 10 levels; each additional level costs ×1.5 the previous one. Skills within a column must be unlocked in order (each requires the one above it).</p>
+    <p>There are three columns: <strong>Physical / Auto-Attack</strong>, <strong>Spells</strong>, and <strong>Economy</strong>.</p>
+
+    <p><strong>Column 1 — Physical &amp; Auto-Attack</strong></p>
+    <table class="doc-table">
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
+      <tbody>
+        <tr><td>A1</td><td>Auto-Attack Unlock</td><td>Unlocks auto-attack; −0.05 s cooldown/lvl (0.70 s → 0.20 s)</td></tr>
+        <tr><td>A2</td><td>Auto-Attack Damage</td><td>+10% auto-attack damage/lvl (+100% at max)</td></tr>
+        <tr><td>A3</td><td>Multi-Target Automation</td><td>+10% chance to hit 1 extra monster per auto/lvl (100% max)</td></tr>
+        <tr><td>A4</td><td>Hyper Automation</td><td>+10% auto damage &amp; +10% chance to hit a 3rd target/lvl</td></tr>
+        <tr><td>K1</td><td>Strike Training</td><td>+20% click damage/lvl (+200% at max)</td></tr>
+        <tr><td>K2</td><td>Precision Execution</td><td>+1% of monster's max HP added as bonus click damage/lvl</td></tr>
+        <tr><td>K3</td><td>Cleaving Blows</td><td>+0.25% of mob max HP dealt as AoE to all non-bosses on click/lvl</td></tr>
+        <tr><td>K4</td><td>Double Strike Instinct</td><td>+3% chance to strike twice per click/lvl</td></tr>
+        <tr><td>K5</td><td>Combo Meter</td><td>−0.02 s manual attack cooldown/lvl (0.30 s → 0.10 s)</td></tr>
+        <tr><td>K6</td><td>Adrenaline Reset</td><td>+2% chance to instantly reset manual cooldown on kill/lvl</td></tr>
+        <tr><td>K7</td><td>Sweeping Strikes</td><td>+3% chance to hit 1 extra target per click/lvl</td></tr>
+        <tr><td>K8</td><td>Whirlwind Extension</td><td>+2% chance to hit 2 additional targets per click/lvl</td></tr>
+        <tr><td>K9</td><td>Decapitation Chance</td><td>+0.5% chance to instantly kill a boss per click/lvl</td></tr>
+        <tr><td>K10</td><td>Endless Challenge</td><td>+1% chance to force an uber boss on next respawn/lvl</td></tr>
+        <tr><td>K11</td><td>Battlefield Purge</td><td>+5% chance on boss kill to wipe all non-boss monsters/lvl</td></tr>
+        <tr><td>K12</td><td>Momentum Overdrive</td><td>+0.0001% permanent weapon damage per click/lvl (stacks forever)</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Column 2 — Spells</strong></p>
+    <table class="doc-table">
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
+      <tbody>
+        <tr><td>C1</td><td>Fireball Mastery</td><td>Unlocks Fireball; +5% of mob max HP as fire damage/lvl (10%→60%)</td></tr>
+        <tr><td>C2</td><td>Fireball Cooldown</td><td>−1 s cooldown/lvl (20 s → 10 s)</td></tr>
+        <tr><td>C3</td><td>Fireball Annihilation</td><td>+2% chance to instantly kill non-boss enemies on fireball/lvl</td></tr>
+        <tr><td>C4</td><td>Ember of Renewal</td><td>+2% chance to reset Fireball cooldown immediately on kill/lvl</td></tr>
+        <tr><td>S1</td><td>Magic Missile</td><td>Unlocks Magic Missile; +7% mob max HP damage &amp; −0.5 s cd/lvl</td></tr>
+        <tr><td>S2</td><td>Heavy Magic Missile</td><td>−0.5 s missile cooldown &amp; +0.5 extra targets per cast/lvl</td></tr>
+        <tr><td>S3</td><td>Triple Missile Chance</td><td>+5% chance to fire 3 additional missiles per cast/lvl</td></tr>
+        <tr><td>S4</td><td>Ultimate Explosion</td><td>+3% chance to wipe all non-boss enemies per missile cast/lvl</td></tr>
+        <tr><td>S9</td><td>Bane of Titans</td><td>+2% bonus damage dealt to bosses/lvl (+20% at max)</td></tr>
+        <tr><td>S10</td><td>Arcane Weakening</td><td>+2% increased damage taken by bosses/lvl (+20% at max)</td></tr>
+        <tr><td>S11</td><td>Sudden Death</td><td>Unlocks Sudden Death nuke; −45 s cooldown/lvl (600 s → 150 s)</td></tr>
+        <tr><td>S12</td><td>Essence Gathering</td><td>After a boss kill: deal double damage for 30 s +3 s/lvl</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Column 3 — Economy</strong></p>
+    <table class="doc-table">
+      <thead><tr><th>ID</th><th>Skill</th><th>Effect per level</th></tr></thead>
+      <tbody>
+        <tr><td>B1</td><td>Wealth Training</td><td>+5% gold from all kills/lvl (+50% at max)</td></tr>
+        <tr><td>B2</td><td>Experience Mastery</td><td>+5% EXP from all kills/lvl (+50% at max)</td></tr>
+        <tr><td>B3</td><td>Material Harvesting</td><td>+5% material drop chance/lvl</td></tr>
+        <tr><td>B4</td><td>Boss Attraction</td><td>+2% boss spawn chance &amp; +1% uber boss spawn chance/lvl</td></tr>
+        <tr><td>S8</td><td>Grand Alchemist</td><td>+2% chance to auto-trigger a random potion on boss kill/lvl</td></tr>
+      </tbody>
+    </table>
+    <div class="tip">Tip: Skills cost gold, not level points. Costs start low and increase by ×1.5 per level. Earlier skills in each column are cheaper than later ones.</div>
+  </div>
+
+  <!-- 7. Potions -->
+  <div class="section" id="potions">
+    <h2>7. Potions</h2>
+    <p>Potions are crafted from materials dropped by monsters and bosses. Each potion gives a timed buff. You can only have one of each active at a time.</p>
+    <table class="doc-table">
+      <thead>
+        <tr><th>Potion</th><th>Effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Potion of Greed</td><td>Increased gold drops for a short time</td></tr>
+        <tr><td>Potion of Swiftness</td><td>Reduces all cooldowns (click, auto, spells)</td></tr>
+        <tr><td>Potion of Wisdom</td><td>Increased EXP gain</td></tr>
+        <tr><td>Potion of Fortune</td><td>Increased material drop rates</td></tr>
+        <tr><td>Potion of Madness</td><td>+10 max monsters on screen, ×10 spawn rate</td></tr>
+      </tbody>
+    </table>
+    <div class="tip">Tip: Potion of Madness + Fireball is one of the fastest XP strategies in the early-mid game.</div>
+  </div>
+
+  <!-- 8. Crafting -->
+  <div class="section" id="crafting">
+    <h2>8. Crafting</h2>
+    <p>Monsters drop crafting materials (shown in your backpack). Open the <strong>Backpack</strong> panel to see your materials and craft potions.</p>
+    <p>Each recipe requires a set amount of specific materials. Crafting is instant — there is no time gate. Boss monsters drop higher-tier materials needed for the stronger potions.</p>
+  </div>
+
+  <!-- 9. Offline Income -->
+  <div class="section" id="offline">
+    <h2>9. Offline Income</h2>
+    <p>When you close the game or switch tabs, the server continues to calculate passive gold income on your behalf. When you return, you receive a summary of the gold earned while you were away.</p>
+    <p>Offline income is based on your current area and gold-per-kill rate. It is not as fast as actively playing, but it means you are always making progress.</p>
+    <div class="tip">Tip: Move to the highest area you can reach before logging off to maximise offline gold income.</div>
+  </div>
+
+  <!-- 10. Scoreboard -->
+  <div class="section" id="scoreboard">
+    <h2>10. Scoreboard</h2>
+    <p>The global scoreboard ranks all players by <strong>total score</strong> (kill count). Open the <strong>Scoreboard</strong> panel to see the top players and where you rank.</p>
+    <p>Score is purely cosmetic at this stage — it shows bragging rights for who has killed the most monsters.</p>
+  </div>
+
+  <!-- 11. Early Development Notice -->
+  <div class="section" id="early-dev">
+    <h2>11. Early Development Notice</h2>
+    <div class="tip">
+      Rotworm Killer 3.0 is still in early development. While this version is a significant improvement in stability and content compared to what came before, you may still occasionally run into unexpected bugs or rough edges. These will be fixed as the game continues to grow.<br><br>
+      If something seems broken or behaves strangely, it most likely is — please let us know so we can fix it!
+    </div>
+    <br>
+    <p>Got feedback, bug reports, or ideas? Reach out:</p>
+    <ul>
+      <li>Discord: <a href="https://discord.gg/d8rE8qSk" target="_blank" rel="noopener">discord.gg/d8rE8qSk</a></li>
+      <li>Reddit: <a href="https://www.reddit.com/user/ripp1337" target="_blank" rel="noopener">u/ripp1337</a></li>
+      <li>Email: <a href="mailto:ripp1337@gmail.com">ripp1337@gmail.com</a></li>
+    </ul>
+  </div>
+
+</div><!-- /wrapper -->
+
+</body>
+</html>

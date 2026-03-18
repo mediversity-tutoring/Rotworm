@@ -1,0 +1,251 @@
+"""
+Turso (libSQL) — lightweight synchronous HTTP client.
+Uses the v2/pipeline HTTP API; no third-party libsql driver needed.
+"""
+import os
+import time as _time
+import requests as _req  # type: ignore[import-untyped]
+
+_BASE_URL   = None
+_AUTH_TOKEN = None
+_HTTP       = _req.Session()  # persistent session reuses TCP+TLS connections
+
+
+def _cfg():
+    global _BASE_URL, _AUTH_TOKEN
+    if _BASE_URL is None:
+        raw = os.environ.get('TURSO_URL', '')
+        # Convert libsql:// scheme to https:// for the HTTP API
+        _BASE_URL   = raw.replace('libsql://', 'https://') + '/v2/pipeline'
+        _AUTH_TOKEN = os.environ.get('TURSO_AUTH_TOKEN', '')
+    return _BASE_URL, _AUTH_TOKEN
+
+
+def _wrap(v):
+    """Wrap a Python value into a Turso typed argument object."""
+    if v is None:
+        return {'type': 'null'}
+    if isinstance(v, bool):
+        return {'type': 'integer', 'value': str(int(v))}
+    if isinstance(v, int):
+        return {'type': 'integer', 'value': str(v)}
+    if isinstance(v, float):
+        return {'type': 'float', 'value': v}
+    return {'type': 'text', 'value': str(v)}
+
+
+def _post(body):
+    """
+    Send a pipeline request and return the parsed JSON.
+    Retries up to 3 times on transient Turso 'stream expired' errors,
+    resetting the HTTP session each time to get a fresh connection.
+    """
+    url, token = _cfg()
+    global _HTTP
+    last_err = RuntimeError('Turso: max retries exceeded')
+    for attempt in range(1, 4):
+        try:
+            resp = _HTTP.post(
+                url,
+                json=body,
+                headers={
+                    'Authorization': f'Bearer {token}',
+                    'Content-Type': 'application/json',
+                },
+                timeout=10,
+            )
+        except _req.RequestException as exc:
+            print(f'[turso] connection error attempt={attempt}: {exc}', flush=True)
+            _HTTP = _req.Session()
+            last_err = RuntimeError(f'Turso connection failed: {exc}')
+            if attempt < 3:
+                _time.sleep(0.5)
+            continue
+
+        if not resp.ok:
+            raise RuntimeError(f'Turso HTTP {resp.status_code}: {resp.text[:500]}')
+
+        data = resp.json()
+        # Detect transient 'stream expired' — reset session and retry immediately
+        stream_expired = any(
+            r.get('type') == 'error'
+            and 'stream expired' in (r.get('error') or {}).get('message', '').lower()
+            for r in data.get('results', [])
+        )
+        if stream_expired:
+            print(f'[turso] stream expired attempt={attempt}, retrying with fresh session...', flush=True)
+            _HTTP = _req.Session()
+            last_err = RuntimeError('Turso stream expired; max retries exceeded')
+            continue
+
+        return data
+
+    raise last_err
+
+
+def execute(sql, args=None):
+    """Execute a single SQL statement. Returns the raw result dict."""
+    stmt = {'sql': sql}
+    if args:
+        stmt['args'] = [_wrap(a) for a in args]
+    data = _post({
+        'requests': [
+            {'type': 'execute', 'stmt': stmt},
+            {'type': 'close'},
+        ]
+    })
+    res0 = data['results'][0]
+    if res0.get('type') == 'error':
+        raise RuntimeError(res0['error']['message'])
+    return res0['response']['result']
+
+
+def pipeline(statements):
+    """
+    Execute multiple SQL statements in a single HTTP round trip.
+    `statements` is a list of (sql, args_or_None) tuples.
+    Returns a list of result dicts, one per statement.
+    """
+    reqs = []
+    for sql, args in statements:
+        stmt = {'sql': sql}
+        if args:
+            stmt['args'] = [_wrap(a) for a in args]
+        reqs.append({'type': 'execute', 'stmt': stmt})
+    reqs.append({'type': 'close'})
+    data = _post({'requests': reqs})
+    results = []
+    for res in data['results'][:-1]:  # skip the 'close' entry
+        if res.get('type') == 'error':
+            raise RuntimeError(res['error']['message'])
+        results.append(res['response']['result'])
+    return results
+
+
+def rows_as_dicts(result):
+    """Convert a Turso result into a list of dicts keyed by column name."""
+    cols = [c['name'] for c in result['cols']]
+    return [
+        dict(zip(cols, [cell.get('value') for cell in row]))
+        for row in result['rows']
+    ]
+
+
+def init_db():
+    """Create tables with full schema. Never drops existing data."""
+
+    execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            username   TEXT    UNIQUE NOT NULL,
+            password   TEXT    NOT NULL,
+            created_at INTEGER NOT NULL
+        )
+    """)
+    execute("""
+        CREATE TABLE IF NOT EXISTS player_state (
+            user_id          INTEGER PRIMARY KEY,
+            level            INTEGER NOT NULL DEFAULT 1,
+            exp              INTEGER NOT NULL DEFAULT 0,
+            gold             INTEGER NOT NULL DEFAULT 0,
+            weapon_index     INTEGER NOT NULL DEFAULT 0,
+            unlocked_weapons TEXT    NOT NULL DEFAULT '[0]',
+            area_index       INTEGER NOT NULL DEFAULT 0,
+            max_area_index   INTEGER NOT NULL DEFAULT 0,
+            skill_levels     TEXT    NOT NULL DEFAULT '{}',
+            essences         TEXT    NOT NULL DEFAULT '{}',
+            boss_cores       INTEGER NOT NULL DEFAULT 0,
+            uber_cores       INTEGER NOT NULL DEFAULT 0,
+            total_kills      INTEGER NOT NULL DEFAULT 0,
+            total_gold       INTEGER NOT NULL DEFAULT 0,
+            total_clicks     INTEGER NOT NULL DEFAULT 0,
+            potions          TEXT    NOT NULL DEFAULT '{}',
+            momentum_mult    REAL    NOT NULL DEFAULT 0,
+            last_saved       INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    # Add momentum_mult column to existing databases that lack it
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN momentum_mult REAL NOT NULL DEFAULT 0")
+        print('[init_db] Added momentum_mult column', flush=True)
+    except Exception as e:
+        print(f'[init_db] momentum_mult column already exists or ALTER failed: {e}', flush=True)
+
+    # Add last_seen_announcement column to existing databases that lack it
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN last_seen_announcement INTEGER NOT NULL DEFAULT 0")
+        print('[init_db] Added last_seen_announcement column', flush=True)
+    except Exception as e:
+        print(f'[init_db] last_seen_announcement already exists: {e}', flush=True)
+
+    execute("""
+        CREATE TABLE IF NOT EXISTS announcements (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at INTEGER NOT NULL,
+            title      TEXT    NOT NULL,
+            body       TEXT    NOT NULL
+        )
+    """)
+
+    # Seed initial announcements (idempotent — explicit IDs with INSERT OR IGNORE)
+    now_ts = int(_time.time())
+    try:
+        execute(
+            "INSERT OR IGNORE INTO announcements (id, created_at, title, body) VALUES (?, ?, ?, ?)",
+            [
+                1,
+                now_ts,
+                "Welcome to the Rotworm Killer 3.0 TEST SERVER!",
+                (
+                    "⚠️ This is a test server. Cheating is not only allowed — it's welcome! "
+                    "Use the DEV panel to give yourself EXP, Gold, and Materials freely. "
+                    "Stress-testing, exploiting, and breaking things is encouraged.\n\n"
+                    "⚠️ The database may be wiped at any time without warning. "
+                    "Do NOT get attached to your progress.\n\n"
+                    "Thanks for testing — your feedback is invaluable! 🐛"
+                ),
+            ],
+        )
+    except Exception as e:
+        print(f'[init_db] Announcement #1 already exists or insert failed: {e}', flush=True)
+    try:
+        execute(
+            "INSERT OR IGNORE INTO announcements (id, created_at, title, body) VALUES (?, ?, ?, ?)",
+            [
+                2,
+                now_ts,
+                "Welcome to Rotworm Killer 3.0! ⚔",
+                (
+                    "Hello adventurer! Welcome to Rotworm Killer 3.0 — a completely rebuilt "
+                    "idle browser RPG inspired by the classic Tibia.\n\n"
+                    "This is still early in development and some unexpected bugs or issues may "
+                    "occasionally appear. That said, this version is a huge improvement over "
+                    "what came before — much more stable, more resilient, and with a lot more "
+                    "content.\n\n"
+                    "📌 What's available right now:\n"
+                    "• Auto-attack, click combat, Fireball, Magic Missile & Sudden Death\n"
+                    "• 11 explorable areas, 30 weapons\n"
+                    "• Three deep skill trees covering physical DPS, spells, and economy\n"
+                    "• Crafting, potions, boss & uber-boss fights\n"
+                    "• Offline income (earn gold & EXP while away)\n"
+                    "• Global scoreboard\n\n"
+                    "🐛 Found a bug or have feedback? Reach out:\n"
+                    "• Discord: discord.gg/d8rE8qSk\n"
+                    "• Reddit: u/ripp1337\n"
+                    "• Email: ripp1337@gmail.com\n\n"
+                    "☕ Enjoying the game? Support development:\n"
+                    "buymeacoffee.com/ripp1337\n\n"
+                    "Thanks for playing — more updates coming soon!"
+                ),
+            ],
+        )
+    except Exception as e:
+        print(f'[init_db] Announcement #2 already exists or insert failed: {e}', flush=True)
+
+    # Indexes for scoreboard queries
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_gold  ON player_state(total_gold DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_kills ON player_state(total_kills DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_clicks ON player_state(total_clicks DESC)")

@@ -2,5 +2,543 @@
  * Rotworm Killer 3.0 — Client Entry Point
  */
 
-// TODO: Bootstrap game systems here
-console.log('[RWK3] Client loaded');
+import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
+import { Monster }                                           from './systems/monster.js';
+import { tryAttack }                                         from './systems/combat.js';
+import { loadState, player, resetProgress,
+         gainExp, gainGold, settings, fmt,
+         setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
+import { apiMe, apiLoad }                                    from './systems/auth.js';
+import { startAutoSave, saveNow }                            from './systems/save.js';
+import { buildHud, refreshHud }                              from './ui/hud.js';
+import { buildWeaponShop, toggleShop, refreshShop }          from './ui/weapons.js';
+import { buildTravelPanel, toggleTravel, refreshTravel,
+         rebuildTravelList }                                  from './ui/areas.js';
+import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
+import { buildAuthModal }                                    from './ui/auth.js';
+import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
+import * as spells                                           from './systems/spells.js';
+import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
+import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
+import { buildScoreboardPanel, toggleScoreboard,
+         setScoreboardUsername, initSessionStats,
+         recordSessionKill, recordSessionExp,
+         recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
+import { checkAnnouncements, showAllAnnouncements }              from './ui/announcements.js';
+
+
+function showOfflineToast(gold, exp, seconds) {
+  const time = seconds >= 3600
+    ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+    : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+  const el     = document.createElement('div');
+  el.className = 'offline-toast';
+  el.innerHTML = `⏰ Away for ${time} — +${fmt(gold)} gp &nbsp;|&nbsp; +${fmt(exp)} exp`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+async function init() {
+  // ── Auth ─────────────────────────────────────────────────────
+  const me = await apiMe().catch(() => ({ loggedIn: false }));
+  const username = me.loggedIn
+    ? me.username
+    : await buildAuthModal();
+
+  // ── Load saved state (with server-computed offline gains) ────────────────────────
+  let _offlineGains = null;
+  try {
+    const state = await apiLoad();
+    if (state && !state.error) {
+      const offlineGold = state.offlineGold || 0;
+      const offlineExp  = state.offlineExp  || 0;
+      if (offlineGold > 0 || offlineExp > 0) {
+        state.gold = (state.gold || 0) + offlineGold;
+        state.exp  = (state.exp  || 0) + offlineExp;
+        _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
+      }
+      if (state.potions) deserializePotions(state.potions);
+      loadState(state);
+      // Persist offline gains immediately so they survive a tab close
+      if (_offlineGains) saveNow();
+    }
+  } catch (_) { /* first visit or network issue — start fresh */ }
+
+  // ── Session stats & scoreboard setup ─────────────────────────────────
+  setScoreboardUsername(username);
+  initSessionStats();
+  setExpGainedCallback(recordSessionExp);
+  setGoldGainedCallback(recordSessionGold);
+  setKillCallback(recordSessionKill);
+  setClickCallback(recordSessionClick);
+  // ── Announcements (show popup if unseen news exist) ────────────────
+  checkAnnouncements();
+  // ── Board ─────────────────────────────────────────────────────
+  const board = document.getElementById('game-board');
+  board.style.width  = `${BOARD_W}px`;
+  board.style.height = `${BOARD_H}px`;
+
+  function updateBoardBg() {
+    board.style.backgroundImage = `url('${AREAS[player.areaIndex].floor}')`;
+  }
+  updateBoardBg();
+
+  // ── HUD ───────────────────────────────────────────────────────
+  buildHud(username);
+
+  // ── Nav column ────────────────────────────────────────────────
+  buildNavCol(
+    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
+            document.getElementById('nav-skills')?.classList.remove('active');
+            document.getElementById('nav-backpack')?.classList.remove('active');
+            refreshShop(); },
+    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
+            document.getElementById('nav-skills')?.classList.remove('active');
+            document.getElementById('nav-backpack')?.classList.remove('active'); },
+    () => { const open = toggleSkillTree();
+            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+    () => { const open = toggleBackpack();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
+                        document.getElementById('nav-skills')?.classList.remove('active'); } },
+    () => { const open = toggleScoreboard();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
+                        document.getElementById('nav-skills')?.classList.remove('active');
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+  );
+
+  document.getElementById('nav-announce').addEventListener('click', showAllAnnouncements);
+
+  // ── Skill tree panel ──────────────────────────────────────
+  buildSkillTree();
+  // Close button wired internally; also close when clicking the nav btn again
+  document.getElementById('sk-close')?.addEventListener('click', () => {
+    toggleSkillTree(false);
+    document.getElementById('nav-skills')?.classList.remove('active');
+  });
+
+  // ── Backpack / Crafting panel ─────────────────────────────
+  buildBackpack();
+  document.getElementById('bp-close')?.addEventListener('click', () => {
+    document.getElementById('nav-backpack')?.classList.remove('active');
+  });
+
+  // ── Scoreboard / Stats panel ──────────────────────────────
+  buildScoreboardPanel();
+
+  // ── Close-all helper (ESC / click-outside) ────────────────
+  function closeAllPanels() {
+    toggleShop(false);
+    toggleTravel(false);
+    toggleSkillTree(false);
+    toggleBackpack(false);
+    toggleScoreboard(false);
+    document.getElementById('nav-weapons')?.classList.remove('active');
+    document.getElementById('nav-travel')?.classList.remove('active');
+    document.getElementById('nav-skills')?.classList.remove('active');
+    document.getElementById('nav-backpack')?.classList.remove('active');
+    document.getElementById('nav-score')?.classList.remove('active');
+  }
+
+  // Stop clicks inside panels from reaching the document listener.
+  // Must be done AFTER buildWeaponShop/buildTravelPanel etc. are called.
+  // We defer this to after all panels are built at the end of init.
+  function wirePanelClickGuards() {
+    ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel']
+      .forEach(id => document.getElementById(id)
+        ?.addEventListener('click', e => e.stopPropagation()));
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAllPanels();
+  });
+
+  document.addEventListener('click', e => {
+    const navCol = document.getElementById('nav-col');
+    if (navCol?.contains(e.target)) return;
+    closeAllPanels();
+  });
+
+  // ── Offline toast ──────────────────────────────────────────
+  if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {
+    showOfflineToast(_offlineGains.gold, _offlineGains.exp, _offlineGains.seconds);
+  }
+
+  // ── Weapon shop ───────────────────────────────────────────────
+  buildWeaponShop();
+
+  // ── Travel panel ─────────────────────────────────────────────
+  buildTravelPanel(() => { updateBoardBg(); refreshShop(); rebuildTravelList(); });
+
+  // ── Dev overlay ───────────────────────────────────────────────
+  const devOverlay = document.createElement('div');
+  devOverlay.id = 'dev-overlay';
+  devOverlay.innerHTML = `
+    <div class="dev-title">⚙ DEV</div>
+    <button class="dev-btn" id="dev-1k-exp">+1K EXP</button>
+    <button class="dev-btn" id="dev-100k-exp">+100K EXP</button>
+    <button class="dev-btn" id="dev-1b-exp">+1B EXP</button>
+    <button class="dev-btn" id="dev-1k-gp">+1K GP</button>
+    <button class="dev-btn" id="dev-100k-gp">+100K GP</button>
+    <button class="dev-btn" id="dev-10b-gp">+10B GP</button>
+    <button class="dev-btn" id="dev-mats">+1000 Materials</button>
+    <button class="dev-btn dev-reset" id="dev-reset">⚠ RESET ALL</button>
+  `;
+  board.appendChild(devOverlay);
+
+  document.getElementById('dev-1k-exp').addEventListener('click',   () => gainExp(1_000));
+  document.getElementById('dev-100k-exp').addEventListener('click', () => gainExp(100_000));
+  document.getElementById('dev-1b-exp').addEventListener('click',   () => gainExp(1_000_000_000));
+  document.getElementById('dev-1k-gp').addEventListener('click',    () => { gainGold(1_000);            rebuildTravelList(); });
+  document.getElementById('dev-100k-gp').addEventListener('click',  () => { gainGold(100_000);          rebuildTravelList(); });
+  document.getElementById('dev-10b-gp').addEventListener('click',   () => { gainGold(10_000_000_000);   rebuildTravelList(); });
+  document.getElementById('dev-mats').addEventListener('click', () => {
+    for (const k of ['green','blue','yellow','red']) player.essences[k] = (player.essences[k] || 0) + 1000;
+    player.bossCores = (player.bossCores || 0) + 1000;
+    player.uberCores = (player.uberCores || 0) + 1000;
+    refreshBackpack();
+  });
+  document.getElementById('dev-reset').addEventListener('click', async () => {
+    if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+    await fetch('/api/reset', { method: 'POST' });
+    resetProgress();
+    rebuildTravelList();
+  });
+
+  // ── Floating numbers ──────────────────────────────────────────
+  function spawnFloater(x, y, text, color) {
+    if (text.endsWith(' gp')  && !settings.showGold) return;
+    if (text.endsWith(' exp') && !settings.showExp)  return;
+    if ((text.startsWith('-') || text.startsWith('☠') || text.startsWith('★')) && !settings.showDmg) return;
+    if (text.startsWith('+1 ') && !text.endsWith(' gp') && !text.endsWith(' exp') && !settings.showLoot) return;
+    const el       = document.createElement('div');
+    el.className   = 'floater';
+    el.textContent = text;
+    el.style.left  = `${x}px`;
+    el.style.top   = `${y}px`;
+    el.style.color = color;
+    board.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  // ── Monster pool ──────────────────────────────────────────────
+  const monsters   = [];
+  let   _lastCount = 0;
+  let   _lastAreaIndex = player.areaIndex;
+
+  function applyMonsterVisuals(entry) {
+    const { m, wrap, hpOuter, nameLabel, img } = entry;
+    img.src             = m.sprite;
+    img.style.width     = `${m.size}px`;
+    img.style.height    = `${m.size}px`;
+    wrap.style.width    = `${m.size}px`;
+    hpOuter.style.width = `${m.size}px`;
+    nameLabel.className = `monster-name${
+      m.type === 'uber' ? ' uber-name' : m.type === 'boss' ? ' boss-name' : ''
+    }`;
+  }
+
+  function makeMonsterEl(m) {
+    const wrap = document.createElement('div');
+    wrap.className = 'monster-wrap';
+
+    const hpOuter = document.createElement('div');
+    hpOuter.className = 'hp-bar-outer';
+    const hpInner = document.createElement('div');
+    hpInner.className = 'hp-bar-inner';
+    hpOuter.appendChild(hpInner);
+
+    const nameLabel = document.createElement('div');
+    const img = document.createElement('img');
+    img.className = 'monster-sprite';
+
+    wrap.appendChild(nameLabel);
+    wrap.appendChild(hpOuter);
+    wrap.appendChild(img);
+    board.appendChild(wrap);
+
+    const entry = { m, wrap, hpOuter, hpInner, nameLabel, img };
+    applyMonsterVisuals(entry);
+
+    function handleAttack() {
+      const needed       = monsterCount(player.level) + getMadnessMonsterBonus();
+      const liveMonsters = monsters.slice(0, needed).map(e => e.m).filter(mm => mm.alive);
+      const result = tryAttack(m, liveMonsters);
+      if (!result) return;
+
+      // Primary hit
+      spawnFloater(m.x + m.size / 2, m.y - 4,  `-${result.dmg}`,             'var(--dmg-color)');
+      if (result.reward) {
+        spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
+        spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
+        if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${result.reward.essence}`, '#c8c8c8');
+        if (result.reward.core === 'bossCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',      '#cc88ff');
+        if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
+        if (result.reward.alchemistPotion) spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
+      }
+
+      // Splash / cleave extras (K7/K8/K3)
+      result.extras?.forEach(({ monster: em, dmg: ed, reward: er }) => {
+        spawnFloater(em.x + em.size / 2, em.y - 4, `-${ed}`, '#ffaa44');
+        if (er) {
+          spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
+          spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
+          if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, `+1 ${er.essence}`, '#c8c8c8');
+          if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
+          if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
+        }
+      });
+
+      // K11 purge floaters
+      result.purge?.forEach(({ monster: pm, reward: pr }) => {
+        if (pr) {
+          spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
+          spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
+          if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, `+1 ${pr.essence}`, '#c8c8c8');
+          if (pr.core === 'bossCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 🔮 Core', '#cc88ff');
+          if (pr.core === 'uberCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 💜 Uber Core', '#ff88ff');
+        }
+      });
+    }
+    img.addEventListener('click',  handleAttack);
+    wrap.addEventListener('click', e => { if (e.target !== img) handleAttack(); });
+
+    return entry;
+  }
+
+  function syncMonsterPool() {
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
+    while (monsters.length < needed) {
+      monsters.push(makeMonsterEl(new Monster()));
+    }
+    monsters.forEach((entry, i) => {
+      entry.wrap.style.display = i < needed ? 'block' : 'none';
+    });
+  }
+
+  function syncMonsters() {
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
+
+    // Area change — force-respawn all monsters as regular type
+    if (player.areaIndex !== _lastAreaIndex) {
+      _lastAreaIndex = player.areaIndex;
+      _lastCount     = 0;
+      monsters.forEach(entry => { entry.m.spawn('regular'); applyMonsterVisuals(entry); });
+    }
+
+    if (needed !== _lastCount) {
+      _lastCount = needed;
+      syncMonsterPool();
+    }
+    let bossAlive = monsters.some((e, idx) => idx < needed && e.m.alive && e.m.type !== 'regular');
+    monsters.forEach((entry, i) => {
+      const { m, wrap, hpOuter, hpInner, nameLabel, img } = entry;
+      if (i >= needed) return;
+      const respawned = m.checkRespawn(bossAlive);
+      if (respawned && m.type !== 'regular') bossAlive = true;
+      if (!m.alive) { wrap.style.display = 'none'; return; }
+      if (respawned) applyMonsterVisuals(entry);
+
+      wrap.style.display = 'block';
+      wrap.style.left    = `${m.x}px`;
+      wrap.style.top     = `${m.y}px`;
+
+      const frac = m.hp / m.maxHp;
+      hpInner.style.width           = `${frac * 100}%`;
+      hpInner.style.backgroundColor = frac > 0.5 ? '#44dd44' : frac > 0.25 ? '#ffaa00' : '#ff2222';
+      nameLabel.textContent         = `${m.name} (${m.hp}/${m.maxHp})`;
+    });
+  }
+
+  // ── Spell visual helpers ─────────────────────────────────────
+  function spawnFireballDiamond(cx, cy) {
+    const RADIUS  = 5;
+    const FB_TILE = 64; // display size of each fireball sprite
+    const imgs    = [];
+    for (let dx = -RADIUS; dx <= RADIUS; dx++) {
+      const maxDy = RADIUS - Math.abs(dx);
+      for (let dy = -maxDy; dy <= maxDy; dy++) {
+        const x = Math.round(cx + dx * TILE_SIZE - FB_TILE / 2);
+        const y = Math.round(cy + dy * TILE_SIZE - FB_TILE / 2);
+        if (x < -FB_TILE || x > BOARD_W || y < -FB_TILE || y > BOARD_H) continue;
+        const img      = document.createElement('img');
+        img.className  = 'fireball-tile';
+        img.src        = 'sprites/effects/fireball_animation.gif';
+        img.style.left = `${x}px`;
+        img.style.top  = `${y}px`;
+        // Stagger slightly based on distance from center for wave effect
+        img.style.animationDelay = `${(Math.abs(dx) + Math.abs(dy)) * 18}ms`;
+        board.appendChild(img);
+        imgs.push(img);
+      }
+    }
+    setTimeout(() => imgs.forEach(img => img.remove()), 1100);
+  }
+
+  function spawnMissileProjectile(target) {
+    const startX = BOARD_W / 2 - 4;
+    const startY = BOARD_H / 2 - 4;
+    const endX   = target.x + target.size / 2 - 4;
+    const endY   = target.y + target.size / 2 - 4;
+
+    const el       = document.createElement('div');
+    el.className   = 'missile-projectile';
+    el.style.left  = `${startX}px`;
+    el.style.top   = `${startY}px`;
+    board.appendChild(el);
+
+    // Force reflow then transition to target
+    el.getBoundingClientRect();
+    el.style.left = `${endX}px`;
+    el.style.top  = `${endY}px`;
+
+    setTimeout(() => {
+      el.remove();
+      const exp      = document.createElement('div');
+      exp.className  = 'missile-explosion';
+      exp.style.left = `${endX + 4}px`;
+      exp.style.top  = `${endY + 4}px`;
+      board.appendChild(exp);
+      setTimeout(() => exp.remove(), 400);
+    }, 300);
+  }
+
+  function spawnExplosionOverlay() {
+    const el     = document.createElement('div');
+    el.className = 'ultimate-explosion-overlay';
+    board.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+  }
+
+  function flashMonster(m, cssClass, duration = 500) {
+    const entry = monsters.find(e => e.m === m);
+    if (!entry) return;
+    entry.img.classList.remove(cssClass);
+    void entry.img.offsetWidth; // restart animation
+    entry.img.classList.add(cssClass);
+    setTimeout(() => entry.img.classList.remove(cssClass), duration);
+  }
+
+  // ── Spell tick dispatcher ────────────────────────────────────
+  function tickSpells() {
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
+    const alive  = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
+    if (alive.length === 0) return;
+
+    // ─ Auto-attack ─
+    const autoHits = spells.tickAutoAttack(alive);
+    if (autoHits) {
+      autoHits.forEach(({ m, dmg, reward }) => {
+        flashMonster(m, 'auto-hit-flash', 180);
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ffaa44');
+        if (reward) {
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+          if (reward.essence)          spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (reward.alchemistPotion)  spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
+        }
+      });
+    }
+
+    // ─ Fireball ─
+    const fb = spells.tickFireball(alive);
+    if (fb) {
+      spawnFireballDiamond(fb.cx, fb.cy);
+      fb.hits.forEach(({ m, dmg, reward }) => {
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ff6600');
+        if (reward) {
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+          if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
+        }
+      });
+    }
+
+    // ─ Magic Missile / Ultimate Explosion ─
+    const mm = spells.tickMissile(alive);
+    if (mm) {
+      if (mm.explosion) {
+        spawnExplosionOverlay();
+        mm.hits.forEach(({ m, reward }) => {
+          if (reward) {
+            spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 32, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 🔮 Core',     '#cc88ff');
+            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 💜 Uber Core', '#ff88ff');
+          }
+        });
+      } else {
+        mm.hits.forEach(({ m, dmg, reward }) => {
+          spawnMissileProjectile(m);
+          spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,              '#44aaff');
+          if (reward) {
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+            spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
+            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+            if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
+          }
+        });
+      }
+    }
+
+    // ─ Sudden Death ─
+    const sd = spells.tickSuddenDeath(alive);
+    if (sd) {
+      flashMonster(sd.m, 'sd-hit-flash', 500);
+      spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 4,  `-${sd.dmg}`,              '#ff0044');
+      if (sd.reward) {
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
+        if (sd.reward.essence)                spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, `+1 ${sd.reward.essence}`, '#c8c8c8');
+        if (sd.reward.core === 'bossCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 🔮 Core',     '#cc88ff');
+        if (sd.reward.core === 'uberCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+        if (sd.reward.alchemistPotion)        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 74, '⚗ Alchemist!', '#ffffaa');
+      }
+      if (spells.isDoubleDmgActive()) {
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 88, '⚡ DOUBLE DMG!', '#ff6622');
+      }
+    }
+  }
+
+  // Initial pool
+  syncMonsterPool();
+  _lastCount = monsterCount(player.level) + getMadnessMonsterBonus();
+
+  // ── Game loop ────────────────────────────────────────────
+  function gameLoop() {
+    try {
+      syncMonsters();
+      tickSpells();
+      refreshHud();
+      refreshNavCol();
+      refreshTravel();
+      refreshBackpack();
+    } catch (err) {
+      console.error('[gameLoop] error:', err);
+    }
+    requestAnimationFrame(gameLoop);
+  }
+
+  // When the player returns to the tab, reload so the server can compute
+  // the exact offline progress for the time the tab was hidden.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) location.reload();
+  });
+
+  startAutoSave();
+  gameLoop();
+
+  // Wire stopPropagation AFTER all panels have been appended to the DOM
+  wirePanelClickGuards();
+}
+
+init();
+
