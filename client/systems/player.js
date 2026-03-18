@@ -30,6 +30,7 @@ export const player = {
   maxAreaIndex:    0,
   skillLevels:     {},   // { A1: 3, C1: 2, ... }
   momentumMult:    0,    // K12: accumulated permanent damage multiplier
+  essences:        { green: 0, blue: 0, yellow: 0, red: 0 },
 
 };
 
@@ -50,6 +51,10 @@ export function gainGold(amount) {
   player.gold += amount;
 }
 
+export function gainEssence(type) {
+  if (type && player.essences[type] !== undefined) player.essences[type] += 1;
+}
+
 export function loadState(state) {
   player.level           = state.level;
   player.exp             = state.exp;
@@ -61,7 +66,8 @@ export function loadState(state) {
   player.maxAreaIndex    = state.maxAreaIndex ?? 0;
   player.skillLevels     = state.skillLevels  ?? {};
   player.momentumMult    = state.momentumMult ?? 0;
-  if (state.settings) Object.assign(settings, state.settings);
+  if (state.settings)  Object.assign(settings, state.settings);
+  if (state.essences)  Object.assign(player.essences, state.essences);
 
 }
 
@@ -77,6 +83,7 @@ export function getSerializable() {
     skillLevels:     player.skillLevels,
     momentumMult:    player.momentumMult,
     settings:        { ...settings },
+    essences:        { ...player.essences },
   };
 }
 
@@ -92,6 +99,7 @@ export function resetProgress() {
   player.maxAreaIndex    = 0;
   player.skillLevels     = {};
   player.momentumMult    = 0;
+  player.essences        = { green: 0, blue: 0, yellow: 0, red: 0 };
 
 }
 

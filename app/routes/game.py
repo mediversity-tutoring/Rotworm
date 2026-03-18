@@ -231,6 +231,7 @@ def save():
 
     unlocked          = json.dumps(unlocked_list)
     skill_levels_json = json.dumps(data.get('skillLevels', {}))
+    essences_json     = json.dumps(data.get('essences', {}))
 
     # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
     results = pipeline([
@@ -243,8 +244,8 @@ def save():
             """
             INSERT INTO player_state
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
-                 area_index, max_area_index, skill_levels, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 area_index, max_area_index, skill_levels, essences, last_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -254,10 +255,11 @@ def save():
                 area_index       = excluded.area_index,
                 max_area_index   = excluded.max_area_index,
                 skill_levels     = excluded.skill_levels,
+                essences         = excluded.essences,
                 last_saved       = excluded.last_saved
             """,
             [user_id, level, exp, gold, w_index, unlocked,
-             area_index, max_area_index, skill_levels_json, now],
+             area_index, max_area_index, skill_levels_json, essences_json, now],
         ),
     ])
 
@@ -280,7 +282,7 @@ def reset():
     execute(
         """UPDATE player_state SET level=1, exp=0, gold=0,
            weapon_index=0, unlocked_weapons='[0]',
-           area_index=0, max_area_index=0, skill_levels='{}', last_saved=?
+           area_index=0, max_area_index=0, skill_levels='{}', essences='{}', last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],
     )
@@ -301,7 +303,7 @@ def load():
             'level': 1, 'exp': 0, 'gold': 0,
             'weaponIndex': 0, 'unlockedWeapons': [0],
             'areaIndex': 0, 'maxAreaIndex': 0,
-            'skillLevels': {}, 'momentumMult': 0,
+            'skillLevels': {}, 'essences': {}, 'momentumMult': 0,
             'offlineGold': 0, 'offlineExp': 0, 'offlineSeconds': 0,
         })
 
@@ -330,6 +332,7 @@ def load():
         'areaIndex':       area_index,
         'maxAreaIndex':    int(row.get('max_area_index', 0) or 0),
         'skillLevels':     skill_levels,
+        'essences':        json.loads(row.get('essences') or '{}'),
         'momentumMult':    float(row.get('momentum_mult') or 0),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,

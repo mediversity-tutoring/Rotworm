@@ -1,6 +1,7 @@
-import { player, gainExp, gainGold, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, getWeapon } from './player.js';
 import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
+import { rollEssenceDrop } from '../data/loot.js';
 
 /**
  * Attempt a manual click attack on a monster.
@@ -108,9 +109,11 @@ export function tryAttack(monster, allMonsters = []) {
 }
 
 function _killReward(m) {
-  const gold = Math.round(m.getGoldDrop() * sk.goldMult());
-  const exp  = Math.round(m.exp * sk.expMult());
+  const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
+  const exp     = Math.round(m.exp * sk.expMult());
+  const essence = rollEssenceDrop(player.areaIndex);
   gainGold(gold);
   gainExp(exp);
-  return { gold, exp };
+  gainEssence(essence);
+  return { gold, exp, essence };
 }

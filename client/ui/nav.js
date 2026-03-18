@@ -2,7 +2,7 @@ import { getNextSaveAt } from '../systems/save.js';
 
 let _shopOpen = false;
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -16,6 +16,10 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle) {
     <button class="nav-btn" id="nav-skills">
       <span class="nav-icon">⚡</span>
       <span class="nav-label">Skills</span>
+    </button>
+    <button class="nav-btn" id="nav-backpack">
+      <span class="nav-icon">🎢</span>
+      <span class="nav-label">Backpack</span>
     </button>
     <button class="nav-btn soon" title="Coming soon">
       <span class="nav-icon">📊</span>
@@ -54,6 +58,11 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle) {
   document.getElementById('nav-skills').addEventListener('click', () => {
     document.getElementById('nav-skills').classList.toggle('active');
     onSkillsToggle();
+  });
+
+  document.getElementById('nav-backpack').addEventListener('click', () => {
+    document.getElementById('nav-backpack').classList.toggle('active');
+    onBackpackToggle();
   });
 }
 

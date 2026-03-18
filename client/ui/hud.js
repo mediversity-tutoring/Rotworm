@@ -137,7 +137,7 @@ export function refreshHud() {
   const weapon = getWeapon();
 
   document.getElementById('hud-level-val').textContent = player.level;
-  document.getElementById('hud-exp-val').textContent   = `${player.exp} / ${player.expToNext}`;
+  document.getElementById('hud-exp-val').textContent   = `${fmt(player.exp)} / ${fmt(player.expToNext)}`;
   document.getElementById('hud-gold-val').textContent  = fmt(player.gold);
   document.getElementById('hud-exp-fill').style.width  = `${(player.exp / player.expToNext) * 100}%`;
   document.getElementById('hud-location-val').textContent = AREAS[player.areaIndex].name;

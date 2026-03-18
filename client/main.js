@@ -17,6 +17,8 @@ import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
 import { buildAuthModal }                                    from './ui/auth.js';
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
+import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
+import { ESSENCE_EMOJI }                                     from './data/loot.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -67,13 +69,19 @@ async function init() {
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
-    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false);
+    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
+            document.getElementById('nav-backpack')?.classList.remove('active');
             refreshShop(); },
-    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false);
-            document.getElementById('nav-skills')?.classList.remove('active'); },
+    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
+            document.getElementById('nav-skills')?.classList.remove('active');
+            document.getElementById('nav-backpack')?.classList.remove('active'); },
     () => { const open = toggleSkillTree();
-            if (open) { toggleShop(false); toggleTravel(false); } },
+            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+    () => { const open = toggleBackpack();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
+                        document.getElementById('nav-skills')?.classList.remove('active'); } },
   );
 
   // ── Skill tree panel ──────────────────────────────────────
@@ -82,6 +90,12 @@ async function init() {
   document.getElementById('sk-close')?.addEventListener('click', () => {
     toggleSkillTree(false);
     document.getElementById('nav-skills')?.classList.remove('active');
+  });
+
+  // ── Backpack / Crafting panel ─────────────────────────────
+  buildBackpack();
+  document.getElementById('bp-close')?.addEventListener('click', () => {
+    document.getElementById('nav-backpack')?.classList.remove('active');
   });
 
   // ── Offline toast ──────────────────────────────────────────
@@ -184,6 +198,7 @@ async function init() {
       if (result.reward) {
         spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
+        if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[result.reward.essence], '#ffffff');
       }
 
       // Splash / cleave extras (K7/K8/K3)
@@ -192,6 +207,7 @@ async function init() {
         if (er) {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
           spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
+          if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, ESSENCE_EMOJI[er.essence], '#ffffff');
         }
       });
 
@@ -200,6 +216,7 @@ async function init() {
         if (pr) {
           spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
           spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
+          if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, ESSENCE_EMOJI[pr.essence], '#ffffff');
         }
       });
     }
@@ -336,6 +353,7 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
         }
       });
     }
@@ -349,6 +367,7 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
         }
       });
     }
@@ -362,6 +381,7 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 32, ESSENCE_EMOJI[reward.essence], '#ffffff');
           }
         });
       } else {
@@ -371,6 +391,7 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
             spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
+            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, ESSENCE_EMOJI[reward.essence], '#ffffff');
           }
         });
       }
@@ -384,9 +405,10 @@ async function init() {
       if (sd.reward) {
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
+        if (sd.reward.essence) spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, ESSENCE_EMOJI[sd.reward.essence], '#ffffff');
       }
       if (spells.isDoubleDmgActive()) {
-        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, '⚡ DOUBLE DMG!', '#ff6622');
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '⚡ DOUBLE DMG!', '#ff6622');
       }
     }
   }
@@ -402,6 +424,7 @@ async function init() {
     refreshHud();
     refreshNavCol();
     refreshTravel();
+    refreshBackpack();
     requestAnimationFrame(gameLoop);
   }
 

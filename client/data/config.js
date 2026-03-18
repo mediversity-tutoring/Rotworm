@@ -23,7 +23,7 @@ export const AREAS = [
   { name: 'Rookgaard',       minLevel: 1,   cost: 0,          floor: 'sprites/floors/grass.gif',           monster: { name: 'Rat',           sprite: 'sprites/monsters/rat.gif',           maxHp: 15,    exp: 10,    goldMin: 3,    goldMax: 7,    size: 32 }, boss: { name: 'Cave Rat',           sprite: 'sprites/bosses/Cave_Rat.gif'           } },
   { name: 'Rotworm Cave',    minLevel: 8,   cost: 100,        floor: 'sprites/floors/rotworm_cave.gif',    monster: { name: 'Rotworm',        sprite: 'sprites/monsters/rotworm.gif',        maxHp: 60,    exp: 40,    goldMin: 13,   goldMax: 29,   size: 32 }, boss: { name: 'Versperoth',          sprite: 'sprites/bosses/Versperoth.gif'         } },
   { name: 'Cyclopolis',      minLevel: 30,  cost: 5000,       floor: 'sprites/floors/cyclopolis.gif',      monster: { name: 'Cyclops',        sprite: 'sprites/monsters/cyclops.gif',        maxHp: 260,   exp: 180,   goldMin: 47,   goldMax: 109,  size: 32 }, boss: { name: 'Behemoth',            sprite: 'sprites/bosses/Behemoth.gif'           } },
-  { name: 'Hell Gate',       minLevel: 50,  cost: 50000,      floor: 'sprites/floors/hell_gate.gif',       monster: { name: 'Demon Skeleton', sprite: 'sprites/monsters/demon_skeleton.gif', maxHp: 400,   exp: 260,   goldMin: 72,   goldMax: 168,  size: 32 }, boss: { name: 'Bonebeast',           sprite: 'sprites/bosses/Bonebeast.gif'          } },
+  { name: 'Hell Gate',       minLevel: 50,  cost: 50000,      floor: 'sprites/floors/demona.gif',          monster: { name: 'Demon Skeleton', sprite: 'sprites/monsters/demon_skeleton.gif', maxHp: 400,   exp: 260,   goldMin: 72,   goldMax: 168,  size: 32 }, boss: { name: 'Bonebeast',           sprite: 'sprites/bosses/Bonebeast.gif'          } },
   { name: 'Dragon Lair',     minLevel: 70,  cost: 100000,     floor: 'sprites/floors/dragon_lair.gif',     monster: { name: 'Dragon',         sprite: 'sprites/monsters/dragon.gif',         maxHp: 1000,  exp: 660,   goldMin: 120,  goldMax: 280,  size: 32 }, boss: { name: 'Dragon Lord',         sprite: 'sprites/bosses/Dragon_Lord.gif'        } },
   { name: 'Plains of Havoc', minLevel: 100, cost: 200000,     floor: 'sprites/floors/plains_of_havoc.gif', monster: { name: 'Giant Spider',   sprite: 'sprites/monsters/giant_spider.gif',   maxHp: 1300,  exp: 860,   goldMin: 156,  goldMax: 364,  size: 32 }, boss: { name: 'Mamma Long Legs',     sprite: 'sprites/bosses/Unwanted.gif'           } },
   { name: 'Demona',          minLevel: 130, cost: 1000000,    floor: 'sprites/floors/demona.gif',          monster: { name: 'Warlock',        sprite: 'sprites/monsters/warlock.gif',        maxHp: 4000,  exp: 2640,  goldMin: 360,  goldMax: 840,  size: 32 }, boss: { name: 'Infernalist',         sprite: 'sprites/bosses/Infernalist.gif'        } },
@@ -34,7 +34,8 @@ export const AREAS = [
 ];
 
 // ── EXP formula ───────────────────────────────────────────────
-// Exp required to go from level `lvl` to `lvl + 1`:  50·lvl² − 150·lvl + 200
+// Tibia-exact: exp to advance from level `lvl` to `lvl+1` = 50(lvl²−3·lvl+4)
+// Matches https://tibia.fandom.com/wiki/Experience_Formula
 export function expForLevel(lvl) {
   return 50 * lvl * lvl - 150 * lvl + 200;
 }

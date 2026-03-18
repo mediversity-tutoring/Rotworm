@@ -1011,6 +1011,86 @@ body {
   to   { opacity: 0; }
 }
 
+/* ── Backpack / Crafting Panel ────────────────────────────────────── */
+#backpack-panel {
+  position: fixed;
+  top: 0;
+  right: -400px;
+  width: 360px;
+  height: 100vh;
+  background: var(--hud-bg);
+  border-left: 1px solid var(--hud-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+  transition: right 0.25s ease;
+  overflow-y: auto;
+}
+#backpack-panel.open { right: 0; }
+
+.bp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hud-border);
+  flex-shrink: 0;
+}
+.bp-title {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: bold;
+}
+.bp-close-btn {
+  background: none;
+  border: none;
+  color: var(--hud-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.bp-close-btn:hover { color: var(--hud-text); }
+
+.bp-section {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hud-border);
+}
+.bp-section:last-child { border-bottom: none; }
+
+.bp-section-title {
+  font-size: 10px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+.bp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.bp-essence-icon  { font-size: 16px; flex-shrink: 0; }
+.bp-essence-label { flex: 1; color: var(--hud-text); }
+.bp-essence-count {
+  color: var(--accent);
+  font-weight: bold;
+  min-width: 60px;
+  text-align: right;
+}
+.bp-coming-soon {
+  color: var(--hud-muted);
+  font-size: 11px;
+  text-align: center;
+  padding: 12px 0 4px;
+  letter-spacing: 1px;
+}
+
 /* ── Mobile responsive ─────────────────────────────────────────── */
 @media (max-width: 900px) {
   body {
@@ -1117,7 +1197,8 @@ body {
 
   /* Weapon shop & travel panel: full width on mobile */
   #weapon-shop,
-  #travel-panel {
+  #travel-panel,
+  #backpack-panel {
     width: 100vw;
     right: -100vw;
   }

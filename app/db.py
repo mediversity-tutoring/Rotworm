@@ -125,6 +125,7 @@ def init_db():
         "ALTER TABLE player_state ADD COLUMN area_index     INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE player_state ADD COLUMN max_area_index INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE player_state ADD COLUMN skill_levels   TEXT    NOT NULL DEFAULT '{}'",
+        "ALTER TABLE player_state ADD COLUMN essences       TEXT    NOT NULL DEFAULT '{}'",
     ]:
         try:
             execute(col_sql)

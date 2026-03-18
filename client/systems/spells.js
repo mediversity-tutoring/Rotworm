@@ -4,8 +4,9 @@
  * Each returns null when not ready / inactive, or a result object when fired.
  */
 
-import { player, gainExp, gainGold, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, getWeapon } from './player.js';
 import * as sk from './skills.js';
+import { rollEssenceDrop } from '../data/loot.js';
 
 // ── Internal state ───────────────────────────────────────────────────
 let _autoLastTime  = 0;
@@ -31,11 +32,13 @@ export const getSDFrac      = () => Math.min(1, (Date.now() - _sdLastTime)   / s
 function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
 function processKill(m) {
-  const gold = Math.round(m.getGoldDrop() * sk.goldMult());
-  const exp  = Math.round(m.exp * sk.expMult());
+  const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
+  const exp     = Math.round(m.exp * sk.expMult());
+  const essence = rollEssenceDrop(player.areaIndex);
   gainExp(exp);
   gainGold(gold);
-  return { exp, gold };
+  gainEssence(essence);
+  return { exp, gold, essence };
 }
 
 function dmgMult() { return isDoubleDmgActive() ? 2 : 1; }
@@ -57,6 +60,10 @@ export function tickAutoAttack(aliveMonsters) {
   const w       = getWeapon();
   const atkMult = sk.autoAttackDmgMult() * dmgMult();
 
+  // Always prioritize boss/uber over regular monsters
+  const bosses   = aliveMonsters.filter(m => m.type !== 'regular');
+  const primary  = bosses.length > 0 ? bosses[0] : randItem(aliveMonsters);
+
   const doHit = (m) => {
     const base = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
     // Apply boss damage multipliers for boss/uber targets
@@ -68,7 +75,6 @@ export function tickAutoAttack(aliveMonsters) {
   };
 
   const results = [];
-  const primary = randItem(aliveMonsters);
   results.push(doHit(primary));
 
   // A3: chance to hit a 2nd target
