@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, session
 import time
 import json
+import math
 
 from app.db import execute, rows_as_dicts
 
@@ -19,51 +20,53 @@ _TOLERANCE         = 5.0   # generous margin to avoid false positives
 _MAX_EXP_PER_SEC  = 1_500_000  # end-game cap
 _MAX_GOLD_PER_SEC =    50_000  # end-game cap
 
+MAX_OFFLINE_S = 8 * 60 * 60  # 8 hours cap
+
 _WEAPONS = [
-    {'level': 1,   'cost': 0},
-    {'level': 2,   'cost': 50},
-    {'level': 4,   'cost': 200},
-    {'level': 5,   'cost': 500},
-    {'level': 7,   'cost': 1000},
-    {'level': 10,  'cost': 2500},
-    {'level': 12,  'cost': 5000},
-    {'level': 14,  'cost': 10000},
-    {'level': 17,  'cost': 20000},
-    {'level': 20,  'cost': 50000},
-    {'level': 25,  'cost': 100000},
-    {'level': 30,  'cost': 150000},
-    {'level': 35,  'cost': 200000},
-    {'level': 40,  'cost': 500000},
-    {'level': 50,  'cost': 1000000},
-    {'level': 60,  'cost': 2500000},
-    {'level': 70,  'cost': 5000000},
-    {'level': 80,  'cost': 10000000},
-    {'level': 90,  'cost': 20000000},
-    {'level': 100, 'cost': 35000000},
-    {'level': 120, 'cost': 50000000},
-    {'level': 130, 'cost': 75000000},
-    {'level': 150, 'cost': 100000000},
-    {'level': 175, 'cost': 150000000},
-    {'level': 200, 'cost': 200000000},
-    {'level': 220, 'cost': 300000000},
-    {'level': 240, 'cost': 500000000},
-    {'level': 250, 'cost': 750000000},
-    {'level': 275, 'cost': 1000000000},
-    {'level': 300, 'cost': 2500000000},
+    {'level': 1,   'cost': 0,          'minDmg': 3,   'maxDmg': 8   },
+    {'level': 2,   'cost': 50,         'minDmg': 5,   'maxDmg': 10  },
+    {'level': 4,   'cost': 200,        'minDmg': 7,   'maxDmg': 12  },
+    {'level': 5,   'cost': 500,        'minDmg': 9,   'maxDmg': 14  },
+    {'level': 7,   'cost': 1000,       'minDmg': 11,  'maxDmg': 16  },
+    {'level': 10,  'cost': 2500,       'minDmg': 13,  'maxDmg': 18  },
+    {'level': 12,  'cost': 5000,       'minDmg': 15,  'maxDmg': 22  },
+    {'level': 14,  'cost': 10000,      'minDmg': 18,  'maxDmg': 25  },
+    {'level': 17,  'cost': 20000,      'minDmg': 20,  'maxDmg': 27  },
+    {'level': 20,  'cost': 50000,      'minDmg': 22,  'maxDmg': 30  },
+    {'level': 25,  'cost': 100000,     'minDmg': 25,  'maxDmg': 35  },
+    {'level': 30,  'cost': 150000,     'minDmg': 30,  'maxDmg': 40  },
+    {'level': 35,  'cost': 200000,     'minDmg': 40,  'maxDmg': 55  },
+    {'level': 40,  'cost': 500000,     'minDmg': 55,  'maxDmg': 70  },
+    {'level': 50,  'cost': 1000000,    'minDmg': 70,  'maxDmg': 100 },
+    {'level': 60,  'cost': 2500000,    'minDmg': 85,  'maxDmg': 120 },
+    {'level': 70,  'cost': 5000000,    'minDmg': 100, 'maxDmg': 140 },
+    {'level': 80,  'cost': 10000000,   'minDmg': 120, 'maxDmg': 170 },
+    {'level': 90,  'cost': 20000000,   'minDmg': 140, 'maxDmg': 200 },
+    {'level': 100, 'cost': 35000000,   'minDmg': 160, 'maxDmg': 230 },
+    {'level': 120, 'cost': 50000000,   'minDmg': 190, 'maxDmg': 270 },
+    {'level': 130, 'cost': 75000000,   'minDmg': 220, 'maxDmg': 310 },
+    {'level': 150, 'cost': 100000000,  'minDmg': 260, 'maxDmg': 360 },
+    {'level': 175, 'cost': 150000000,  'minDmg': 300, 'maxDmg': 420 },
+    {'level': 200, 'cost': 200000000,  'minDmg': 350, 'maxDmg': 500 },
+    {'level': 220, 'cost': 300000000,  'minDmg': 420, 'maxDmg': 600 },
+    {'level': 240, 'cost': 500000000,  'minDmg': 500, 'maxDmg': 720 },
+    {'level': 250, 'cost': 750000000,  'minDmg': 600, 'maxDmg': 850 },
+    {'level': 275, 'cost': 1000000000, 'minDmg': 700, 'maxDmg': 1000},
+    {'level': 300, 'cost': 2500000000, 'minDmg': 900, 'maxDmg': 1300},
 ]
 
 _AREAS = [
-    {'minLevel': 1,   'cost': 0},          # Rookgaard
-    {'minLevel': 8,   'cost': 100},         # Rotworm Cave
-    {'minLevel': 30,  'cost': 5000},        # Cyclopolis
-    {'minLevel': 50,  'cost': 50000},       # Hell Gate
-    {'minLevel': 70,  'cost': 100000},      # Dragon Lair
-    {'minLevel': 100, 'cost': 200000},      # Plains of Havoc
-    {'minLevel': 130, 'cost': 1000000},     # Demona
-    {'minLevel': 175, 'cost': 5000000},     # Goroma
-    {'minLevel': 200, 'cost': 10000000},    # Formogar Mines
-    {'minLevel': 250, 'cost': 50000000},    # Roshamuul
-    {'minLevel': 300, 'cost': 100000000},   # The Void
+    {'minLevel': 1,   'cost': 0,          'maxHp': 15,    'exp': 10,    'goldMin': 3,    'goldMax': 7   },
+    {'minLevel': 8,   'cost': 100,        'maxHp': 60,    'exp': 40,    'goldMin': 13,   'goldMax': 29  },
+    {'minLevel': 30,  'cost': 5000,       'maxHp': 260,   'exp': 180,   'goldMin': 47,   'goldMax': 109 },
+    {'minLevel': 50,  'cost': 50000,      'maxHp': 400,   'exp': 260,   'goldMin': 72,   'goldMax': 168 },
+    {'minLevel': 70,  'cost': 100000,     'maxHp': 1000,  'exp': 660,   'goldMin': 120,  'goldMax': 280 },
+    {'minLevel': 100, 'cost': 200000,     'maxHp': 1300,  'exp': 860,   'goldMin': 156,  'goldMax': 364 },
+    {'minLevel': 130, 'cost': 1000000,    'maxHp': 4000,  'exp': 2640,  'goldMin': 360,  'goldMax': 840 },
+    {'minLevel': 175, 'cost': 5000000,    'maxHp': 8000,  'exp': 5280,  'goldMin': 720,  'goldMax': 1680},
+    {'minLevel': 200, 'cost': 10000000,   'maxHp': 12000, 'exp': 7920,  'goldMin': 720,  'goldMax': 1680},
+    {'minLevel': 250, 'cost': 50000000,   'maxHp': 18000, 'exp': 11880, 'goldMin': 1080, 'goldMax': 2520},
+    {'minLevel': 300, 'cost': 100000000,  'maxHp': 30000, 'exp': 19800, 'goldMin': 1800, 'goldMax': 4200},
 ]
 
 
@@ -74,6 +77,71 @@ def _exp_for_level(lvl):
 def _total_exp_at(level, exp):
     """Cumulative EXP earned to reach `level` with `exp` toward the next."""
     return sum(_exp_for_level(l) for l in range(1, level)) + exp
+
+
+def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int):
+    """
+    Returns (gold_per_sec, exp_per_sec) based on the player's frozen state.
+    All from server-authoritative data — no client input trusted here.
+
+    Logic:
+      - Auto-attack: avg_dmg * attacks_per_sec * avg_targets / monster_hp = kills/sec
+      - Fireball: dmg_pct * casts_per_sec * avg_monsters_hit = effective kills/sec
+      - Magic Missile: dmg_pct * casts_per_sec * targets = effective kills/sec
+      - Multiply kills/sec by monster gold/exp, apply B1/B2 multipliers
+    """
+    def lv(skill_id):
+        return int(skill_levels.get(skill_id, 0))
+
+    # Auto-attack must be unlocked
+    a1 = lv('A1')
+    if a1 == 0:
+        return 0.0, 0.0
+
+    area   = _AREAS[min(area_index, len(_AREAS) - 1)]
+    w_idx  = min(weapon_index, len(_WEAPONS) - 1)
+    weapon = _WEAPONS[w_idx]
+
+    avg_dmg      = (weapon['minDmg'] + weapon['maxDmg']) / 2
+    auto_cd_s    = max(0.2, (700 - 50 * a1) / 1000)          # seconds
+    atk_dmg_mult = (1 + 0.1 * lv('A2')) * (1 + 0.1 * lv('A4'))
+    effective_dmg = avg_dmg * atk_dmg_mult
+
+    # Expected targets per auto swing (A3 = chance for 2nd target, A4 = 3rd)
+    a3_chance   = min(1.0, 0.1 * lv('A3'))
+    a4_chance   = min(1.0, 0.1 * lv('A4'))
+    avg_targets = 1 + a3_chance + (a3_chance * a4_chance)
+
+    # Auto kills/sec = (dmg * attacks/s * targets) / hp_per_monster
+    auto_kills_per_s = (effective_dmg / auto_cd_s * avg_targets) / area['maxHp']
+
+    # Fireball contribution (C1 unlocks it)
+    fb_kills_per_s = 0.0
+    if lv('C1') > 0:
+        fb_cd_s    = max(10.0, (20000 - 1000 * lv('C2')) / 1000)
+        fb_dmg_pct = (5 + 5 * lv('C1')) / 100
+        # Assume 4 monsters in range on average (conservative)
+        fb_monsters = 4
+        fb_kills_per_s = (fb_dmg_pct * fb_monsters) / fb_cd_s
+
+    # Magic Missile contribution (S1 unlocks it)
+    mm_kills_per_s = 0.0
+    if lv('S1') > 0:
+        mm_cd_s    = max(2.0, (15000 - 500 * lv('S1') - 500 * lv('S2')) / 1000)
+        mm_dmg_pct = 0.07 * lv('S1')
+        mm_targets = 1 + math.floor(0.5 * lv('S2'))
+        mm_kills_per_s = (mm_dmg_pct * mm_targets) / mm_cd_s
+
+    total_kills_per_s = auto_kills_per_s + fb_kills_per_s + mm_kills_per_s
+
+    gold_mult   = 1 + 0.05 * lv('B1')
+    exp_mult    = 1 + 0.05 * lv('B2')
+    avg_gold    = (area['goldMin'] + area['goldMax']) / 2
+
+    gold_per_s = total_kills_per_s * avg_gold * gold_mult
+    exp_per_s  = total_kills_per_s * area['exp'] * exp_mult
+
+    return gold_per_s, exp_per_s
 
 
 def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
@@ -175,12 +243,13 @@ def save():
         print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
 
     unlocked = json.dumps(unlocked_list)
+    skill_levels_json = json.dumps(data.get('skillLevels', {}))
     execute(
         """
         INSERT INTO player_state
             (user_id, level, exp, gold, weapon_index, unlocked_weapons,
-             area_index, max_area_index, last_saved)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             area_index, max_area_index, skill_levels, last_saved)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(user_id) DO UPDATE SET
             level            = excluded.level,
             exp              = excluded.exp,
@@ -189,10 +258,11 @@ def save():
             unlocked_weapons = excluded.unlocked_weapons,
             area_index       = excluded.area_index,
             max_area_index   = excluded.max_area_index,
+            skill_levels     = excluded.skill_levels,
             last_saved       = excluded.last_saved
         """,
         [user_id, level, exp, gold, w_index, unlocked,
-         area_index, max_area_index, now],
+         area_index, max_area_index, skill_levels_json, now],
     )
     _last_save[user_id] = now
     return jsonify({'ok': True})
@@ -206,7 +276,7 @@ def reset():
     execute(
         """UPDATE player_state SET level=1, exp=0, gold=0,
            weapon_index=0, unlocked_weapons='[0]',
-           area_index=0, max_area_index=0, last_saved=?
+           area_index=0, max_area_index=0, skill_levels='{}', last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],
     )
@@ -227,15 +297,37 @@ def load():
             'level': 1, 'exp': 0, 'gold': 0,
             'weaponIndex': 0, 'unlockedWeapons': [0],
             'areaIndex': 0, 'maxAreaIndex': 0,
+            'skillLevels': {}, 'momentumMult': 0,
+            'offlineGold': 0, 'offlineExp': 0, 'offlineSeconds': 0,
         })
 
-    row = rows[0]
+    row          = rows[0]
+    now          = int(time.time())
+    last_saved   = int(row.get('last_saved') or now)
+    elapsed_s    = min(MAX_OFFLINE_S, max(0, now - last_saved))
+    skill_levels = json.loads(row.get('skill_levels') or '{}')
+    w_index      = int(row.get('weapon_index', 0) or 0)
+    area_index   = int(row.get('area_index',   0) or 0)
+
+    # Compute offline gains server-side using the server's trusted clock
+    offline_gold = 0
+    offline_exp  = 0
+    if elapsed_s > 10:
+        gps, eps   = _compute_offline_rate(skill_levels, w_index, area_index)
+        offline_gold = int(gps * elapsed_s)
+        offline_exp  = int(eps * elapsed_s)
+
     return jsonify({
         'level':           int(row['level']),
         'exp':             int(row['exp']),
         'gold':            int(row['gold']),
-        'weaponIndex':     int(row['weapon_index']),
+        'weaponIndex':     w_index,
         'unlockedWeapons': json.loads(row['unlocked_weapons']),
-        'areaIndex':       int(row.get('area_index',     0) or 0),
+        'areaIndex':       area_index,
         'maxAreaIndex':    int(row.get('max_area_index', 0) or 0),
+        'skillLevels':     skill_levels,
+        'momentumMult':    float(row.get('momentum_mult') or 0),
+        'offlineGold':     offline_gold,
+        'offlineExp':      offline_exp,
+        'offlineSeconds':  elapsed_s,
     })

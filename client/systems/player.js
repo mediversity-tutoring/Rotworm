@@ -12,7 +12,7 @@ export const player = {
   maxAreaIndex:    0,
   skillLevels:     {},   // { A1: 3, C1: 2, ... }
   momentumMult:    0,    // K12: accumulated permanent damage multiplier
-  lastSavedAt:     0,    // UTC ms timestamp of last save (for offline calc)
+
 };
 
 export function getWeapon() {
@@ -43,7 +43,7 @@ export function loadState(state) {
   player.maxAreaIndex    = state.maxAreaIndex ?? 0;
   player.skillLevels     = state.skillLevels  ?? {};
   player.momentumMult    = state.momentumMult ?? 0;
-  player.lastSavedAt     = state.savedAt      ?? Date.now();
+
 }
 
 export function getSerializable() {
@@ -57,7 +57,6 @@ export function getSerializable() {
     maxAreaIndex:    player.maxAreaIndex,
     skillLevels:     player.skillLevels,
     momentumMult:    player.momentumMult,
-    savedAt:         Date.now(),
   };
 }
 
@@ -73,7 +72,7 @@ export function resetProgress() {
   player.maxAreaIndex    = 0;
   player.skillLevels     = {};
   player.momentumMult    = 0;
-  player.lastSavedAt     = 0;
+
 }
 
 /**

@@ -16,7 +16,6 @@ import { buildTravelPanel, toggleTravel, refreshTravel,
 import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
 import { buildAuthModal }                                    from './ui/auth.js';
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
-import { computeOfflineGains }                               from './systems/offline.js';
 import * as spells                                           from './systems/spells.js';
 
 function fmtNum(n) {
@@ -44,16 +43,17 @@ async function init() {
     ? me.username
     : await buildAuthModal();
 
-  // ── Load saved state (with offline gains) ────────────────────────
+  // ── Load saved state (with server-computed offline gains) ────────────────────────
   let _offlineGains = null;
   try {
     const state = await apiLoad();
     if (state && !state.error) {
-      const elapsed = state.savedAt ? Date.now() - state.savedAt : 0;
-      if (elapsed > 10000) {
-        _offlineGains = computeOfflineGains(elapsed, state);
-        state.gold    = (state.gold || 0) + _offlineGains.gold;
-        state.exp     = (state.exp  || 0) + _offlineGains.exp;
+      const offlineGold = state.offlineGold || 0;
+      const offlineExp  = state.offlineExp  || 0;
+      if (offlineGold > 0 || offlineExp > 0) {
+        state.gold = (state.gold || 0) + offlineGold;
+        state.exp  = (state.exp  || 0) + offlineExp;
+        _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
       }
       loadState(state);
     }
