@@ -25,6 +25,7 @@ import time
 import statistics
 import sys
 import threading
+import random
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests  # type: ignore[import-untyped]
@@ -249,8 +250,10 @@ def run_session(i, sess):
         return
 
     deadline   = time.time() + DURATION
-    last_save  = 0       # track when we last saved so we respect ~35s cycle
-    save_every = 35      # seconds between saves
+    # Jitter: players log in at different times, so their save cycles are
+    # naturally spread. ±15s offset mirrors real-world desynchronisation.
+    last_save  = time.time() - random.uniform(0, 15)
+    save_every = 35  # seconds between saves
 
     # t=0: every player loads on startup (peak burst test)
     api_get(sess, '/api/load')

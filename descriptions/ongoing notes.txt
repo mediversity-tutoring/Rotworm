@@ -21,3 +21,22 @@ Heavy Magic Missile - automatically targets 1 (or 2, or 3 - depends on the later
 
 Ultimate explosion - triggered by HMM - damaged all the monsters on the screen with explosion. We need a cooldown bar. Works offline.
 
+Sudden Death - attacks only bosses and uber bosses, dealing damage. automatically. works offline. requires cooldown
+
+Generally if something is not yet in the game, it should be developed.
+
+If there is a missing visual effect - let me know.
+
+1) Make monster bigger 
+2) Bosses even bigger
+3) Change floor hell_gate
+4) upgrade colors, visuals to be more tibia like - especially HUD
+5) donate button
+6) discord button
+7) bigger fonts, more readable hud - especially the panels from left and right - either light font on dark background or the other way around
+8) already done
+9) prerequisites in skill tree - it should be 
+10) exp formula is off
+11) fireball doesn't automatically target clasters of monsters
+12) let's fix rounding up numbers - it should be a precise number up to 1.000.000 and after 1 million let's start rounding up
+13) responsive UX for mobile

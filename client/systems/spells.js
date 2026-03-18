@@ -101,13 +101,26 @@ export function tickFireball(aliveMonsters) {
   // C4: chance to reset cooldown on next cast
   _fbLastTime = Math.random() < sk.fireballResetChance() ? 0 : now;
 
-  // Target: monster with most HP (or random if all equal)
-  const target = aliveMonsters.reduce((a, b) => a.hp > b.hp ? a : b);
+  // Target: monster whose center has the most neighbors within fireball radius
+  const RADIUS_TL = 5;
+  const TS = 32;
+  const countNeighbors = (m) => {
+    const cx = m.x + m.size / 2;
+    const cy = m.y + m.size / 2;
+    return aliveMonsters.filter(n => {
+      const nx = n.x + n.size / 2;
+      const ny = n.y + n.size / 2;
+      return (Math.abs(nx - cx) + Math.abs(ny - cy)) / TS <= RADIUS_TL + 0.5;
+    }).length;
+  };
+  const target = aliveMonsters.reduce((best, m) =>
+    countNeighbors(m) > countNeighbors(best) ? m : best
+  );
   const cx = target.x + target.size / 2;
   const cy = target.y + target.size / 2;
 
-  const RADIUS    = 5;   // tile radius of diamond
-  const TILE_SIZE = 32;
+  const RADIUS    = RADIUS_TL;
+  const TILE_SIZE = TS;
   const hits = [];
 
   aliveMonsters.forEach(m => {

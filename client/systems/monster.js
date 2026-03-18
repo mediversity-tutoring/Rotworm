@@ -31,7 +31,7 @@ export class Monster {
     this.exp     = base.exp * mult;
     this.goldMin = base.goldMin * mult;
     this.goldMax = base.goldMax * mult;
-    this.size    = type !== 'regular' ? 64 : 32;
+    this.size    = type === 'uber' ? 96 : type === 'boss' ? 80 : 48;
     this.alive   = true;
 
     // Bosses occupy 2 tiles — use slightly larger edge padding

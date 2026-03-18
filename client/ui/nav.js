@@ -25,6 +25,14 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle) {
       <span class="nav-icon">🏆</span>
       <span class="nav-label">Score</span>
     </button>
+    <a href="https://buymeacoffee.com/ripp1337" target="_blank" rel="noopener" class="nav-btn nav-donate" title="Support the dev!">
+      <span class="nav-icon">☕</span>
+      <span class="nav-label">Donate</span>
+    </a>
+    <a href="https://discord.gg/d8rE8qSk" target="_blank" rel="noopener" class="nav-btn nav-discord" title="Join our Discord!">
+      <span class="nav-icon">💬</span>
+      <span class="nav-label">Discord</span>
+    </a>
     <div class="nav-save-wrap">
       <div class="nav-save-label">AUTO-SAVE</div>
       <div class="nav-bar-outer"><div id="nav-save-fill" class="nav-save-fill"></div></div>
