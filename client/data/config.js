@@ -15,7 +15,7 @@ export function monsterCount(level) {
 export const ATTACK_COOLDOWN = 300; // ms between attacks
 
 // ── Monster respawn ───────────────────────────────────────────
-export const RESPAWN_DELAY = 2000; // ms
+export const RESPAWN_DELAY = 1600; // ms
 
 // ── Areas & monsters ─────────────────────────────────────────
 // Sprite filenames use exact on-disk casing (Linux is case-sensitive on Railway).

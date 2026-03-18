@@ -1,2 +1,41 @@
-1) Fix how the exp / next level exp is displayer. Review https://tibia.fandom.com/wiki/Experience_Table and https://tibia.fandom.com/wiki/Experience_Formula I believe that formula is correct but the display is wrong logic. We start at lvl 1 exp 0 next level 100. Then we get 100 exp our level is 2. And the level 3 requires gathering 200 exp in total, so 100 exp between 1 and 2. but the display should show MY CURRENT EXP / THE EXP I WILL HAVE AT THE NEXT level not CURRENT EXP / AMOUNT I NEED TO GATHER TO ADVANCE
-2) Make crosshair change color to red when the player may attack the creature they are hovering over. the creature itself changes the color which is nice but mouse pointer should too.
+We need to re-do one of the recent changes.
+4) When the player can purchase new weapon, new upgrade, craft something, go to another location, the button showing the relevant panel should start glowing or something like that to make it visible that something good can happen if you go there
+-- this partially worked, e.g. "Skills" is glowing nicely. But weapons is not - maybe because the icon is slightly different? like yellowish.
+Please try to re-do this part and maybe make the highlight more visible, like pulsating icon or something. And make sure that by default all these buttons have generally similar outlook without any additional colors etc. 
+Except for Donate - this should stay as it is. Also, push it down, slightly above the "Auto-Save" counter. 
+Also, add "Discord" button right above "Donate" with appropriate icon leading to https://discord.gg/d8rE8qSk
+
+rest of it works
+
+More updates:
+
+---
+
+7) Skills costs require fixing - first skill in the column should be unlocked for 100 gold, then 2nd level of that skill should be x1.5 and so on (100 - unlock level 1, 150 unlock level 2, 225 unlock level free and so on). The second skill in the column should start from 200 gold and then each next level x1.5 (200 to unlock level 1, 300 - lvl 2, 450 lvl 3 and so on). And this scaling progresses down the column. If the column is shorter (because they have different number of rows), then it's OK. So end-column skills will be more expensive, some less.
+8) UX design fix - I would like general stats panel (name, level, exp bars, cooldowns, toggles etc.) to be maximally to the left, the buttons bar (weapons, travel etc.) should be next to it to the right, the game window should then begin and go right. The overlays from hud should go from left to right (im trying to make it possible to see more screen while having various overlay windows open)
+8A)  make it possible to close HUD overlays with clicking outside them or pressing escape button on keyboard (add letters ESC next to the X button)
+9) colors fix - can we make colors more Tibia-like (I mean the hud, the fonts). Let's experiment with getting all the fonts of HUD white (don't apply to damage/gold colors etc. above the monsters). Colors above the monsters should be: white for exp, red for damage, orange for fireball damage, blue for LMM/HMM damage etc. However, I like the current colors so please save the current HUD colors somewhere in case we need to restore.
+10) Clicks are not displayed in the highscores - they should be visible. And I guess it should be slightly wider.
+10) HUD doesn't refresh values of level and gold when opening e.g. weapons or travel - but won't it be too heavy? it's not necessary but if it's not something too hard on the server, we could implement it
+11) fix monsters respawn rate to be 20% quicker as base and keep scaling respawn rate mechanism as it is now
+
+
+---
+
+AUTO MECHANISM NOT WORKING WHEN TAB IS INACTIVE
+
+---
+
+1) Please create an announcement mechanism. We will be having various news with the newest on the top. When adding a news, it will enforce pop up for the player after their first login. Please create a first news describing briefly the current status of the game (main features). Please start with the information that this is a test server, so cheating is allowed and even welcome, as well as general stress testing. Also, that the database might get randomly deleted so do not get attached to the progress.
+2) Please create a documentation for the players to review with the description of the most important part. In the beginning please include my contact info: ripp1337 @Reddit ripp1337@gmail.com and discord channel https://discord.gg/d8rE8qSk
+
+For later:
+1) Summons in the skill-tree
+2) Add email (non mandatory) and set up Resend mailing service (I got it registered, API keys etc. are there)
+3) Add guest mode - no progress saving at all, simply play in browser until you quit or reset
+4) If possible - add possibility to save the progress as a guest by registering during playing in the guest mode
+5) Wymuszanie zalogowania / jakis check zeby uniknac problemu, ze gra zachowuje stan lokalny w cache
+
+For very later
+1) Equipment and related crafting
+2) Visible monsters drop that must be clicked

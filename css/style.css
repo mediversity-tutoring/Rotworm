@@ -6,7 +6,7 @@
   --gold-color:  #55ffaa;
   --hud-bg:      #1c1208;
   --hud-border:  #7a5f2a;
-  --hud-text:    #f0e0c0;
+  --hud-text:    #ffffff;
   --hud-muted:   #9a8060;
   --accent:      #d4a040;
 }
@@ -112,7 +112,7 @@ body {
 #hud {
   width: 200px;
   background: var(--hud-bg);
-  border-left: 2px solid var(--hud-border);
+  border-right: 2px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -309,7 +309,7 @@ body {
 #nav-col {
   width: 76px;
   background: #130e05;
-  border-left: 2px solid var(--hud-border);
+  border-right: 2px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -323,7 +323,7 @@ body {
   height: 56px;
   background: #1e1408;
   border: 1px solid var(--hud-border);
-  color: #c0a060;
+  color: #aaaaaa;
   font-size: 20px;
   cursor: pointer;
   display: flex;
@@ -347,14 +347,24 @@ body {
 .nav-btn.active   { border-color: var(--accent); background: #2e1e04; color: #f0e000; }
 .nav-btn.active .nav-label { color: var(--accent); }
 
+.nav-spacer { flex: 1; }
+
 /* Glow on nav buttons when an action is available */
 .nav-glow {
-  animation: nav-available-glow 2s ease-in-out infinite !important;
-  border-color: #44cc66 !important;
+  animation: nav-available-glow 1.4s ease-in-out infinite !important;
+  border-color: #ffdd44 !important;
+  color: #ffffff !important;
+}
+.nav-glow .nav-icon {
+  animation: nav-icon-pulse 1.4s ease-in-out infinite !important;
 }
 @keyframes nav-available-glow {
-  0%, 100% { box-shadow: 0 0 3px rgba(60,220,100,0.3); }
-  50%       { box-shadow: 0 0 14px rgba(60,220,100,0.75), 0 0 5px rgba(60,220,100,0.5); }
+  0%, 100% { box-shadow: 0 0 4px rgba(255,220,50,0.35); background: #1e1408; }
+  50%       { box-shadow: 0 0 18px rgba(255,220,50,0.9), 0 0 6px rgba(255,255,100,0.6); background: #2a1e00; }
+}
+@keyframes nav-icon-pulse {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.22); }
 }
 
 .nav-donate {
@@ -554,18 +564,18 @@ body {
 #weapon-shop {
   position: fixed;
   top: 0;
-  right: -420px;
+  left: -420px;
   width: 380px;
   height: 100vh;
   background: #130e05;
-  border-left: 2px solid var(--hud-border);
+  border-right: 2px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   z-index: 500;
-  transition: right 0.25s ease;
+  transition: left 0.25s ease;
   overflow: hidden;
 }
-#weapon-shop.open { right: 0; }
+#weapon-shop.open { left: 0; }
 
 .shop-header {
   display: flex;
@@ -694,18 +704,18 @@ body {
 #travel-panel {
   position: fixed;
   top: 0;
-  right: -420px;
+  left: -420px;
   width: 380px;
   height: 100vh;
   background: #130e05;
-  border-left: 2px solid var(--hud-border);
+  border-right: 2px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   z-index: 500;
-  transition: right 0.25s ease;
+  transition: left 0.25s ease;
   overflow: hidden;
 }
-#travel-panel.open { right: 0; }
+#travel-panel.open { left: 0; }
 
 #travel-list {
   flex: 1;
@@ -1051,18 +1061,18 @@ body {
 #backpack-panel {
   position: fixed;
   top: 0;
-  right: -400px;
+  left: -400px;
   width: 360px;
   height: 100vh;
   background: var(--hud-bg);
-  border-left: 1px solid var(--hud-border);
+  border-right: 1px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   z-index: 200;
-  transition: right 0.25s ease;
+  transition: left 0.25s ease;
   overflow-y: auto;
 }
-#backpack-panel.open { right: 0; }
+#backpack-panel.open { left: 0; }
 
 .bp-header {
   display: flex;
@@ -1343,7 +1353,7 @@ body {
   #travel-panel,
   #backpack-panel {
     width: 100vw;
-    right: -100vw;
+    left: -100vw;
   }
 }
 
@@ -1351,18 +1361,18 @@ body {
 #scoreboard-panel {
   position: fixed;
   top: 0;
-  right: -400px;
-  width: 360px;
+  left: -500px;
+  width: 460px;
   height: 100vh;
   background: var(--hud-bg);
-  border-left: 1px solid var(--hud-border);
+  border-right: 1px solid var(--hud-border);
   display: flex;
   flex-direction: column;
   z-index: 200;
-  transition: right 0.25s ease;
+  transition: left 0.25s ease;
   overflow-y: auto;
 }
-#scoreboard-panel.open { right: 0; }
+#scoreboard-panel.open { left: 0; }
 
 .sc-header {
   display: flex;

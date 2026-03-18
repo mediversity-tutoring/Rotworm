@@ -87,20 +87,23 @@ async function init() {
     () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
             document.getElementById('nav-backpack')?.classList.remove('active');
-            refreshShop(); },
+            refreshShop(); refreshHud(); },
     () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
-            document.getElementById('nav-backpack')?.classList.remove('active'); },
+            document.getElementById('nav-backpack')?.classList.remove('active'); refreshHud(); },
     () => { const open = toggleSkillTree();
             if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
-                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+                        document.getElementById('nav-backpack')?.classList.remove('active'); }
+            refreshHud(); },
     () => { const open = toggleBackpack();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
-                        document.getElementById('nav-skills')?.classList.remove('active'); } },
+                        document.getElementById('nav-skills')?.classList.remove('active'); }
+            refreshHud(); },
     () => { const open = toggleScoreboard();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
                         document.getElementById('nav-skills')?.classList.remove('active');
-                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+                        document.getElementById('nav-backpack')?.classList.remove('active'); }
+            refreshHud(); },
   );
 
   // ── Skill tree panel ──────────────────────────────────────
@@ -119,6 +122,32 @@ async function init() {
 
   // ── Scoreboard / Stats panel ──────────────────────────────
   buildScoreboardPanel();
+
+  // ── Close-all helper (ESC / click-outside) ────────────────
+  function closeAllPanels() {
+    toggleShop(false);
+    toggleTravel(false);
+    toggleSkillTree(false);
+    toggleBackpack(false);
+    toggleScoreboard(false);
+    document.getElementById('nav-weapons')?.classList.remove('active');
+    document.getElementById('nav-travel')?.classList.remove('active');
+    document.getElementById('nav-skills')?.classList.remove('active');
+    document.getElementById('nav-backpack')?.classList.remove('active');
+    document.getElementById('nav-score')?.classList.remove('active');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAllPanels();
+  });
+
+  document.addEventListener('click', e => {
+    const panels = ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel'];
+    const navCol = document.getElementById('nav-col');
+    const inNav  = navCol?.contains(e.target);
+    const inPanel = panels.some(id => document.getElementById(id)?.contains(e.target));
+    if (!inNav && !inPanel) closeAllPanels();
+  });
 
   // ── Offline toast ──────────────────────────────────────────
   if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {
