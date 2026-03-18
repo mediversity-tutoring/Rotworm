@@ -2,7 +2,7 @@ import { getNextSaveAt } from '../systems/save.js';
 
 let _shopOpen = false;
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onChatToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -24,10 +24,6 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     <button class="nav-btn" id="nav-score" title="Scoreboard & Stats">
       <span class="nav-icon">🏆</span>
       <span class="nav-label">Score</span>
-    </button>
-    <button class="nav-btn" id="nav-chat" title="Chat">
-      <span class="nav-icon">💬</span>
-      <span class="nav-label">Chat</span>
     </button>
     <a href="https://buymeacoffee.com/ripp1337" target="_blank" rel="noopener" class="nav-btn nav-donate" title="Support the dev!">
       <span class="nav-icon">☕</span>
@@ -68,12 +64,6 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     });
   }
 
-  if (onChatToggle) {
-    document.getElementById('nav-chat').addEventListener('click', () => {
-      document.getElementById('nav-chat').classList.toggle('active');
-      onChatToggle();
-    });
-  }
 }
 
 export function refreshNavCol() {

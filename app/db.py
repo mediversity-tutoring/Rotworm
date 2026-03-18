@@ -98,7 +98,12 @@ def rows_as_dicts(result):
 
 
 def init_db():
-    """Create tables if they do not already exist."""
+    """Drop and recreate tables for a clean slate, then create with full schema."""
+
+    # Wipe existing tables so we always start fresh
+    execute("DROP TABLE IF EXISTS player_state")
+    execute("DROP TABLE IF EXISTS users")
+
     execute("""
         CREATE TABLE IF NOT EXISTS users (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,25 +120,17 @@ def init_db():
             gold             INTEGER NOT NULL DEFAULT 0,
             weapon_index     INTEGER NOT NULL DEFAULT 0,
             unlocked_weapons TEXT    NOT NULL DEFAULT '[0]',
+            area_index       INTEGER NOT NULL DEFAULT 0,
+            max_area_index   INTEGER NOT NULL DEFAULT 0,
+            skill_levels     TEXT    NOT NULL DEFAULT '{}',
+            essences         TEXT    NOT NULL DEFAULT '{}',
+            boss_cores       INTEGER NOT NULL DEFAULT 0,
+            uber_cores       INTEGER NOT NULL DEFAULT 0,
+            total_kills      INTEGER NOT NULL DEFAULT 0,
+            total_gold       INTEGER NOT NULL DEFAULT 0,
+            total_clicks     INTEGER NOT NULL DEFAULT 0,
+            potions          TEXT    NOT NULL DEFAULT '{}',
             last_saved       INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     """)
-
-    # Safe migrations — add columns that may not exist on existing DBs
-    for col_sql in [
-        "ALTER TABLE player_state ADD COLUMN area_index     INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN max_area_index INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN skill_levels   TEXT    NOT NULL DEFAULT '{}'",
-        "ALTER TABLE player_state ADD COLUMN essences       TEXT    NOT NULL DEFAULT '{}'",
-        "ALTER TABLE player_state ADD COLUMN boss_cores     INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN uber_cores     INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN total_kills    INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN total_gold     INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE player_state ADD COLUMN potions        TEXT    NOT NULL DEFAULT '{}'",
-        "ALTER TABLE player_state ADD COLUMN total_clicks   INTEGER NOT NULL DEFAULT 0",
-    ]:
-        try:
-            execute(col_sql)
-        except Exception:
-            pass  # column already exists
