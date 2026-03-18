@@ -245,7 +245,8 @@ def save():
     potions_json      = json.dumps(data.get('potions', {}))
 
     # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
-    results = pipeline([
+    try:
+        results = pipeline([
         (
             'SELECT level, exp, gold, unlocked_weapons, last_saved, max_area_index '
             'FROM player_state WHERE user_id = ?',
@@ -281,6 +282,11 @@ def save():
              boss_cores, uber_cores, total_kills, total_gold, total_clicks, potions_json, now],
         ),
     ])
+    except RuntimeError as e:
+        if 'FOREIGN KEY' in str(e):
+            session.clear()
+            return jsonify({'error': 'Not authenticated'}), 401
+        raise
 
     prev_rows = rows_as_dicts(results[0])
     prev_row  = prev_rows[0] if prev_rows else None
