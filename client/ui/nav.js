@@ -1,6 +1,11 @@
 import { getNextSaveAt } from '../systems/save.js';
+import { player } from '../systems/player.js';
+import { WEAPONS, AREAS } from '../data/config.js';
+import { canBuyNext } from '../systems/skills.js';
+import { SKILLS } from '../data/skills.js';
 
 let _shopOpen = false;
+let _glowTick = 0;
 
 export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
   const col = document.getElementById('nav-col');
@@ -76,4 +81,31 @@ export function refreshNavCol() {
   const status = document.getElementById('nav-save-status');
   if (fill)   fill.style.width    = `${(1 - frac) * 100}%`;
   if (status) status.textContent  = `${secs}s`;
+
+  // Glow check — run once per second
+  if (++_glowTick % 60 !== 0) return;
+
+  const weaponsBtn = document.getElementById('nav-weapons');
+  const travelBtn  = document.getElementById('nav-travel');
+  const skillsBtn  = document.getElementById('nav-skills');
+
+  if (weaponsBtn && !weaponsBtn.classList.contains('active')) {
+    const canBuyWeapon = WEAPONS.some((w, i) =>
+      !player.weaponsUnlocked.has(i) && player.level >= w.level && player.gold >= w.cost
+    );
+    weaponsBtn.classList.toggle('nav-glow', canBuyWeapon);
+  }
+
+  if (travelBtn && !travelBtn.classList.contains('active')) {
+    const nextIdx   = player.maxAreaIndex + 1;
+    const canTravel = nextIdx < AREAS.length &&
+      player.level >= AREAS[nextIdx].minLevel &&
+      player.gold  >= AREAS[nextIdx].cost;
+    travelBtn.classList.toggle('nav-glow', canTravel);
+  }
+
+  if (skillsBtn && !skillsBtn.classList.contains('active')) {
+    const canSkill = Object.keys(SKILLS).some(id => canBuyNext(id));
+    skillsBtn.classList.toggle('nav-glow', canSkill);
+  }
 }

@@ -26,7 +26,7 @@ export const SKILLS = {
 
   K1:  { id:'K1',  col:0, row:4,  name:'Strike Training',          maxLevel:10, requires:{A4:1},      desc:'+20% click damage/lvl (+200% total)',                    costs:[100,150,225,338,507,760,1139,1708,2565,3844] },
   K2:  { id:'K2',  col:0, row:5,  name:'Precision Execution',      maxLevel:10, requires:{K1:1},      desc:'+1% monster max HP as bonus click dmg/lvl',              costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
-  K3:  { id:'K3',  col:0, row:6,  name:'Cleaving Blows',           maxLevel:10, requires:{K2:1},      desc:'+1% max HP AoE click dmg to non-bosses/lvl',            costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
+  K3:  { id:'K3',  col:0, row:6,  name:'Cleaving Blows',           maxLevel:10, requires:{K2:1},      desc:'+0.25% max HP AoE click dmg to non-bosses/lvl (max 2.5%)', costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
   K4:  { id:'K4',  col:0, row:7,  name:'Double Strike Instinct',   maxLevel:10, requires:{K3:1},      desc:'+3% double-strike chance on click/lvl',                 costs:[2700,4050,6075,9112,13668,20502,30753,46129,69194,103791] },
   K5:  { id:'K5',  col:0, row:8,  name:'Combo Meter',              maxLevel:10, requires:{K4:1},      desc:'−0.02s manual attack cooldown/lvl (0.30s→0.10s)',       costs:[100,150,225,338,507,760,1139,1708,2565,3844] },
   K6:  { id:'K6',  col:0, row:9,  name:'Adrenaline Reset',         maxLevel:10, requires:{K5:1},      desc:'+2% chance to reset manual cd on kill/lvl',             costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
@@ -53,7 +53,7 @@ export const SKILLS = {
   S9:  { id:'S9',  col:1, row:8,  name:'Bane of Titans',           maxLevel:10, requires:{S4:1},      desc:'+2% bonus damage vs bosses/lvl (+20% total)',            costs:[100,150,225,338,507,760,1139,1708,2565,3844] },
   S10: { id:'S10', col:1, row:9,  name:'Arcane Weakening',         maxLevel:10, requires:{S9:1},      desc:'+2% increased boss damage taken/lvl (+20% total)',       costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
   S11: { id:'S11', col:1, row:10, name:'Sudden Death',             maxLevel:10, requires:{S10:1},     desc:'−45s cooldown/lvl (600s→150s) — unlocks Sudden Death',  costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
-  S12: { id:'S12', col:1, row:11, name:'Essence Gathering',        maxLevel:10, requires:{S11:1},     desc:'+3s double-damage duration after Sudden Death/lvl (30s→60s)', costs:[2700,4050,6075,9112,13668,20502,30753,46129,69194,103791] },
+  S12: { id:'S12', col:1, row:11, name:'Essence Gathering',        maxLevel:10, requires:{S11:1},     desc:'Double damage after slaying a boss. 30 seconds +3s per level.', costs:[2700,4050,6075,9112,13668,20502,30753,46129,69194,103791] },
 
   // ── Column 2 — Economy & Utility ───────────────────────────────────
   B1:  { id:'B1',  col:2, row:0,  name:'Wealth Training',          maxLevel:10, requires:null,        desc:'+5% gold from all kills/lvl (+50% total)',               costs:[200,300,450,675,1012,1518,2277,3415,5123,7687] },

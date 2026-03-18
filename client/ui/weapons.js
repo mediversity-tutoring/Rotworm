@@ -76,8 +76,12 @@ export function refreshShop() {
 
   list.querySelectorAll('.btn-buy').forEach(btn => {
     btn.addEventListener('click', () => {
-      const res = tryUnlockWeapon(parseInt(btn.dataset.i));
-      if (res.ok) refreshShop();
+      const idx = parseInt(btn.dataset.i);
+      const res = tryUnlockWeapon(idx);
+      if (res.ok) {
+        equipWeapon(idx);
+        refreshShop();
+      }
     });
   });
 

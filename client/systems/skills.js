@@ -60,7 +60,7 @@ export const autoThirdChance    = () => Math.min(1, 0.1 * lv('A4'));
 export const manualAttackCooldown  = () => Math.max(100, Math.floor((300 - 20 * lv('K5')) * (1 - getSwiftnessCDR())));
 export const clickDmgMult          = () => 1 + 0.2 * lv('K1');
 export const clickMaxHpBonus       = () => 0.01 * lv('K2');
-export const clickAoEPct           = () => 0.01 * lv('K3');
+export const clickAoEPct           = () => 0.0025 * lv('K3');
 export const doubleStrikeChance    = () => 0.03 * lv('K4');
 export const adrenalineResetChance = () => 0.02 * lv('K6');
 export const sweptExtraChance      = () => 0.03 * lv('K7');

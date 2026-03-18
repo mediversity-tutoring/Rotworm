@@ -1,5 +1,5 @@
 import { player, getWeapon, settings, fmt } from '../systems/player.js';
-import { AREAS }             from '../data/config.js';
+import { AREAS, totalExpAt } from '../data/config.js';
 import { apiLogout }         from '../systems/auth.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
@@ -152,7 +152,9 @@ export function refreshHud() {
   const weapon = getWeapon();
 
   document.getElementById('hud-level-val').textContent = player.level;
-  document.getElementById('hud-exp-val').textContent   = `${fmt(player.exp)} / ${fmt(player.expToNext)}`;
+  const curTotal  = totalExpAt(player.level) + player.exp;
+  const nextTotal = totalExpAt(player.level + 1);
+  document.getElementById('hud-exp-val').textContent   = `${fmt(curTotal)} / ${fmt(nextTotal)}`;
   document.getElementById('hud-gold-val').textContent  = fmt(player.gold);
   document.getElementById('hud-exp-fill').style.width  = `${(player.exp / player.expToNext) * 100}%`;
   document.getElementById('hud-location-val').textContent = AREAS[player.areaIndex].name;

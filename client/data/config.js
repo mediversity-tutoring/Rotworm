@@ -35,10 +35,13 @@ export const AREAS = [
 
 // ── EXP formula ───────────────────────────────────────────────
 // Tibia-exact cubic: totalAt(x) = floor(50*(x³−6x²+17x−12)/3)
-// expForLevel(lvl) = totalAt(lvl+1) − totalAt(lvl)
+// totalExpAt(lvl)   = cumulative XP needed to reach that level
+// expForLevel(lvl)  = XP needed to go from lvl → lvl+1
+export function totalExpAt(lvl) {
+  return Math.floor(50 * (lvl*lvl*lvl - 6*lvl*lvl + 17*lvl - 12) / 3);
+}
 export function expForLevel(lvl) {
-  const totalAt = x => Math.floor(50 * (x*x*x - 6*x*x + 17*x - 12) / 3);
-  return totalAt(lvl + 1) - totalAt(lvl);
+  return totalExpAt(lvl + 1) - totalExpAt(lvl);
 }
 
 // ── Weapons ───────────────────────────────────────────────────

@@ -51,7 +51,7 @@ body {
 .monster-wrap {
   position: absolute;
   width: 48px;
-  cursor: crosshair;
+  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><line x1='16' y1='2' x2='16' y2='12' stroke='%23ff3333' stroke-width='2.5'/><line x1='16' y1='20' x2='16' y2='30' stroke='%23ff3333' stroke-width='2.5'/><line x1='2' y1='16' x2='12' y2='16' stroke='%23ff3333' stroke-width='2.5'/><line x1='20' y1='16' x2='30' y2='16' stroke='%23ff3333' stroke-width='2.5'/><circle cx='16' cy='16' r='2' fill='%23ff3333'/></svg>") 16 16, crosshair;
 }
 
 .monster-name {
@@ -346,6 +346,16 @@ body {
 .nav-btn.soon     { opacity: 0.25; cursor: default; }
 .nav-btn.active   { border-color: var(--accent); background: #2e1e04; color: #f0e000; }
 .nav-btn.active .nav-label { color: var(--accent); }
+
+/* Glow on nav buttons when an action is available */
+.nav-glow {
+  animation: nav-available-glow 2s ease-in-out infinite !important;
+  border-color: #44cc66 !important;
+}
+@keyframes nav-available-glow {
+  0%, 100% { box-shadow: 0 0 3px rgba(60,220,100,0.3); }
+  50%       { box-shadow: 0 0 14px rgba(60,220,100,0.75), 0 0 5px rgba(60,220,100,0.5); }
+}
 
 .nav-donate {
   color: #ff9900;
