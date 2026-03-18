@@ -1,5 +1,3 @@
 flask>=3.0
 gunicorn
-python-dotenv
-flask-cors
 requests

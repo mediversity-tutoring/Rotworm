@@ -8,7 +8,7 @@ game_bp = Blueprint('game', __name__)
 
 # In-memory rate limiter (per-process): user_id -> last save unix timestamp
 _last_save: dict[int, int] = {}
-SAVE_RATE_LIMIT = 30  # minimum seconds between saves
+SAVE_RATE_LIMIT = 60  # minimum seconds between saves
 
 
 # ── Anti-cheat: game constants (mirrors client config.js) ───────
@@ -125,8 +125,8 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     if lv('C1') > 0:
         fb_cd_s    = max(10.0, (20000 - 1000 * lv('C2')) / 1000)
         fb_dmg_pct = (5 + 5 * lv('C1')) / 100
-        # Assume 4 monsters in range on average (conservative)
-        fb_monsters = 4
+        # Assume 3 monsters in range on average (matches client)
+        fb_monsters = 3
         fb_kills_per_s = (fb_dmg_pct * fb_monsters) / fb_cd_s
 
     # Magic Missile contribution (S1 unlocks it)
@@ -150,7 +150,8 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
 
 
 def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
-                   max_area_index, prev_row, now):
+                   max_area_index, total_kills, total_gold, total_clicks,
+                   prev_row, now):
     """Returns None if valid, or an error string describing the violation."""
     # ── State consistency ──
     if level < 1 or level > 500:
@@ -208,6 +209,17 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
     if gold_gained > elapsed * _MAX_GOLD_PER_SEC:
         return f'Gold gain rate exceeded ({int(gold_gained)} in {elapsed}s)'
 
+    # ── Totals must never decrease ──
+    prev_kills  = int(prev_row.get('total_kills',  0) or 0)
+    prev_tgold  = int(prev_row.get('total_gold',   0) or 0)
+    prev_clicks = int(prev_row.get('total_clicks', 0) or 0)
+    if total_kills < prev_kills:
+        return f'total_kills decreased ({total_kills} < {prev_kills})'
+    if total_gold < prev_tgold:
+        return f'total_gold decreased ({total_gold} < {prev_tgold})'
+    if total_clicks < prev_clicks:
+        return f'total_clicks decreased ({total_clicks} < {prev_clicks})'
+
     return None
 
 
@@ -243,22 +255,44 @@ def save():
     total_gold        = max(0, int(data.get('totalGold',   0)))
     total_clicks      = max(0, int(data.get('totalClicks', 0)))
     potions_json      = json.dumps(data.get('potions', {}))
+    momentum_mult     = max(0.0, float(data.get('momentumMult', 0)))
 
-    # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
+    # ── Step 1: Fetch previous state for anti-cheat validation ──
     try:
-        results = pipeline([
-        (
-            'SELECT level, exp, gold, unlocked_weapons, last_saved, max_area_index '
+        prev_result = execute(
+            'SELECT level, exp, gold, unlocked_weapons, last_saved, '
+            'max_area_index, total_kills, total_gold, total_clicks '
             'FROM player_state WHERE user_id = ?',
             [user_id],
-        ),
-        (
+        )
+    except RuntimeError as e:
+        if 'FOREIGN KEY' in str(e):
+            session.clear()
+            return jsonify({'error': 'Not authenticated'}), 401
+        raise
+
+    prev_rows = rows_as_dicts(prev_result)
+    prev_row  = prev_rows[0] if prev_rows else None
+
+    # ── Step 2: Validate BEFORE writing ──
+    violation = _validate_save(level, exp, gold, w_index, unlocked_list,
+                               area_index, max_area_index,
+                               total_kills, total_gold, total_clicks,
+                               prev_row, now)
+    if violation:
+        print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
+        # Still save for now (log-only mode) — flip to reject later if desired
+
+    # ── Step 3: Write the state ──
+    try:
+        execute(
             """
             INSERT INTO player_state
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
                  area_index, max_area_index, skill_levels, essences,
-                 boss_cores, uber_cores, total_kills, total_gold, total_clicks, potions, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 boss_cores, uber_cores, total_kills, total_gold, total_clicks,
+                 potions, momentum_mult, last_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -275,25 +309,19 @@ def save():
                 total_gold       = excluded.total_gold,
                 total_clicks     = excluded.total_clicks,
                 potions          = excluded.potions,
+                momentum_mult    = excluded.momentum_mult,
                 last_saved       = excluded.last_saved
             """,
             [user_id, level, exp, gold, w_index, unlocked,
              area_index, max_area_index, skill_levels_json, essences_json,
-             boss_cores, uber_cores, total_kills, total_gold, total_clicks, potions_json, now],
-        ),
-    ])
+             boss_cores, uber_cores, total_kills, total_gold, total_clicks,
+             potions_json, momentum_mult, now],
+        )
     except RuntimeError as e:
         if 'FOREIGN KEY' in str(e):
             session.clear()
             return jsonify({'error': 'Not authenticated'}), 401
         raise
-
-    prev_rows = rows_as_dicts(results[0])
-    prev_row  = prev_rows[0] if prev_rows else None
-    violation = _validate_save(level, exp, gold, w_index, unlocked_list,
-                               area_index, max_area_index, prev_row, now)
-    if violation:
-        print(f'[CHEAT] user_id={user_id}: {violation}', flush=True)
 
     _last_save[user_id] = now
     return jsonify({'ok': True})
@@ -308,7 +336,8 @@ def reset():
         """UPDATE player_state SET level=1, exp=0, gold=0,
            weapon_index=0, unlocked_weapons='[0]',
            area_index=0, max_area_index=0, skill_levels='{}', essences='{}',
-           boss_cores=0, uber_cores=0, total_kills=0, total_gold=0, total_clicks=0, potions='{}',
+           boss_cores=0, uber_cores=0, total_kills=0, total_gold=0, total_clicks=0,
+           potions='{}', momentum_mult=0,
            last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],

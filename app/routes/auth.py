@@ -19,6 +19,8 @@ def register():
         return jsonify({'error': 'Username must be 3–20 characters'}), 400
     if len(password) < 6:
         return jsonify({'error': 'Password must be at least 6 characters'}), 400
+    if len(password) > 128:
+        return jsonify({'error': 'Password must be at most 128 characters'}), 400
 
     pw_hash = generate_password_hash(password)
     try:

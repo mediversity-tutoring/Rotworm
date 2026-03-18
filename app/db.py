@@ -100,9 +100,6 @@ def rows_as_dicts(result):
 def init_db():
     """Create tables with full schema. Never drops existing data."""
 
-    # One-time cleanup: remove legacy 'players' table from old code
-    execute("DROP TABLE IF EXISTS players")
-
     execute("""
         CREATE TABLE IF NOT EXISTS users (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,7 +126,20 @@ def init_db():
             total_gold       INTEGER NOT NULL DEFAULT 0,
             total_clicks     INTEGER NOT NULL DEFAULT 0,
             potions          TEXT    NOT NULL DEFAULT '{}',
+            momentum_mult    REAL    NOT NULL DEFAULT 0,
             last_saved       INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     """)
+
+    # Add momentum_mult column to existing databases that lack it
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN momentum_mult REAL NOT NULL DEFAULT 0")
+    except RuntimeError:
+        pass  # column already exists
+
+    # Indexes for scoreboard queries
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_gold  ON player_state(total_gold DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_kills ON player_state(total_kills DESC)")
+    execute("CREATE INDEX IF NOT EXISTS idx_ps_clicks ON player_state(total_clicks DESC)")

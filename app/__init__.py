@@ -4,14 +4,14 @@ Rotworm Killer 3.0 — App Factory
 import os
 from datetime import timedelta
 
-from flask import Flask
-from dotenv import load_dotenv
+from flask import Flask, send_from_directory, abort
 
-load_dotenv()
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ALLOWED_DIRS = {'css', 'client', 'sprites', 'js'}
 
 
 def create_app():
-    app = Flask(__name__, static_folder='../', static_url_path='')
+    app = Flask(__name__, static_folder=None)
 
     # Session security — set SECRET_KEY in Railway env vars
     app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-insecure-key')
@@ -36,6 +36,13 @@ def create_app():
 
     @app.route('/')
     def index():
-        return app.send_static_file('index.html')
+        return send_from_directory(_PROJECT_ROOT, 'index.html')
+
+    @app.route('/<path:filename>')
+    def serve_public(filename):
+        top_dir = filename.split('/')[0]
+        if top_dir in _ALLOWED_DIRS:
+            return send_from_directory(_PROJECT_ROOT, filename)
+        abort(404)
 
     return app

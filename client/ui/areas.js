@@ -1,12 +1,5 @@
 import { AREAS }            from '../data/config.js';
-import { player, travelTo } from '../systems/player.js';
-
-function fmt(n) {
-  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1).replace(/\.0$/, '') + 'B';
-  if (n >= 1_000_000)     return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1_000)         return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return n.toLocaleString();
-}
+import { player, travelTo, fmt } from '../systems/player.js';
 
 let _panelOpen = false;
 let _onTravel  = null;
