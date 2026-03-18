@@ -91,7 +91,7 @@ export function refreshNavCol() {
 
   if (weaponsBtn && !weaponsBtn.classList.contains('active')) {
     const canBuyWeapon = WEAPONS.some((w, i) =>
-      !player.weaponsUnlocked.has(i) && player.level >= w.level && player.gold >= w.cost
+      !player.unlockedWeapons.has(i) && player.level >= w.level && player.gold >= w.cost
     );
     weaponsBtn.classList.toggle('nav-glow', canBuyWeapon);
   }
