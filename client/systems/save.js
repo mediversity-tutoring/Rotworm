@@ -16,6 +16,11 @@ export function startAutoSave() {
     _nextSaveAt = Date.now() + SAVE_INTERVAL;
   }, SAVE_INTERVAL);
 
+  // Save when the tab becomes hidden (user switches tab or minimises)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveNow();
+  });
+
   // Last-resort save when the player closes/navigates away
   window.addEventListener('beforeunload', () => {
     try {
