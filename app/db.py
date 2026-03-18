@@ -45,7 +45,9 @@ def _post(body):
         },
         timeout=10,
     )
-    resp.raise_for_status()
+    if not resp.ok:
+        # Include the response body so we can see Turso's actual error message
+        raise RuntimeError(f'Turso HTTP {resp.status_code}: {resp.text[:500]}')
     return resp.json()
 
 
@@ -135,8 +137,9 @@ def init_db():
     # Add momentum_mult column to existing databases that lack it
     try:
         execute("ALTER TABLE player_state ADD COLUMN momentum_mult REAL NOT NULL DEFAULT 0")
-    except RuntimeError:
-        pass  # column already exists
+        print('[init_db] Added momentum_mult column', flush=True)
+    except Exception as e:
+        print(f'[init_db] momentum_mult column already exists or ALTER failed: {e}', flush=True)
 
     # Indexes for scoreboard queries
     execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")
