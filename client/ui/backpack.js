@@ -110,7 +110,10 @@ export function toggleBackpack(force) {
   const panel = document.getElementById('backpack-panel');
   if (!panel) return _open;
   panel.classList.toggle('open', _open);
-  if (_open) refreshBackpack();
+  if (_open) {
+    refreshBackpack();
+    _renderCraftingContent();
+  }
   return _open;
 }
 
@@ -120,7 +123,10 @@ export function refreshBackpack() {
   if (!_open) return; // don't rebuild DOM when panel is hidden
   _updateCounts();
   _renderActivePotions();
-  _renderCraftingContent();
+  // NOTE: Do NOT call _renderCraftingContent() here — it replaces innerHTML
+  // every frame, which destroys buttons mid-click and prevents craft clicks
+  // from ever registering. Crafting content is rendered on open, tab switch,
+  // and after a successful craft instead.
 }
 
 function _updateCounts() {
