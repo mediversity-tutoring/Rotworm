@@ -1,6 +1,7 @@
 import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
 import { player } from './player.js';
 import * as sk from './skills.js';
+import { getEffectiveRespawnDelay } from './potions.js';
 
 function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
@@ -56,7 +57,7 @@ export class Monster {
   /** Returns true when a fresh respawn just occurred.
    * @param {boolean} bossAlive - if true, boss/uber rolls are suppressed */
   checkRespawn(bossAlive = false) {
-    if (!this.alive && Date.now() - this.deathTime >= RESPAWN_DELAY) {
+    if (!this.alive && Date.now() - this.deathTime >= getEffectiveRespawnDelay(RESPAWN_DELAY)) {
       let type = 'regular';
       if (this._forceUber) {
         // K10: forced uber boss next spawn

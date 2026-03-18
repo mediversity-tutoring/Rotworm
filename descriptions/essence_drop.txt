@@ -59,5 +59,8 @@ Result:
 You need approximately 1000 tier-4 kills to obtain 5 green and 5 blue essences.
 (Green completes earlier; blue is the bottleneck.)
 
+Also, bosses drop cores
+Boss Core (dropping only from bosses with 4% chance) and Uber Boss Core (dropping from Uber Bosses with 2% chance) - these cores should be dropped NEXT TO the standard loot not instead. So first roll for normal loot, then for "boss" loot. 
+
 ------------------------------------------------------------
 END OF FILE

@@ -1,0 +1,184 @@
+POTION CRAFTING SYSTEM – RANDOMIZED ESSENCE RECIPES
+All potions last 5 minutes.
+
+==================================================
+GENERAL RULES
+==================================================
+
+- Potions are crafted using:
+  - Essences: Green, Blue, Yellow, Red
+  - Special materials: Boss Core, Uber Core
+  - Gold
+
+- Each potion tier has 3 possible recipe variants.
+- When the player opens the crafting menu (or on a daily/periodic basis), one variant per potion is active.
+- Gold cost is fixed per tier; essence mix changes between variants.
+- Higher-tier potions require rarer essences and special cores.
+- Master potions are endgame items and should feel rare and expensive.
+
+==================================================
+TIER 1 – SMALL POTIONS (LEVEL 8+)
+==================================================
+
+Duration: 5 minutes
+Effects:
+- Small Potion of Wealth: +25% gold gain
+- Small Potion of Wisdom: +25% experience gain
+- Small Potion of Swiftness: -5% cooldowns
+
+Gold cost (all small potions): 500
+
+Random recipe variants (one active at a time per potion):
+
+Variant A – Green-heavy
+- 8x Green Essence
+- 1x Blue Essence
+
+Variant B – Balanced
+- 5x Green Essence
+- 3x Blue Essence
+
+Variant C – Blue-heavy
+- 3x Green Essence
+- 5x Blue Essence
+
+==================================================
+TIER 2 – MEDIUM POTIONS (LEVEL 20+)
+==================================================
+
+Duration: 5 minutes
+Effects:
+- Medium Potion of Wealth: +35% gold gain
+- Medium Potion of Wisdom: +35% experience gain
+- Medium Potion of Swiftness: -7% cooldowns
+
+Gold cost (all medium potions): 5,000
+
+Random recipe variants:
+
+Variant A – Green-heavy
+- 12x Green Essence
+- 4x Blue Essence
+- 1x Yellow Essence
+
+Variant B – Blue-heavy
+- 6x Green Essence
+- 8x Blue Essence
+- 2x Yellow Essence
+
+Variant C – Yellow-heavy
+- 4x Green Essence
+- 4x Blue Essence
+- 4x Yellow Essence
+
+==================================================
+TIER 3 – LARGE POTIONS (LEVEL 50+)
+==================================================
+
+Duration: 5 minutes
+Effects:
+- Large Potion of Wealth: +50% gold gain
+- Large Potion of Wisdom: +50% experience gain
+- Large Potion of Swiftness: -10% cooldowns
+
+Gold cost (all large potions): 50,000
+
+Random recipe variants:
+
+Variant A – Blue-heavy
+- 25x Blue Essence
+- 10x Yellow Essence
+- 2x Red Essence
+
+Variant B – Yellow-heavy
+- 15x Blue Essence
+- 15x Yellow Essence
+- 5x Red Essence
+
+Variant C – Red-heavy
+- 10x Blue Essence
+- 10x Yellow Essence
+- 8x Red Essence
+
+==================================================
+TIER 4 – MASTER POTIONS (LEVEL 100+)
+==================================================
+
+Duration: 5 minutes
+Effects:
+- Potion of Madness:
+  - Increases monster respawn rate
+  - Increases maximum number of monsters on screen
+- Potion of Danger:
+  - Increases boss spawn rate
+  - Increases uber boss spawn rate
+
+Gold costs:
+- Potion of Madness: 500,000
+- Potion of Danger: 1,000,000
+
+--------------------------------------------------
+MASTER POTION – POTION OF MADNESS
+--------------------------------------------------
+
+Random recipe variants:
+
+Variant A – Yellow-heavy
+- 60x Yellow Essence
+- 15x Red Essence
+- 1x Boss Core
+
+Variant B – Red-heavy
+- 30x Yellow Essence
+- 30x Red Essence
+- 1x Boss Core
+
+Variant C – Mixed
+- 40x Yellow Essence
+- 20x Red Essence
+- 2x Boss Cores
+
+--------------------------------------------------
+MASTER POTION – POTION OF DANGER
+--------------------------------------------------
+
+Random recipe variants:
+
+Variant A – Balanced
+- 40x Yellow Essence
+- 30x Red Essence
+- 1x Uber Core
+
+Variant B – Red-heavy
+- 20x Yellow Essence
+- 40x Red Essence
+- 1x Uber Core
+
+Variant C – Core-heavy
+- 30x Yellow Essence
+- 20x Red Essence
+- 2x Uber Cores
+
+==================================================
+INTEGRATION NOTES
+==================================================
+
+- Essence sources:
+  - Dropped by monsters of different tiers, with higher tiers dropping rarer essences more frequently.
+- Boss Core:
+  - Dropped by bosses.
+- Uber Core:
+  - Dropped by uber bosses.
+
+- Relevant skills:
+  - B3 – Material Harvesting: increases material/essence drop chance.
+  - S6 – Mystic Salvaging: increases crafting material drops.
+  - S8 – Grand Alchemist: adds a chance for boss kills to trigger random potion effects.
+
+- Economy alignment:
+  - Small potions fit early-game weapon costs (Rapier, Mace, Longsword).
+  - Medium potions fit mid-game (Fire Sword, Skull Staff).
+  - Large potions fit late-game (War Hammer, Giant Sword, Twin Axe).
+  - Master potions fit endgame (Magic Sword, Ice Rapier, Queen's Sceptre, Warlord Sword, Magic Longsword).
+
+END OF FILE

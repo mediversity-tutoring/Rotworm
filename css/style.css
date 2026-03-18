@@ -1101,6 +1101,113 @@ body {
   letter-spacing: 1px;
 }
 
+/* ── Active potions ─────────────────────────────────────────── */
+.bp-active-potions { display: flex; flex-direction: column; gap: 5px; }
+.bp-none-label { font-size: 11px; color: var(--hud-muted); }
+.bp-active-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #1a1208;
+  border: 1px solid #3a2a10;
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.bp-active-icon  { font-size: 14px; flex-shrink: 0; }
+.bp-active-name  { flex: 1; color: var(--hud-text); }
+.bp-active-timer { color: #88ddaa; font-weight: bold; min-width: 40px; text-align: right; font-size: 11px; }
+
+/* ── Crafting section ────────────────────────────────────────── */
+.bp-crafting-section { flex: 1; }
+
+.bp-tier-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.bp-tab {
+  background: #1a1208;
+  border: 1px solid var(--hud-border);
+  color: var(--hud-muted);
+  font-family: Verdana, sans-serif;
+  font-size: 9px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+  transition: all 0.12s;
+}
+.bp-tab:hover     { background: #2a1e10; border-color: var(--accent); color: var(--hud-text); }
+.bp-tab-active    { background: #2e1e04; border-color: var(--accent); color: var(--accent); }
+
+.bp-crafting-content { display: flex; flex-direction: column; gap: 8px; }
+
+.bp-recipe {
+  background: #12100a;
+  border: 1px solid #2e2210;
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+.bp-recipe-locked { opacity: 0.5; }
+
+.bp-recipe-name   { font-size: 12px; color: var(--hud-text); font-weight: bold; margin-bottom: 3px; }
+.bp-recipe-effect { font-size: 10px; color: #88aacc; margin-bottom: 5px; }
+.bp-recipe-ing    { font-size: 11px; color: var(--hud-muted); margin-bottom: 6px; line-height: 1.6; }
+.bp-recipe-gold   { color: var(--gold-color); }
+.bp-recipe-lock   { font-size: 10px; color: var(--hud-muted); }
+
+.bp-craft-btn {
+  width: 100%;
+  background: #0e0e0e;
+  border: 1px solid #2a2a2a;
+  color: var(--hud-muted);
+  font-family: Verdana, sans-serif;
+  font-size: 10px;
+  padding: 5px 8px;
+  cursor: default;
+  border-radius: 3px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-craft-btn:disabled { opacity: 0.7; }
+.bp-craft-ready {
+  background: #0a180a;
+  border-color: #2a6a2a;
+  color: #44cc66;
+  cursor: pointer;
+  animation: pulse-craft 2s ease-in-out infinite;
+}
+.bp-craft-ready:hover { background: #103018; border-color: #44aa44; color: #88ffaa; }
+
+@keyframes pulse-craft {
+  0%, 100% { box-shadow: none; }
+  50%       { box-shadow: 0 0 6px rgba(50,180,80,0.4); }
+}
+
+/* ── Craft toast ─────────────────────────────────────────────── */
+.craft-toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a2810;
+  border: 1px solid #33aa44;
+  color: #88ffaa;
+  font-family: Verdana, sans-serif;
+  font-size: 13px;
+  padding: 10px 20px;
+  border-radius: 5px;
+  z-index: 9999;
+  pointer-events: none;
+  animation: craft-toast-in 0.3s ease-out, craft-toast-out 0.4s ease-in 2.5s forwards;
+}
+@keyframes craft-toast-in  { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes craft-toast-out { from { opacity: 1; } to { opacity: 0; } }
+
 /* ── Mobile responsive ─────────────────────────────────────────── */
 @media (max-width: 900px) {
   body {

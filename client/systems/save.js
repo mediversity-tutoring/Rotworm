@@ -1,5 +1,6 @@
 import { getSerializable } from './player.js';
-import { apiSave }         from './auth.js';
+import { serializePotions } from './potions.js';
+import { apiSave }          from './auth.js';
 
 const SAVE_INTERVAL = 60_000; // 60 seconds
 
@@ -17,7 +18,9 @@ export function startAutoSave() {
 
 export async function saveNow() {
   try {
-    await apiSave(getSerializable());
+    const state = getSerializable();
+    state.potions = serializePotions();
+    await apiSave(state);
   } catch (err) {
     console.warn('[Save] Failed:', err);
   }

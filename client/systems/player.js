@@ -32,6 +32,8 @@ export const player = {
   skillLevels:     {},   // { A1: 3, C1: 2, ... }
   momentumMult:    0,    // K12: accumulated permanent damage multiplier
   essences:        { green: 0, blue: 0, yellow: 0, red: 0 },
+  bossCores:       0,    // crafting material: Boss Core
+  uberCores:       0,    // crafting material: Uber Core
 
 };
 
@@ -56,6 +58,11 @@ export function gainEssence(type) {
   if (type && player.essences[type] !== undefined) player.essences[type] += 1;
 }
 
+export function gainCore(type) {
+  if (type === 'bossCore')  player.bossCores = (player.bossCores ?? 0) + 1;
+  else if (type === 'uberCore') player.uberCores = (player.uberCores ?? 0) + 1;
+}
+
 export function loadState(state) {
   player.level           = state.level;
   player.exp             = state.exp;
@@ -69,7 +76,8 @@ export function loadState(state) {
   player.momentumMult    = state.momentumMult ?? 0;
   if (state.settings)  Object.assign(settings, state.settings);
   if (state.essences)  Object.assign(player.essences, state.essences);
-
+  player.bossCores     = state.bossCores ?? 0;
+  player.uberCores     = state.uberCores ?? 0;
 }
 
 export function getSerializable() {
@@ -85,6 +93,8 @@ export function getSerializable() {
     momentumMult:    player.momentumMult,
     settings:        { ...settings },
     essences:        { ...player.essences },
+    bossCores:       player.bossCores ?? 0,
+    uberCores:       player.uberCores ?? 0,
   };
 }
 
@@ -101,7 +111,8 @@ export function resetProgress() {
   player.skillLevels     = {};
   player.momentumMult    = 0;
   player.essences        = { green: 0, blue: 0, yellow: 0, red: 0 };
-
+  player.bossCores       = 0;
+  player.uberCores       = 0;
 }
 
 /**

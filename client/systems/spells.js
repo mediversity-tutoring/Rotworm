@@ -4,9 +4,11 @@
  * Each returns null when not ready / inactive, or a result object when fired.
  */
 
-import { player, gainExp, gainGold, gainEssence, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon } from './player.js';
 import * as sk from './skills.js';
-import { rollEssenceDrop } from '../data/loot.js';
+import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
+import { activatePotion } from './potions.js';
+import { CRAFTING_RECIPES } from '../data/crafting.js';
 
 // ── Internal state ───────────────────────────────────────────────────
 let _autoLastTime  = 0;
@@ -33,13 +35,29 @@ export const getSDFrac      = () => Math.min(1, (Date.now() - _sdLastTime)   / s
 function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
 function processKill(m) {
+  const mult    = sk.materialDropMult();
   const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
   const exp     = Math.round(m.exp * sk.expMult());
-  const essence = rollEssenceDrop(player.areaIndex, m.type);
+  const essence = rollEssenceDrop(player.areaIndex, m.type, mult);
+  const core    = rollCoreDrop(m.type, mult);
   gainExp(exp);
   gainGold(gold);
   gainEssence(essence);
-  return { exp, gold, essence };
+  if (core) gainCore(core);
+
+  // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
+  let alchemistPotion = null;
+  if (m.type !== 'regular' && Math.random() < sk.grandAlchemistChance()) {
+    const eligible = Object.keys(CRAFTING_RECIPES).filter(
+      type => player.level >= CRAFTING_RECIPES[type].levelReq
+    );
+    if (eligible.length > 0) {
+      alchemistPotion = eligible[Math.floor(Math.random() * eligible.length)];
+      activatePotion(alchemistPotion);
+    }
+  }
+
+  return { exp, gold, essence, core, alchemistPotion };
 }
 
 function dmgMult() { return isDoubleDmgActive() ? 2 : 1; }

@@ -34,7 +34,10 @@ export const SKILLS = {
   S3:  { id:'S3',  col:1, row:6,  name:'Triple Missile Chance',    maxLevel:10, requires:{S2:1},      desc:'+5% chance to fire 3 extra missiles on cast/lvl',       costs:[1000000,2000000,4000000,8000000,16000000,32000000,64000000,128000000,256000000,512000000] },
   S4:  { id:'S4',  col:1, row:7,  name:'Ultimate Explosion',       maxLevel:10, requires:{S3:1},      desc:'+3% chance to wipe all non-bosses per missile cast/lvl', costs:[10000000,20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000,5120000000] },
 
-  S9:  { id:'S9',  col:1, row:8,  name:'Bane of Titans',           maxLevel:10, requires:{S4:1},       desc:'+2% bonus damage vs bosses/lvl (+20% total)',            costs:[20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000,5120000000,10240000000] },
+  S6:  { id:'S6',  col:1, row:8,  name:'Mystic Salvaging',         maxLevel:10, requires:{S4:1},      desc:'+5% essence & core drop chance/lvl',                     costs:[5000000,10000000,20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000] },
+  S8:  { id:'S8',  col:1, row:9,  name:'Grand Alchemist',          maxLevel:10, requires:{S6:1},      desc:'+2% chance on boss kill to trigger random potion/lvl',   costs:[20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000,5120000000,10240000000] },
+
+  S9:  { id:'S9',  col:1, row:10, name:'Bane of Titans',           maxLevel:10, requires:{S4:1},        desc:'+2% bonus damage vs bosses/lvl (+20% total)',            costs:[20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000,5120000000,10240000000] },
   S10: { id:'S10', col:1, row:9,  name:'Arcane Weakening',         maxLevel:10, requires:{S9:1},      desc:'+2% increased boss damage taken/lvl (+20% total)',       costs:[100000,200000,400000,800000,1600000,3200000,6400000,12800000,25600000,51200000] },
   S11: { id:'S11', col:1, row:10, name:'Sudden Death',             maxLevel:10, requires:{S10:1},     desc:'−45s cooldown/lvl (600s→150s) — unlocks Sudden Death',  costs:[1000000,2000000,4000000,8000000,16000000,32000000,64000000,128000000,256000000,512000000] },
   S12: { id:'S12', col:1, row:11, name:'Essence Gathering',        maxLevel:10, requires:{S11:1},     desc:'+3s double-damage duration after Sudden Death/lvl (30s→60s)', costs:[10000000,20000000,40000000,80000000,160000000,320000000,640000000,1280000000,2560000000,5120000000] },
@@ -49,6 +52,6 @@ export const SKILLS = {
 /** Skill IDs in UI display order per column */
 export const SKILL_COLS = [
   ['A1','A2','A3','A4','K1','K2','K3','K4','K5','K6','K7','K8','K9','K10','K11','K12'],
-  ['C1','C2','C3','C4','S1','S2','S3','S4','S9','S10','S11','S12'],
+  ['C1','C2','C3','C4','S1','S2','S3','S4','S6','S8','S9','S10','S11','S12'],
   ['B1','B2','B3','B4'],
 ];

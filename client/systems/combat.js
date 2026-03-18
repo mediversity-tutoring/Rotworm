@@ -1,7 +1,9 @@
-import { player, gainExp, gainGold, gainEssence, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon } from './player.js';
 import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
-import { rollEssenceDrop } from '../data/loot.js';
+import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
+import { activatePotion } from './potions.js';
+import { CRAFTING_RECIPES } from '../data/crafting.js';
 
 /**
  * Attempt a manual click attack on a monster.
@@ -109,11 +111,27 @@ export function tryAttack(monster, allMonsters = []) {
 }
 
 function _killReward(m) {
+  const mult    = sk.materialDropMult();
   const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
   const exp     = Math.round(m.exp * sk.expMult());
-  const essence = rollEssenceDrop(player.areaIndex, m.type);
+  const essence = rollEssenceDrop(player.areaIndex, m.type, mult);
+  const core    = rollCoreDrop(m.type, mult);
   gainGold(gold);
   gainExp(exp);
   gainEssence(essence);
-  return { gold, exp, essence };
+  if (core) gainCore(core);
+
+  // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
+  let alchemistPotion = null;
+  if (m.type !== 'regular' && Math.random() < sk.grandAlchemistChance()) {
+    const eligible = Object.keys(CRAFTING_RECIPES).filter(
+      type => player.level >= CRAFTING_RECIPES[type].levelReq
+    );
+    if (eligible.length > 0) {
+      alchemistPotion = eligible[Math.floor(Math.random() * eligible.length)];
+      activatePotion(alchemistPotion);
+    }
+  }
+
+  return { gold, exp, essence, core, alchemistPotion };
 }

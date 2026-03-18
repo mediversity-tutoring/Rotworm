@@ -18,6 +18,7 @@ import { buildAuthModal }                                    from './ui/auth.js'
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
+import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -49,6 +50,7 @@ async function init() {
         state.exp  = (state.exp  || 0) + offlineExp;
         _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
       }
+      if (state.potions) deserializePotions(state.potions);
       loadState(state);
     }
   } catch (_) { /* first visit or network issue — start fresh */ }
@@ -192,7 +194,7 @@ async function init() {
     applyMonsterVisuals(entry);
 
     function handleAttack() {
-      const needed      = monsterCount(player.level);
+      const needed       = monsterCount(player.level) + getMadnessMonsterBonus();
       const liveMonsters = monsters.slice(0, needed).map(e => e.m).filter(mm => mm.alive);
       const result = tryAttack(m, liveMonsters);
       if (!result) return;
@@ -203,6 +205,9 @@ async function init() {
         spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
         if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${result.reward.essence}`, '#c8c8c8');
+        if (result.reward.core === 'bossCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',      '#cc88ff');
+        if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
+        if (result.reward.alchemistPotion) spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
       }
 
       // Splash / cleave extras (K7/K8/K3)
@@ -212,6 +217,8 @@ async function init() {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
           spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
           if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, `+1 ${er.essence}`, '#c8c8c8');
+          if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
+          if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
       });
 
@@ -221,6 +228,8 @@ async function init() {
           spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
           spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
           if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, `+1 ${pr.essence}`, '#c8c8c8');
+          if (pr.core === 'bossCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 🔮 Core', '#cc88ff');
+          if (pr.core === 'uberCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 💜 Uber Core', '#ff88ff');
         }
       });
     }
@@ -231,7 +240,7 @@ async function init() {
   }
 
   function syncMonsterPool() {
-    const needed = monsterCount(player.level);
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
     while (monsters.length < needed) {
       monsters.push(makeMonsterEl(new Monster()));
     }
@@ -241,7 +250,7 @@ async function init() {
   }
 
   function syncMonsters() {
-    const needed = monsterCount(player.level);
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
 
     // Area change — force-respawn all monsters as regular type
     if (player.areaIndex !== _lastAreaIndex) {
@@ -344,7 +353,7 @@ async function init() {
 
   // ── Spell tick dispatcher ────────────────────────────────────
   function tickSpells() {
-    const needed = monsterCount(player.level);
+    const needed = monsterCount(player.level) + getMadnessMonsterBonus();
     const alive  = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
     if (alive.length === 0) return;
 
@@ -357,7 +366,10 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.essence)          spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (reward.alchemistPotion)  spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
         }
       });
     }
@@ -371,7 +383,10 @@ async function init() {
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
         }
       });
     }
@@ -385,7 +400,9 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
-            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 32, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 32, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 🔮 Core',     '#cc88ff');
+            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 💜 Uber Core', '#ff88ff');
           }
         });
       } else {
@@ -395,7 +412,10 @@ async function init() {
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
             spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
-            if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+            if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
           }
         });
       }
@@ -409,17 +429,20 @@ async function init() {
       if (sd.reward) {
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
-        if (sd.reward.essence) spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, `+1 ${sd.reward.essence}`, '#c8c8c8');
+        if (sd.reward.essence)                spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, `+1 ${sd.reward.essence}`, '#c8c8c8');
+        if (sd.reward.core === 'bossCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 🔮 Core',     '#cc88ff');
+        if (sd.reward.core === 'uberCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+        if (sd.reward.alchemistPotion)        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 74, '⚗ Alchemist!', '#ffffaa');
       }
       if (spells.isDoubleDmgActive()) {
-        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '⚡ DOUBLE DMG!', '#ff6622');
+        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 88, '⚡ DOUBLE DMG!', '#ff6622');
       }
     }
   }
 
   // Initial pool
   syncMonsterPool();
-  _lastCount = monsterCount(player.level);
+  _lastCount = monsterCount(player.level) + getMadnessMonsterBonus();
 
   // ── Game loop ────────────────────────────────────────────
   function gameLoop() {

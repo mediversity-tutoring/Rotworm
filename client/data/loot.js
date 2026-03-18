@@ -21,17 +21,36 @@ export const ESSENCE_EMOJI = { green: '💚', blue: '💙', yellow: '💛', red:
 
 /**
  * Roll for an essence drop from a killed monster.
- * @param {number} areaIndex  0-10
- * @param {string} monsterType  'regular'|'boss'|'uber'
+ * @param {number} areaIndex     0-10
+ * @param {string} monsterType   'regular'|'boss'|'uber'
+ * @param {number} materialMult  Multiplier from B3/S6 skills (default 1)
  * @returns {string|null}  'green'|'blue'|'yellow'|'red' or null
  */
-export function rollEssenceDrop(areaIndex, monsterType = 'regular') {
-  const tier = ESSENCE_TIERS[Math.min(areaIndex, ESSENCE_TIERS.length - 1)];
-  const mult = monsterType === 'uber' ? 6 : monsterType === 'boss' ? 3 : 1;
-  if (Math.random() >= tier.dropChance * mult) return null;
+export function rollEssenceDrop(areaIndex, monsterType = 'regular', materialMult = 1) {
+  const tier     = ESSENCE_TIERS[Math.min(areaIndex, ESSENCE_TIERS.length - 1)];
+  const typeMult = monsterType === 'uber' ? 6 : monsterType === 'boss' ? 3 : 1;
+  if (Math.random() >= tier.dropChance * typeMult * materialMult) return null;
   const r = Math.random();
   if (r < tier.green)  return 'green';
   if (r < tier.blue)   return 'blue';
   if (r < tier.yellow) return 'yellow';
   return 'red';
+}
+
+/**
+ * Roll for a Boss Core or Uber Core drop.
+ * - Boss type:      4% → 'bossCore'
+ * - Uber type:      2% → 'uberCore', then 4% → 'bossCore' (both rolls are independent)
+ * @param {string} monsterType   'boss'|'uber' (returns null for 'regular')
+ * @param {number} materialMult  Multiplier from B3/S6 skills (default 1)
+ * @returns {'bossCore'|'uberCore'|null}
+ */
+export function rollCoreDrop(monsterType, materialMult = 1) {
+  if (monsterType === 'uber') {
+    if (Math.random() < 0.02 * materialMult) return 'uberCore';
+    if (Math.random() < 0.04 * materialMult) return 'bossCore';
+  } else if (monsterType === 'boss') {
+    if (Math.random() < 0.04 * materialMult) return 'bossCore';
+  }
+  return null;
 }
