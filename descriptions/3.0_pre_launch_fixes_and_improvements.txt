@@ -1,23 +1,14 @@
-We need to re-do one of the recent changes.
-4) When the player can purchase new weapon, new upgrade, craft something, go to another location, the button showing the relevant panel should start glowing or something like that to make it visible that something good can happen if you go there
--- this partially worked, e.g. "Skills" is glowing nicely. But weapons is not - maybe because the icon is slightly different? like yellowish.
-Please try to re-do this part and maybe make the highlight more visible, like pulsating icon or something. And make sure that by default all these buttons have generally similar outlook without any additional colors etc. 
-Except for Donate - this should stay as it is. Also, push it down, slightly above the "Auto-Save" counter. 
-Also, add "Discord" button right above "Donate" with appropriate icon leading to https://discord.gg/d8rE8qSk
 
-rest of it works
+
+
 
 More updates:
 
 ---
 
-7) Skills costs require fixing - first skill in the column should be unlocked for 100 gold, then 2nd level of that skill should be x1.5 and so on (100 - unlock level 1, 150 unlock level 2, 225 unlock level free and so on). The second skill in the column should start from 200 gold and then each next level x1.5 (200 to unlock level 1, 300 - lvl 2, 450 lvl 3 and so on). And this scaling progresses down the column. If the column is shorter (because they have different number of rows), then it's OK. So end-column skills will be more expensive, some less.
 8) UX design fix - I would like general stats panel (name, level, exp bars, cooldowns, toggles etc.) to be maximally to the left, the buttons bar (weapons, travel etc.) should be next to it to the right, the game window should then begin and go right. The overlays from hud should go from left to right (im trying to make it possible to see more screen while having various overlay windows open)
 8A)  make it possible to close HUD overlays with clicking outside them or pressing escape button on keyboard (add letters ESC next to the X button)
-9) colors fix - can we make colors more Tibia-like (I mean the hud, the fonts). Let's experiment with getting all the fonts of HUD white (don't apply to damage/gold colors etc. above the monsters). Colors above the monsters should be: white for exp, red for damage, orange for fireball damage, blue for LMM/HMM damage etc. However, I like the current colors so please save the current HUD colors somewhere in case we need to restore.
-10) Clicks are not displayed in the highscores - they should be visible. And I guess it should be slightly wider.
 10) HUD doesn't refresh values of level and gold when opening e.g. weapons or travel - but won't it be too heavy? it's not necessary but if it's not something too hard on the server, we could implement it
-11) fix monsters respawn rate to be 20% quicker as base and keep scaling respawn rate mechanism as it is now
 
 
 ---

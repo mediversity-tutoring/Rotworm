@@ -87,23 +87,20 @@ async function init() {
     () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
             document.getElementById('nav-backpack')?.classList.remove('active');
-            refreshShop(); refreshHud(); },
+            refreshShop(); },
     () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
-            document.getElementById('nav-backpack')?.classList.remove('active'); refreshHud(); },
+            document.getElementById('nav-backpack')?.classList.remove('active'); },
     () => { const open = toggleSkillTree();
             if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
-                        document.getElementById('nav-backpack')?.classList.remove('active'); }
-            refreshHud(); },
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
     () => { const open = toggleBackpack();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
-                        document.getElementById('nav-skills')?.classList.remove('active'); }
-            refreshHud(); },
+                        document.getElementById('nav-skills')?.classList.remove('active'); } },
     () => { const open = toggleScoreboard();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
                         document.getElementById('nav-skills')?.classList.remove('active');
-                        document.getElementById('nav-backpack')?.classList.remove('active'); }
-            refreshHud(); },
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
   );
 
   // ── Skill tree panel ──────────────────────────────────────
@@ -137,16 +134,23 @@ async function init() {
     document.getElementById('nav-score')?.classList.remove('active');
   }
 
+  // Stop clicks inside panels from reaching the document listener.
+  // Must be done AFTER buildWeaponShop/buildTravelPanel etc. are called.
+  // We defer this to after all panels are built at the end of init.
+  function wirePanelClickGuards() {
+    ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel']
+      .forEach(id => document.getElementById(id)
+        ?.addEventListener('click', e => e.stopPropagation()));
+  }
+
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllPanels();
   });
 
   document.addEventListener('click', e => {
-    const panels = ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel'];
     const navCol = document.getElementById('nav-col');
-    const inNav  = navCol?.contains(e.target);
-    const inPanel = panels.some(id => document.getElementById(id)?.contains(e.target));
-    if (!inNav && !inPanel) closeAllPanels();
+    if (navCol?.contains(e.target)) return;
+    closeAllPanels();
   });
 
   // ── Offline toast ──────────────────────────────────────────
@@ -510,11 +514,30 @@ async function init() {
     refreshNavCol();
     refreshTravel();
     refreshBackpack();
-    requestAnimationFrame(gameLoop);
+    // Use rAF when visible for smooth rendering; fall back to setTimeout
+    // (1-second throttle is fine) so the game keeps running in background tabs.
+    if (document.hidden) {
+      _loopActive = false;
+      setTimeout(() => { if (!_loopActive) { _loopActive = true; gameLoop(); } }, 1000);
+    } else {
+      requestAnimationFrame(gameLoop);
+    }
   }
 
+  let _loopActive = false;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !_loopActive) {
+      _loopActive = true;
+      requestAnimationFrame(gameLoop);
+    }
+  });
+
   startAutoSave();
+  _loopActive = true;
   gameLoop();
+
+  // Wire stopPropagation AFTER all panels have been appended to the DOM
+  wirePanelClickGuards();
 }
 
 init();

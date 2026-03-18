@@ -1254,7 +1254,7 @@ body {
   }
 
   #app {
-    flex-direction: column;
+    flex-direction: column-reverse;
     width: 100%;
   }
 
@@ -1271,7 +1271,7 @@ body {
     flex-direction: row;
     flex-wrap: wrap;
     overflow: visible;
-    border-left: none;
+    border-right: none;
     border-top: 2px solid var(--hud-border);
   }
 
@@ -1294,7 +1294,7 @@ body {
     gap: 8px;
     align-items: center;
     justify-content: center;
-    border-left: none;
+    border-right: none;
     border-top: 2px solid var(--hud-border);
   }
 
@@ -1302,6 +1302,8 @@ body {
     width: 60px;
     height: 52px;
   }
+
+  .nav-spacer { display: none; }
 
   .nav-save-wrap {
     margin-top: 0;
