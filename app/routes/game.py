@@ -2,6 +2,8 @@ from flask import Blueprint, request, jsonify, session
 import time
 import json
 import math
+import html as _html
+import collections
 
 from app.db import execute, pipeline, rows_as_dicts
 
@@ -10,6 +12,14 @@ game_bp = Blueprint('game', __name__)
 # In-memory rate limiter (per-process): user_id -> last save unix timestamp
 _last_save: dict[int, int] = {}
 SAVE_RATE_LIMIT = 30  # minimum seconds between saves
+
+# ── Chat: in-memory ring buffer (survives across requests, resets on deploy) ──
+_ChatMsg = collections.namedtuple('_ChatMsg', 'ts username text')
+_chat_buf: list[_ChatMsg] = []
+_CHAT_MAX        = 50   # keep last 50 messages
+_CHAT_RATE_LIMIT = 2    # seconds between sends per user
+_CHAT_MAX_LEN    = 200  # max characters per message
+_chat_last_send: dict[int, float] = {}
 
 # ── Anti-cheat: game constants (mirrors client config.js) ───────
 _ATTACK_COOLDOWN_S = 0.3
@@ -312,15 +322,15 @@ def reset():
 
 @game_bp.route('/api/scoreboard')
 def scoreboard():
-    """Return top-50 players sorted by level, total_gold, or total_kills."""
-    allowed = {'level', 'total_gold', 'total_kills'}
+    """Return top-50 players sorted by level, total_gold, total_kills, or total_clicks."""
+    allowed = {'level', 'total_gold', 'total_kills', 'total_clicks'}
     sort_by = request.args.get('sort', 'level')
     if sort_by not in allowed:
         sort_by = 'level'
 
     result = execute(
         f"""
-        SELECT u.username, ps.level, ps.total_gold, ps.total_kills
+        SELECT u.username, ps.level, ps.total_gold, ps.total_kills, ps.total_clicks
         FROM player_state ps
         JOIN users u ON u.id = ps.user_id
         ORDER BY ps.{sort_by} DESC
@@ -330,10 +340,11 @@ def scoreboard():
     rows = rows_as_dicts(result)
     return jsonify({'rows': [
         {
-            'username':    r['username'],
-            'level':       int(r.get('level',       0) or 0),
-            'total_gold':  int(r.get('total_gold',  0) or 0),
-            'total_kills': int(r.get('total_kills', 0) or 0),
+            'username':     r['username'],
+            'level':        int(r.get('level',        0) or 0),
+            'total_gold':   int(r.get('total_gold',   0) or 0),
+            'total_kills':  int(r.get('total_kills',  0) or 0),
+            'total_clicks': int(r.get('total_clicks', 0) or 0),
         }
         for r in rows
     ]})
@@ -394,3 +405,49 @@ def load():
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,
     })
+
+
+# ── Chat ─────────────────────────────────────────────────────────────────────
+
+@game_bp.route('/api/chat', methods=['GET'])
+def chat_get():
+    """Return messages newer than `after` (unix‑ms timestamp, default 0)."""
+    try:
+        after = float(request.args.get('after', 0))
+    except (ValueError, TypeError):
+        after = 0
+    msgs = [{'ts': m.ts, 'username': m.username, 'text': m.text}
+            for m in _chat_buf if m.ts > after]
+    return jsonify({'messages': msgs})
+
+
+@game_bp.route('/api/chat', methods=['POST'])
+def chat_post():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not authenticated'}), 401
+
+    user_id  = session['user_id']
+    username = session.get('username', '???')
+    now      = time.time()
+
+    # Rate limit
+    if now - _chat_last_send.get(user_id, 0) < _CHAT_RATE_LIMIT:
+        return jsonify({'error': 'Too fast'}), 429
+
+    data = request.get_json(force=True) or {}
+    text = (data.get('text') or '').strip()
+    if not text:
+        return jsonify({'error': 'Empty message'}), 400
+    text = text[:_CHAT_MAX_LEN]
+
+    # Sanitise for safety (double‑defence; client also escapes on render)
+    text = _html.escape(text)
+
+    ts = now * 1000  # milliseconds for JS compatibility
+    _chat_buf.append(_ChatMsg(ts=ts, username=username, text=text))
+    # Trim to ring buffer size
+    while len(_chat_buf) > _CHAT_MAX:
+        _chat_buf.pop(0)
+
+    _chat_last_send[user_id] = now
+    return jsonify({'ok': True, 'ts': ts})

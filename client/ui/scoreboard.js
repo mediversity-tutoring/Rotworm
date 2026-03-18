@@ -34,8 +34,11 @@ export function recordSessionClick()      { _sessionClicks += 1; }
 // ── Panel state ───────────────────────────────────────────────────────────────
 let _open       = false;
 let _activeTab  = 'score';  // 'score' | 'stats'
-let _sortBy     = 'level';  // 'level' | 'total_gold' | 'total_kills'
+let _sortBy     = 'level';  // 'level' | 'total_gold' | 'total_kills' | 'total_clicks'
 let _scoreData  = [];
+let _scoreCacheTime = 0;   // timestamp of last fetch
+let _scoreCacheSort = '';  // sort key of cached data
+const SCORE_CACHE_MS = 30_000; // cache scoreboard for 30s
 
 export function toggleScoreboard(force) {
   _open = (force !== undefined) ? !!force : !_open;
@@ -87,9 +90,10 @@ async function _renderScoreboard() {
   body.innerHTML = `
     <div class="sc-sort-row">
       Sort by:
-      <button class="sc-sort-btn${_sortBy === 'level'       ? ' active' : ''}" data-sort="level">Level</button>
-      <button class="sc-sort-btn${_sortBy === 'total_gold'  ? ' active' : ''}" data-sort="total_gold">Gold</button>
-      <button class="sc-sort-btn${_sortBy === 'total_kills' ? ' active' : ''}" data-sort="total_kills">Kills</button>
+      <button class="sc-sort-btn${_sortBy === 'level'        ? ' active' : ''}" data-sort="level">Level</button>
+      <button class="sc-sort-btn${_sortBy === 'total_gold'   ? ' active' : ''}" data-sort="total_gold">Gold</button>
+      <button class="sc-sort-btn${_sortBy === 'total_kills'  ? ' active' : ''}" data-sort="total_kills">Kills</button>
+      <button class="sc-sort-btn${_sortBy === 'total_clicks' ? ' active' : ''}" data-sort="total_clicks">Clicks</button>
     </div>
     <div id="sc-table-wrap"><div class="sc-loading">Loading…</div></div>
   `;
@@ -101,13 +105,18 @@ async function _renderScoreboard() {
     });
   });
 
-  try {
-    const res  = await fetch(`/api/scoreboard?sort=${_sortBy}`);
-    const data = await res.json();
-    _scoreData = data.rows || [];
-  } catch (_) {
-    document.getElementById('sc-table-wrap').innerHTML = '<div class="sc-error">Failed to load data.</div>';
-    return;
+  const now = Date.now();
+  if (_scoreCacheSort !== _sortBy || now - _scoreCacheTime > SCORE_CACHE_MS) {
+    try {
+      const res  = await fetch(`/api/scoreboard?sort=${_sortBy}`);
+      const data = await res.json();
+      _scoreData      = data.rows || [];
+      _scoreCacheTime = now;
+      _scoreCacheSort = _sortBy;
+    } catch (_) {
+      document.getElementById('sc-table-wrap').innerHTML = '<div class="sc-error">Failed to load data.</div>';
+      return;
+    }
   }
 
   const wrap = document.getElementById('sc-table-wrap');
@@ -126,6 +135,7 @@ async function _renderScoreboard() {
       <td class="sc-val">${fmt(r.level)}</td>
       <td class="sc-val">${fmt(r.total_gold)}</td>
       <td class="sc-val">${fmt(r.total_kills)}</td>
+      <td class="sc-val">${fmt(r.total_clicks)}</td>
     </tr>`;
   }).join('');
 
@@ -133,9 +143,10 @@ async function _renderScoreboard() {
     <table class="sc-table">
       <thead><tr>
         <th>#</th><th>Player</th>
-        <th class="${_sortBy === 'level'       ? 'sc-sorted' : ''}">Level</th>
-        <th class="${_sortBy === 'total_gold'  ? 'sc-sorted' : ''}">Gold</th>
-        <th class="${_sortBy === 'total_kills' ? 'sc-sorted' : ''}">Kills</th>
+        <th class="${_sortBy === 'level'        ? 'sc-sorted' : ''}">Level</th>
+        <th class="${_sortBy === 'total_gold'   ? 'sc-sorted' : ''}">Gold</th>
+        <th class="${_sortBy === 'total_kills'  ? 'sc-sorted' : ''}">Kills</th>
+        <th class="${_sortBy === 'total_clicks' ? 'sc-sorted' : ''}">Clicks</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>

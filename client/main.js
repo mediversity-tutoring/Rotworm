@@ -24,6 +24,7 @@ import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
          recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
+import { buildChatPanel, toggleChat }                        from './ui/chat.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -100,6 +101,7 @@ async function init() {
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
                         document.getElementById('nav-skills')?.classList.remove('active');
                         document.getElementById('nav-backpack')?.classList.remove('active'); } },
+    () => { toggleChat(); },
   );
 
   // ── Skill tree panel ──────────────────────────────────────
@@ -118,6 +120,9 @@ async function init() {
 
   // ── Scoreboard / Stats panel ──────────────────────────────
   buildScoreboardPanel();
+
+  // ── Chat panel ────────────────────────────────────────────
+  buildChatPanel();
 
   // ── Offline toast ──────────────────────────────────────────
   if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {

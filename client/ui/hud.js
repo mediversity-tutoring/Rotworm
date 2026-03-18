@@ -6,6 +6,7 @@ import * as spells           from '../systems/spells.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
 
 let _lastWeaponIndex = -1;
+let _lastPotionKey   = '';  // cache key to avoid per-frame potion innerHTML rebuild
 
 export function buildHud(username) {
   document.getElementById('hud').innerHTML = `
@@ -193,7 +194,7 @@ export function refreshHud() {
   const ddEl = document.getElementById('hud-double-dmg');
   if (ddEl) ddEl.style.display = spells.isDoubleDmgActive() ? '' : 'none';
 
-  // ── Active potions ───────────────────────────────────
+  // ── Active potions (update ~1/sec, not every frame) ────────
   const active      = getActivePotions();
   const activeVals  = Object.values(active);
   const potSect     = document.getElementById('hud-potions-section');
@@ -204,19 +205,29 @@ export function refreshHud() {
     potSect.style.display    = show ? '' : 'none';
     potDivider.style.display = show ? '' : 'none';
     if (show) {
-      potList.innerHTML = activeVals.map(({ type, remainingMs }) => {
-        const name  = POTION_NAMES[type] ?? type;
-        const cat   = Object.keys(POTION_EMOJI).find(k => type.toLowerCase().startsWith(k)) ?? 'wealth';
-        const emoji = POTION_EMOJI[cat] ?? '🧪';
-        const secs  = Math.ceil(remainingMs / 1000);
-        const mins  = Math.floor(secs / 60);
-        const s     = secs % 60;
-        return `<div class="hud-potion-row">
-          <span class="hud-potion-icon">${emoji}</span>
-          <span class="hud-potion-name">${name}</span>
-          <span class="hud-potion-timer">${mins}:${String(s).padStart(2,'0')}</span>
-        </div>`;
-      }).join('');
+      // Build a cache key from types + remaining-seconds to skip identical rebuilds
+      const potionKey = activeVals.map(({ type, remainingMs }) =>
+        `${type}:${Math.ceil(remainingMs / 1000)}`
+      ).join('|');
+      if (potionKey !== _lastPotionKey) {
+        _lastPotionKey = potionKey;
+        potList.innerHTML = activeVals.map(({ type, remainingMs }) => {
+          const name  = POTION_NAMES[type] ?? type;
+          const cat   = Object.keys(POTION_EMOJI).find(k => type.toLowerCase().startsWith(k)) ?? 'wealth';
+          const emoji = POTION_EMOJI[cat] ?? '🧪';
+          const secs  = Math.ceil(remainingMs / 1000);
+          const mins  = Math.floor(secs / 60);
+          const s     = secs % 60;
+          return `<div class="hud-potion-row">
+            <span class="hud-potion-icon">${emoji}</span>
+            <span class="hud-potion-name">${name}</span>
+            <span class="hud-potion-timer">${mins}:${String(s).padStart(2,'0')}</span>
+          </div>`;
+        }).join('');
+      }
+    } else if (_lastPotionKey !== '') {
+      _lastPotionKey = '';
+      potList.innerHTML = '';
     }
   }
 }
