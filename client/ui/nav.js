@@ -31,6 +31,10 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <span class="nav-label">Score</span>
     </button>
     <div class="nav-spacer"></div>
+    <button class="nav-btn" id="nav-announce" title="News &amp; Announcements">
+      <span class="nav-icon">📢</span>
+      <span class="nav-label">News</span>
+    </button>
     <a href="/docs" target="_blank" rel="noopener" class="nav-btn" title="Player Guide">
       <span class="nav-icon">📖</span>
       <span class="nav-label">Guide</span>

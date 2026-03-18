@@ -3,6 +3,7 @@ Turso (libSQL) — lightweight synchronous HTTP client.
 Uses the v2/pipeline HTTP API; no third-party libsql driver needed.
 """
 import os
+import time as _time
 import requests as _req  # type: ignore[import-untyped]
 
 _BASE_URL   = None
@@ -34,21 +35,52 @@ def _wrap(v):
 
 
 def _post(body):
-    """Send a pipeline request and return the parsed JSON."""
+    """
+    Send a pipeline request and return the parsed JSON.
+    Retries up to 3 times on transient Turso 'stream expired' errors,
+    resetting the HTTP session each time to get a fresh connection.
+    """
     url, token = _cfg()
-    resp = _HTTP.post(
-        url,
-        json=body,
-        headers={
-            'Authorization': f'Bearer {token}',
-            'Content-Type': 'application/json',
-        },
-        timeout=10,
-    )
-    if not resp.ok:
-        # Include the response body so we can see Turso's actual error message
-        raise RuntimeError(f'Turso HTTP {resp.status_code}: {resp.text[:500]}')
-    return resp.json()
+    global _HTTP
+    last_err = RuntimeError('Turso: max retries exceeded')
+    for attempt in range(1, 4):
+        try:
+            resp = _HTTP.post(
+                url,
+                json=body,
+                headers={
+                    'Authorization': f'Bearer {token}',
+                    'Content-Type': 'application/json',
+                },
+                timeout=10,
+            )
+        except _req.RequestException as exc:
+            print(f'[turso] connection error attempt={attempt}: {exc}', flush=True)
+            _HTTP = _req.Session()
+            last_err = RuntimeError(f'Turso connection failed: {exc}')
+            if attempt < 3:
+                _time.sleep(0.5)
+            continue
+
+        if not resp.ok:
+            raise RuntimeError(f'Turso HTTP {resp.status_code}: {resp.text[:500]}')
+
+        data = resp.json()
+        # Detect transient 'stream expired' — reset session and retry immediately
+        stream_expired = any(
+            r.get('type') == 'error'
+            and 'stream expired' in (r.get('error') or {}).get('message', '').lower()
+            for r in data.get('results', [])
+        )
+        if stream_expired:
+            print(f'[turso] stream expired attempt={attempt}, retrying with fresh session...', flush=True)
+            _HTTP = _req.Session()
+            last_err = RuntimeError('Turso stream expired; max retries exceeded')
+            continue
+
+        return data
+
+    raise last_err
 
 
 def execute(sql, args=None):
@@ -157,39 +189,58 @@ def init_db():
         )
     """)
 
-    # Seed first announcement if none exist
+    # Seed initial announcements (safe to run on every startup — only inserts missing ones)
     res = execute("SELECT COUNT(*) as cnt FROM announcements")
     cnt = int(rows_as_dicts(res)[0]['cnt'])
+    now_ts = int(_time.time())
     if cnt == 0:
-        import time as _t
         execute(
             "INSERT INTO announcements (created_at, title, body) VALUES (?, ?, ?)",
             [
-                int(_t.time()),
+                now_ts,
                 "Welcome to the Rotworm Killer 3.0 TEST SERVER!",
                 (
                     "⚠️ This is a test server. Cheating is not only allowed — it's welcome! "
-                    "Use the DEV panel (bottom-left corner of the game board) to give yourself "
-                    "EXP, Gold, and Materials freely. Stress-testing, exploiting, and breaking "
-                    "things intentionally is encouraged.\n\n"
+                    "Use the DEV panel to give yourself EXP, Gold, and Materials freely. "
+                    "Stress-testing, exploiting, and breaking things is encouraged.\n\n"
                     "⚠️ The database may be wiped at any time without warning. "
                     "Do NOT get attached to your progress.\n\n"
-                    "📌 Current features:\n"
-                    "• Auto-attack system with cooldown scaling\n"
-                    "• Click-to-attack with AoE, double-strike, splash\n"
-                    "• Fireball, Magic Missile, and Sudden Death spells\n"
-                    "• 16-skill deep Physical tree + 12-skill Spell tree + 5-skill Economy tree\n"
-                    "• 10 explorable areas with travel requirements\n"
-                    "• 30 weapons to unlock and equip\n"
-                    "• Crafting (potions, materials) via the Backpack panel\n"
-                    "• Boss & Uber-boss spawns\n"
-                    "• Offline income — earn gold & EXP while away (up to 8 hours)\n"
-                    "• Scoreboard + personal session stats\n\n"
                     "Thanks for testing — your feedback is invaluable! 🐛"
                 ),
             ],
         )
-        print('[init_db] Seeded first announcement', flush=True)
+        print('[init_db] Seeded announcement #1', flush=True)
+    if cnt < 2:
+        execute(
+            "INSERT INTO announcements (created_at, title, body) VALUES (?, ?, ?)",
+            [
+                now_ts,
+                "Welcome to Rotworm Killer 3.0! ⚔",
+                (
+                    "Hello adventurer! Welcome to Rotworm Killer 3.0 — a completely rebuilt "
+                    "idle browser RPG inspired by the classic Tibia.\n\n"
+                    "This is still early in development and some unexpected bugs or issues may "
+                    "occasionally appear. That said, this version is a huge improvement over "
+                    "what came before — much more stable, more resilient, and with a lot more "
+                    "content.\n\n"
+                    "📌 What's available right now:\n"
+                    "• Auto-attack, click combat, Fireball, Magic Missile & Sudden Death\n"
+                    "• 11 explorable areas, 30 weapons, deep skill trees\n"
+                    "• Ascension — choose Knight or Sorcerer class\n"
+                    "• Crafting, potions, boss & uber-boss fights\n"
+                    "• Offline income (earn gold & EXP while away)\n"
+                    "• Global scoreboard\n\n"
+                    "🐛 Found a bug or have feedback? Reach out:\n"
+                    "• Discord: discord.gg/d8rE8qSk\n"
+                    "• Reddit: u/ripp1337\n"
+                    "• Email: ripp1337@gmail.com\n\n"
+                    "☕ Enjoying the game? Support development:\n"
+                    "buymeacoffee.com/ripp1337\n\n"
+                    "Thanks for playing — more updates coming soon!"
+                ),
+            ],
+        )
+        print('[init_db] Seeded announcement #2', flush=True)
 
     # Indexes for scoreboard queries
     execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")

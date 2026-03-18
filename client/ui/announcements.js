@@ -25,6 +25,23 @@ export async function checkAnnouncements() {
   _showModal(unread, newestId);
 }
 
+/**
+ * Show ALL announcements regardless of what was already seen.
+ * Called when the player presses the News button in the nav.
+ */
+export async function showAllAnnouncements() {
+  let data;
+  try {
+    const res = await fetch('/api/announcements');
+    if (!res.ok) return;
+    data = await res.json();
+  } catch (_) { return; }
+
+  const { items } = data;
+  if (!items || items.length === 0) return;
+  _showModal(items, items[0].id);
+}
+
 function _fmt(ts) {
   return new Date(ts * 1000).toLocaleDateString('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric',

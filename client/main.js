@@ -24,7 +24,7 @@ import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
          recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
-import { checkAnnouncements }                                        from './ui/announcements.js';
+import { checkAnnouncements, showAllAnnouncements }              from './ui/announcements.js';
 
 
 function showOfflineToast(gold, exp, seconds) {
@@ -104,6 +104,8 @@ async function init() {
                         document.getElementById('nav-skills')?.classList.remove('active');
                         document.getElementById('nav-backpack')?.classList.remove('active'); } },
   );
+
+  document.getElementById('nav-announce').addEventListener('click', showAllAnnouncements);
 
   // ── Skill tree panel ──────────────────────────────────────
   buildSkillTree();

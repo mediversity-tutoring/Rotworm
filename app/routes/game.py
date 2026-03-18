@@ -318,10 +318,13 @@ def save():
              potions_json, momentum_mult, now],
         )
     except RuntimeError as e:
-        if 'FOREIGN KEY' in str(e):
+        err_str  = str(e)
+        username = session.get('username', f'uid:{user_id}')
+        print(f'[save] player={username} FAILED: {err_str}', flush=True)
+        if 'FOREIGN KEY' in err_str:
             session.clear()
             return jsonify({'error': 'Not authenticated'}), 401
-        raise
+        return jsonify({'error': 'Save temporarily unavailable — please try again'}), 503
 
     _last_save[user_id] = now
     return jsonify({'ok': True})

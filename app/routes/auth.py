@@ -1,10 +1,17 @@
 from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash, check_password_hash
+import re
 import time
+from collections import defaultdict
 
 from app.db import execute, rows_as_dicts
 
 auth_bp = Blueprint('auth', __name__)
+
+# Registration rate limiter: IP -> list of unix timestamps
+_reg_log: dict = defaultdict(list)
+_REGISTER_MAX    = 10    # max new accounts per IP per window
+_REGISTER_WINDOW = 3600  # 1 hour
 
 
 @auth_bp.route('/api/register', methods=['POST'])
@@ -17,10 +24,20 @@ def register():
         return jsonify({'error': 'Username and password required'}), 400
     if len(username) < 3 or len(username) > 20:
         return jsonify({'error': 'Username must be 3–20 characters'}), 400
+    if not re.match(r'^[a-zA-Z0-9_]+$', username):
+        return jsonify({'error': 'Username may only contain letters, numbers, and underscores'}), 400
     if len(password) < 6:
         return jsonify({'error': 'Password must be at least 6 characters'}), 400
     if len(password) > 128:
         return jsonify({'error': 'Password must be at most 128 characters'}), 400
+
+    # Rate limit: max 10 registrations per IP per hour
+    ip     = (request.headers.get('X-Forwarded-For', '') or request.remote_addr or '').split(',')[0].strip()
+    now_ts = time.time()
+    _reg_log[ip] = [t for t in _reg_log[ip] if now_ts - t < _REGISTER_WINDOW]
+    if len(_reg_log[ip]) >= _REGISTER_MAX:
+        return jsonify({'error': 'Too many registrations from this address — please try again later.'}), 429
+    _reg_log[ip].append(now_ts)
 
     pw_hash = generate_password_hash(password)
     try:
