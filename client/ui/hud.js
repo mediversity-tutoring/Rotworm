@@ -1,14 +1,8 @@
-import { player, getWeapon } from '../systems/player.js';
+import { player, getWeapon, settings, fmt } from '../systems/player.js';
 import { AREAS }             from '../data/config.js';
 import { apiLogout }         from '../systems/auth.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
-
-function fmt(n) {
-  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '') + 'B';
-  if (n >= 1_000_000)     return (n / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + 'M';
-  return Math.round(n).toLocaleString();
-}
 
 let _lastWeaponIndex = -1;
 
@@ -77,12 +71,62 @@ export function buildHud(username) {
     <div class="hud-section">
       <button id="logout-btn" class="hud-btn hud-btn-danger">Logout</button>
     </div>
+
+    <div class="hud-divider"></div>
+
+    <div class="hud-section">
+      <div class="hud-title">Display</div>
+      <div class="hud-toggle-row">
+        <span class="hud-label">Damage </span>
+        <button class="hud-toggle-btn" id="tog-dmg">ON</button>
+      </div>
+      <div class="hud-toggle-row">
+        <span class="hud-label">Gold</span>
+        <button class="hud-toggle-btn" id="tog-gold">ON</button>
+      </div>
+      <div class="hud-toggle-row">
+        <span class="hud-label">EXP</span>
+        <button class="hud-toggle-btn" id="tog-exp">ON</button>
+      </div>
+      <div class="hud-toggle-row">
+        <span class="hud-label">Numbers</span>
+        <button class="hud-toggle-btn" id="tog-fmt">1.5M</button>
+      </div>
+    </div>
   `;
 
   // Logout
   document.getElementById('logout-btn').addEventListener('click', async () => {
     await apiLogout();
     window.location.reload();
+  });
+
+  // Display toggles
+  const FMT_CYCLE  = ['abbr', 'comma', 'euro'];
+  const FMT_LABELS = { abbr: '1.5M', comma: '1,500,000', euro: '1.500.000' };
+
+  function _syncToggles() {
+    const set = (id, active) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = active ? 'ON' : 'OFF';
+      b.classList.toggle('off', !active);
+    };
+    set('tog-dmg',  settings.showDmg);
+    set('tog-gold', settings.showGold);
+    set('tog-exp',  settings.showExp);
+    const tFmt = document.getElementById('tog-fmt');
+    if (tFmt) tFmt.textContent = FMT_LABELS[settings.numFmt] ?? '1.5M';
+  }
+  _syncToggles();
+
+  document.getElementById('tog-dmg').addEventListener('click',  () => { settings.showDmg  = !settings.showDmg;  _syncToggles(); });
+  document.getElementById('tog-gold').addEventListener('click', () => { settings.showGold = !settings.showGold; _syncToggles(); });
+  document.getElementById('tog-exp').addEventListener('click',  () => { settings.showExp  = !settings.showExp;  _syncToggles(); });
+  document.getElementById('tog-fmt').addEventListener('click',  () => {
+    const idx = FMT_CYCLE.indexOf(settings.numFmt);
+    settings.numFmt = FMT_CYCLE[(idx + 1) % FMT_CYCLE.length];
+    _syncToggles();
   });
 }
 

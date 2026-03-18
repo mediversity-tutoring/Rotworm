@@ -1,5 +1,23 @@
 import { WEAPONS, AREAS, expForLevel } from '../data/config.js';
 
+export const settings = {
+  showDmg:  true,
+  showGold: true,
+  showExp:  true,
+  numFmt:   'abbr',  // 'abbr' | 'comma' | 'euro'
+};
+
+export function fmt(n) {
+  n = Math.round(n);
+  if (settings.numFmt === 'euro')  return n.toLocaleString('de-DE');
+  if (settings.numFmt === 'comma') return n.toLocaleString('en-US');
+  // abbr default
+  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '') + 'B';
+  if (n >= 1_000_000)     return (n / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  if (n >= 1_000)         return (n / 1_000).toFixed(1).replace(/\.0$/, '')       + 'K';
+  return String(n);
+}
+
 export const player = {
   gold:            0,
   exp:             0,
@@ -43,6 +61,7 @@ export function loadState(state) {
   player.maxAreaIndex    = state.maxAreaIndex ?? 0;
   player.skillLevels     = state.skillLevels  ?? {};
   player.momentumMult    = state.momentumMult ?? 0;
+  if (state.settings) Object.assign(settings, state.settings);
 
 }
 
@@ -57,6 +76,7 @@ export function getSerializable() {
     maxAreaIndex:    player.maxAreaIndex,
     skillLevels:     player.skillLevels,
     momentumMult:    player.momentumMult,
+    settings:        { ...settings },
   };
 }
 

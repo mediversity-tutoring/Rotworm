@@ -6,7 +6,7 @@ import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
-         gainExp, gainGold }                                 from './systems/player.js';
+         gainExp, gainGold, settings, fmt }                  from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave }                                     from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
@@ -18,20 +18,13 @@ import { buildAuthModal }                                    from './ui/auth.js'
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
 
-function fmtNum(n) {
-  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
-  return n.toLocaleString();
-}
-
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
     ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
     : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
   const el     = document.createElement('div');
   el.className = 'offline-toast';
-  el.innerHTML = `⏰ Away for ${time} — +${fmtNum(gold)} gp &nbsp;|&nbsp; +${fmtNum(exp)} exp`;
+  el.innerHTML = `⏰ Away for ${time} — +${fmt(gold)} gp &nbsp;|&nbsp; +${fmt(exp)} exp`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4500);
 }
@@ -128,6 +121,9 @@ async function init() {
 
   // ── Floating numbers ──────────────────────────────────────────
   function spawnFloater(x, y, text, color) {
+    if (text.endsWith(' gp')  && !settings.showGold) return;
+    if (text.endsWith(' exp') && !settings.showExp)  return;
+    if ((text.startsWith('-') || text.startsWith('☠') || text.startsWith('★')) && !settings.showDmg) return;
     const el       = document.createElement('div');
     el.className   = 'floater';
     el.textContent = text;
@@ -259,7 +255,7 @@ async function init() {
   // ── Spell visual helpers ─────────────────────────────────────
   function spawnFireballDiamond(cx, cy) {
     const RADIUS  = 5;
-    const FB_TILE = 48; // display size of each fireball sprite
+    const FB_TILE = 64; // display size of each fireball sprite
     const imgs    = [];
     for (let dx = -RADIUS; dx <= RADIUS; dx++) {
       const maxDy = RADIUS - Math.abs(dx);

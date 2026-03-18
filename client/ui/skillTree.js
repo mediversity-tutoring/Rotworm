@@ -4,16 +4,9 @@
 
 import { SKILLS, SKILL_COLS } from '../data/skills.js';
 import { buySkill, getLevel, canBuyNext, requirementsMet } from '../systems/skills.js';
-import { player } from '../systems/player.js';
+import { player, fmt } from '../systems/player.js';
 
 const COL_TITLES = ['⚔ Auto / Physical', '🔥 Spells / Magic', '💰 Economy'];
-
-function fmt(n) {
-  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
-  return String(n);
-}
 
 /** Build the panel DOM once and attach it to document.body. */
 export function buildSkillTree() {
