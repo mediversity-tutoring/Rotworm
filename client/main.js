@@ -7,7 +7,7 @@ import { Monster }                                           from './systems/mon
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress,
          gainExp, gainGold, settings, fmt,
-         setExpGainedCallback, setGoldGainedCallback, setKillCallback } from './systems/player.js';
+         setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave }                                     from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
@@ -23,7 +23,7 @@ import { deserializePotions, getMadnessMonsterBonus }       from './systems/poti
 import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
-         recordSessionGold }                                 from './ui/scoreboard.js';
+         recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
 
 function showOfflineToast(gold, exp, seconds) {
   const time = seconds >= 3600
@@ -66,6 +66,7 @@ async function init() {
   setExpGainedCallback(recordSessionExp);
   setGoldGainedCallback(recordSessionGold);
   setKillCallback(recordSessionKill);
+  setClickCallback(recordSessionClick);
 
   // ── Board ─────────────────────────────────────────────────────
   const board = document.getElementById('game-board');

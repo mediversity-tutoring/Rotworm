@@ -36,6 +36,7 @@ export const player = {
   uberCores:       0,    // crafting material: Uber Core
   totalKills:      0,    // lifetime monster kills
   totalGold:       0,    // lifetime gold earned
+  totalClicks:     0,    // lifetime manual attack clicks
 };
 
 export function getWeapon() {
@@ -45,10 +46,22 @@ export function getWeapon() {
 let _onExpGained  = null;
 let _onKill       = null;
 let _onGoldGained = null;
+let _onClick      = null;
 
 export function setExpGainedCallback(fn)  { _onExpGained  = fn; }
 export function setKillCallback(fn)       { _onKill       = fn; }
 export function setGoldGainedCallback(fn) { _onGoldGained = fn; }
+export function setClickCallback(fn)      { _onClick      = fn; }
+
+export function recordKill() {
+  player.totalKills = (player.totalKills ?? 0) + 1;
+  if (_onKill) _onKill();
+}
+
+export function recordClick() {
+  player.totalClicks = (player.totalClicks ?? 0) + 1;
+  if (_onClick) _onClick();
+}
 
 export function gainExp(amount) {
   if (_onExpGained) _onExpGained(amount);
@@ -90,8 +103,9 @@ export function loadState(state) {
   if (state.essences)  Object.assign(player.essences, state.essences);
   player.bossCores     = state.bossCores ?? 0;
   player.uberCores     = state.uberCores ?? 0;
-  player.totalKills    = state.totalKills ?? 0;
-  player.totalGold     = state.totalGold  ?? 0;
+  player.totalKills    = state.totalKills  ?? 0;
+  player.totalGold     = state.totalGold   ?? 0;
+  player.totalClicks   = state.totalClicks ?? 0;
 }
 
 export function getSerializable() {
@@ -109,8 +123,9 @@ export function getSerializable() {
     essences:        { ...player.essences },
     bossCores:       player.bossCores ?? 0,
     uberCores:       player.uberCores ?? 0,
-    totalKills:      player.totalKills ?? 0,
-    totalGold:       player.totalGold  ?? 0,
+    totalKills:      player.totalKills  ?? 0,
+    totalGold:       player.totalGold   ?? 0,
+    totalClicks:     player.totalClicks ?? 0,
   };
 }
 
@@ -131,6 +146,7 @@ export function resetProgress() {
   player.uberCores       = 0;
   player.totalKills      = 0;
   player.totalGold       = 0;
+  player.totalClicks     = 0;
 }
 
 /**

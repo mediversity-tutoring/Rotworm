@@ -241,6 +241,7 @@ def save():
     uber_cores        = max(0, int(data.get('uberCores',   0)))
     total_kills       = max(0, int(data.get('totalKills',  0)))
     total_gold        = max(0, int(data.get('totalGold',   0)))
+    total_clicks      = max(0, int(data.get('totalClicks', 0)))
     potions_json      = json.dumps(data.get('potions', {}))
 
     # Batch SELECT (for anti-cheat validation) + UPSERT into a single HTTP round trip.
@@ -255,8 +256,8 @@ def save():
             INSERT INTO player_state
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
                  area_index, max_area_index, skill_levels, essences,
-                 boss_cores, uber_cores, total_kills, total_gold, potions, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 boss_cores, uber_cores, total_kills, total_gold, total_clicks, potions, last_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -271,12 +272,13 @@ def save():
                 uber_cores       = excluded.uber_cores,
                 total_kills      = excluded.total_kills,
                 total_gold       = excluded.total_gold,
+                total_clicks     = excluded.total_clicks,
                 potions          = excluded.potions,
                 last_saved       = excluded.last_saved
             """,
             [user_id, level, exp, gold, w_index, unlocked,
              area_index, max_area_index, skill_levels_json, essences_json,
-             boss_cores, uber_cores, total_kills, total_gold, potions_json, now],
+             boss_cores, uber_cores, total_kills, total_gold, total_clicks, potions_json, now],
         ),
     ])
 
@@ -300,7 +302,7 @@ def reset():
         """UPDATE player_state SET level=1, exp=0, gold=0,
            weapon_index=0, unlocked_weapons='[0]',
            area_index=0, max_area_index=0, skill_levels='{}', essences='{}',
-           boss_cores=0, uber_cores=0, total_kills=0, total_gold=0, potions='{}',
+           boss_cores=0, uber_cores=0, total_kills=0, total_gold=0, total_clicks=0, potions='{}',
            last_saved=?
            WHERE user_id=?""",
         [int(time.time()), user_id],
@@ -384,8 +386,9 @@ def load():
         'momentumMult':    float(row.get('momentum_mult') or 0),
         'bossCores':       int(row.get('boss_cores',  0) or 0),
         'uberCores':       int(row.get('uber_cores',  0) or 0),
-        'totalKills':      int(row.get('total_kills', 0) or 0),
-        'totalGold':       int(row.get('total_gold',  0) or 0),
+        'totalKills':      int(row.get('total_kills',  0) or 0),
+        'totalGold':       int(row.get('total_gold',   0) or 0),
+        'totalClicks':     int(row.get('total_clicks', 0) or 0),
         'potions':         json.loads(row.get('potions') or '{}'),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,

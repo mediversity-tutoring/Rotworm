@@ -131,6 +131,7 @@ def init_db():
         "ALTER TABLE player_state ADD COLUMN total_kills    INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE player_state ADD COLUMN total_gold     INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE player_state ADD COLUMN potions        TEXT    NOT NULL DEFAULT '{}'",
+        "ALTER TABLE player_state ADD COLUMN total_clicks   INTEGER NOT NULL DEFAULT 0",
     ]:
         try:
             execute(col_sql)

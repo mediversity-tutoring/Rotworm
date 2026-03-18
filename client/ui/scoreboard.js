@@ -13,6 +13,7 @@ let _sessionStart   = 0;
 let _sessionKills   = 0;
 let _sessionExp     = 0;
 let _sessionGold    = 0;
+let _sessionClicks  = 0;
 let _username       = '';
 
 export function setScoreboardUsername(name) { _username = name; }
@@ -22,11 +23,13 @@ export function initSessionStats() {
   _sessionKills = 0;
   _sessionExp   = 0;
   _sessionGold  = 0;
+  _sessionClicks = 0;
 }
 
-export function recordSessionKill()       { _sessionKills += 1; }
-export function recordSessionExp(amount)  { _sessionExp   += amount; }
-export function recordSessionGold(amount) { _sessionGold  += amount; }
+export function recordSessionKill()       { _sessionKills  += 1; }
+export function recordSessionExp(amount)  { _sessionExp    += amount; }
+export function recordSessionGold(amount) { _sessionGold   += amount; }
+export function recordSessionClick()      { _sessionClicks += 1; }
 
 // ── Panel state ───────────────────────────────────────────────────────────────
 let _open       = false;
@@ -146,6 +149,7 @@ function _renderStats() {
 
   const elapsed   = Math.max(1, (Date.now() - _sessionStart) / 60_000); // minutes
   const kpm       = (_sessionKills / elapsed).toFixed(1);
+  const cpm       = (_sessionClicks / elapsed).toFixed(1);
   const gpm       = fmt(Math.round(_sessionGold  / elapsed));
   const epm       = fmt(Math.round(_sessionExp   / elapsed));
   const sessTime  = _fmtDuration((Date.now() - _sessionStart) / 1000);
@@ -154,14 +158,17 @@ function _renderStats() {
     <div class="sc-stats-section">
       <div class="sc-stats-title">Session (${sessTime})</div>
       <div class="sc-stat-row"><span class="sc-stat-label">Kills / min</span><span class="sc-stat-val">${kpm}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Clicks / min</span><span class="sc-stat-val">${cpm}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Gold / min</span><span class="sc-stat-val">${gpm}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">EXP / min</span><span class="sc-stat-val">${epm}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Total kills (session)</span><span class="sc-stat-val">${fmt(_sessionKills)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Total clicks (session)</span><span class="sc-stat-val">${fmt(_sessionClicks)}</span></div>
     </div>
     <div class="sc-stats-section">
       <div class="sc-stats-title">All-Time</div>
       <div class="sc-stat-row"><span class="sc-stat-label">Level</span><span class="sc-stat-val">${fmt(player.level)}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Total kills</span><span class="sc-stat-val">${fmt(player.totalKills ?? 0)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Total clicks</span><span class="sc-stat-val">${fmt(player.totalClicks ?? 0)}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Total gold earned</span><span class="sc-stat-val">${fmt(player.totalGold ?? 0)}</span></div>
     </div>
   `;

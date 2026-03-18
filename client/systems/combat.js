@@ -1,4 +1,4 @@
-import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon, recordKill, recordClick } from './player.js';
 import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
@@ -18,6 +18,7 @@ export function tryAttack(monster, allMonsters = []) {
   if (!monster.alive) return null;
 
   player.lastAttackTime = now;
+  recordClick();
 
   const w    = getWeapon();
   const dbl  = isDoubleDmgActive() ? 2 : 1;
@@ -120,7 +121,7 @@ function _killReward(m) {
   gainExp(exp);
   gainEssence(essence);
   if (core) gainCore(core);
-  player.totalKills = (player.totalKills ?? 0) + 1;
+  recordKill();
 
   // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
   let alchemistPotion = null;

@@ -4,7 +4,7 @@
  * Each returns null when not ready / inactive, or a result object when fired.
  */
 
-import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon, recordKill } from './player.js';
 import * as sk from './skills.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 import { activatePotion } from './potions.js';
@@ -44,7 +44,7 @@ function processKill(m) {
   gainGold(gold);
   gainEssence(essence);
   if (core) gainCore(core);
-  player.totalKills = (player.totalKills ?? 0) + 1;
+  recordKill();
 
   // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
   let alchemistPotion = null;
