@@ -95,7 +95,7 @@ export function rebuildTravelList() {
     btn.addEventListener('click', () => {
       const ok = travelTo(parseInt(btn.dataset.i));
       if (ok && _onTravel) _onTravel();
-      if (ok) { rebuildTravelList(); saveNow(); }
+      if (ok) { rebuildTravelList(); saveNow(true); }
     });
   });
 }

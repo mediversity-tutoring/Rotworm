@@ -110,7 +110,7 @@ export function rebuildSkillTree() {
     // Wire buy buttons for this column
     body.querySelectorAll('[data-id]').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (buySkill(btn.dataset.id)) { rebuildSkillTree(); saveNow(); }
+        if (buySkill(btn.dataset.id)) { rebuildSkillTree(); saveNow(true); }
       });
     });
   });

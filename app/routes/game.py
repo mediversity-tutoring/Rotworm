@@ -8,7 +8,8 @@ game_bp = Blueprint('game', __name__)
 
 # In-memory rate limiter (per-process): user_id -> last save unix timestamp
 _last_save: dict[int, int] = {}
-SAVE_RATE_LIMIT = 20  # minimum seconds between saves (beacon/emergency saves need <60s)
+SAVE_RATE_LIMIT          = 20  # minimum seconds between normal auto-saves
+SAVE_RATE_LIMIT_PRIORITY =  5  # minimum seconds between manual/purchase saves
 
 # Banned/deleted user IDs — saves rejected instantly without hitting the DB
 _banned_ids: set[int] = set()
@@ -269,10 +270,12 @@ def save():
         session.clear()
         return jsonify({'error': 'Not authenticated'}), 401
 
-    if now - _last_save.get(user_id, 0) < SAVE_RATE_LIMIT:
-        return jsonify({'ok': True, 'skipped': True})
-
     data = request.get_json(force=True) or {}
+    priority   = bool(data.get('priority', False))
+    rate_limit = SAVE_RATE_LIMIT_PRIORITY if priority else SAVE_RATE_LIMIT
+
+    if now - _last_save.get(user_id, 0) < rate_limit:
+        return jsonify({'ok': True, 'skipped': True})
 
     # ── Parse the (untrusted) client payload ──────────────────────────
     try:
