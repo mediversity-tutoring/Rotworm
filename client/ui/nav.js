@@ -111,14 +111,19 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     _isSaving = true;
     btn.disabled = true;
     btn.textContent = '⏳ Saving...';
-    await saveNow();
+    const result = await saveNow(true);
     _isSaving = false;
-    btn.textContent = '✔ Saved!';
-    // After 1.5s the countdown text takes over via refreshNavCol
-    setTimeout(() => {
-      const b = document.getElementById('nav-save-btn');
-      if (b && b.textContent === '✔ Saved!') b.textContent = '💾 Save';
-    }, 1500);
+    if (result === 'skipped') {
+      btn.textContent = '⚠ Try again';
+      _manualSaveAvailableAt = 0; // release cooldown immediately so they can retry
+    } else {
+      btn.textContent = '✔ Saved!';
+      // After 1.5s the countdown text takes over via refreshNavCol
+      setTimeout(() => {
+        const b = document.getElementById('nav-save-btn');
+        if (b && b.textContent === '✔ Saved!') b.textContent = '💾 Save';
+      }, 1500);
+    }
   });
 
 }

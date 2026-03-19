@@ -36,12 +36,14 @@ export function startAutoSave() {
   window.addEventListener('beforeunload', _beacon);
 }
 
-export async function saveNow() {
+export async function saveNow(priority = false) {
   const state = getSerializable();
   state.potions = serializePotions();
+  if (priority) state.priority = true;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       const res = await apiSave(state);
+      if (res && res.skipped) return 'skipped';
       if (res && res.ok && res.state) {
         // Anti-rollback guard: if the server returns a lower level than the client
         // currently holds, refuse the snap. This protects players from server-side

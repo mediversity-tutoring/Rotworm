@@ -87,7 +87,7 @@ export function refreshShop() {
       if (res.ok) {
         equipWeapon(idx);
         refreshShop();
-        saveNow();
+        saveNow(true);
       }
     });
   });
