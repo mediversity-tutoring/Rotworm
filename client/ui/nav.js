@@ -10,6 +10,10 @@ let _glowTick = 0;
 const _LS_KEY = 'rwk_weaponsSeen';
 let _lastSeenBestBuyableIdx = parseInt(localStorage.getItem(_LS_KEY) ?? '-1', 10);
 
+const MANUAL_SAVE_CD = 30_000;
+let _manualSaveAvailableAt = 0;
+let _isSaving = false;
+
 function _getBestBuyableWeaponIdx() {
   let best = -1;
   WEAPONS.forEach((w, i) => {
@@ -100,19 +104,21 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     });
   }
 
-  const MANUAL_SAVE_CD = 30_000;
-  let _manualSaveAvailableAt = 0;
-
   document.getElementById('nav-save-btn').addEventListener('click', async () => {
     const btn = document.getElementById('nav-save-btn');
     if (!btn || Date.now() < _manualSaveAvailableAt) return;
     _manualSaveAvailableAt = Date.now() + MANUAL_SAVE_CD;
+    _isSaving = true;
     btn.disabled = true;
-    btn.textContent = '✔ Saved!';
+    btn.textContent = '⏳ Saving...';
     await saveNow();
+    _isSaving = false;
+    btn.textContent = '✔ Saved!';
+    // After 1.5s the countdown text takes over via refreshNavCol
     setTimeout(() => {
-      if (btn) { btn.disabled = false; btn.textContent = '💾 Save'; }
-    }, MANUAL_SAVE_CD);
+      const b = document.getElementById('nav-save-btn');
+      if (b && b.textContent === '✔ Saved!') b.textContent = '💾 Save';
+    }, 1500);
   });
 
 }
@@ -128,7 +134,18 @@ export function refreshNavCol() {
   if (fill)   fill.style.width    = `${(1 - frac) * 100}%`;
   if (status) status.textContent  = `${secs}s`;
 
-  // Glow check — run once per second
+  // Update manual save button cooldown countdown
+  const saveBtn = document.getElementById('nav-save-btn');
+  if (saveBtn && !_isSaving && saveBtn.textContent !== '✔ Saved!') {
+    const cdLeft = Math.max(0, _manualSaveAvailableAt - Date.now());
+    if (cdLeft > 0) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = `⏳ ${Math.ceil(cdLeft / 1000)}s`;
+    } else {
+      saveBtn.disabled = false;
+      saveBtn.textContent = '💾 Save';
+    }
+  }
   if (++_glowTick % 60 !== 0) return;
 
   const weaponsBtn = document.getElementById('nav-weapons');
