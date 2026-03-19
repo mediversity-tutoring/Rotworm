@@ -1,4 +1,4 @@
-import { getNextSaveAt } from '../systems/save.js';
+import { getNextSaveAt, saveNow } from '../systems/save.js';
 import { player } from '../systems/player.js';
 import { WEAPONS, AREAS } from '../data/config.js';
 import { canBuyNext } from '../systems/skills.js';
@@ -70,6 +70,7 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <div class="nav-save-label">AUTO-SAVE</div>
       <div class="nav-bar-outer"><div id="nav-save-fill" class="nav-save-fill"></div></div>
       <div id="nav-save-status" class="nav-save-status">60s</div>
+      <button id="nav-save-btn" class="nav-save-btn" title="Save now">💾 Save</button>
     </div>
   `;
 
@@ -98,6 +99,21 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       onScoreToggle();
     });
   }
+
+  const MANUAL_SAVE_CD = 30_000;
+  let _manualSaveAvailableAt = 0;
+
+  document.getElementById('nav-save-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('nav-save-btn');
+    if (!btn || Date.now() < _manualSaveAvailableAt) return;
+    _manualSaveAvailableAt = Date.now() + MANUAL_SAVE_CD;
+    btn.disabled = true;
+    btn.textContent = '✔ Saved!';
+    await saveNow();
+    setTimeout(() => {
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Save'; }
+    }, MANUAL_SAVE_CD);
+  });
 
 }
 
