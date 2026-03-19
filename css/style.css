@@ -419,6 +419,28 @@ body {
   color: var(--hud-muted);
 }
 
+.nav-save-btn {
+  margin-top: 4px;
+  padding: 3px 10px;
+  font-family: Verdana, sans-serif;
+  font-size: 9px;
+  background: #1a3322;
+  color: #55cc88;
+  border: 1px solid #2a5544;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.nav-save-btn:hover:not(:disabled) {
+  background: #224433;
+  color: #88ffaa;
+}
+.nav-save-btn:disabled {
+  color: #557766;
+  border-color: #223322;
+  cursor: default;
+}
+
 #auth-modal {
   position: fixed;
   inset: 0;
