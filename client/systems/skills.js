@@ -4,7 +4,7 @@
  */
 
 import { SKILLS } from '../data/skills.js';
-import { player }  from './player.js';
+import { player, queueAction }  from './player.js';
 import {
   getWealthBonus, getWisdomBonus, getSwiftnessCDR,
   getDangerBossBonus, getDangerUberBonus,
@@ -35,8 +35,10 @@ export function buySkill(id) {
   if (!canBuyNext(id)) return false;
   const skill = SKILLS[id];
   const lvl   = getLevel(id);
+  // Optimistic update — server will validate and authorise on next save
   player.gold -= skill.costs[lvl];
   player.skillLevels[id] = lvl + 1;
+  queueAction({ type: 'upgradeSkill', id });
   return true;
 }
 
