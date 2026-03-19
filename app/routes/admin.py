@@ -365,6 +365,51 @@ tr:hover td{{background:#111}}
     return Response(page, 200, {'Content-Type': 'text/html; charset=utf-8'})
 
 
+@admin_bp.route('/admin/restore-player', methods=['POST'])
+def restore_player():
+    """
+    Manually override a player's level, exp, and gold.
+    Used to recover players who suffered rollbacks due to server bugs.
+    POST body: {token, user_id, level, exp (optional), gold (optional)}
+    """
+    data  = request.get_json(force=True) or {}
+    token = os.environ.get('ADMIN_TOKEN', '')
+    if not token or data.get('token') != token:
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    try:
+        user_id = int(data['user_id'])
+        level   = int(data['level'])
+    except (KeyError, ValueError, TypeError):
+        return jsonify({'error': 'user_id and level are required integers'}), 400
+
+    if level < 1 or level > 9999:
+        return jsonify({'error': 'level out of range'}), 400
+
+    # Check user exists
+    r = execute('SELECT username FROM users WHERE id = ?', [user_id])
+    rows = rows_as_dicts(r)
+    if not rows:
+        return jsonify({'error': 'User not found'}), 404
+    username = rows[0]['username']
+
+    # Get current state so we preserve everything not being overridden
+    ps = execute('SELECT * FROM player_state WHERE user_id = ?', [user_id])
+    ps_rows = rows_as_dicts(ps)
+    if not ps_rows:
+        return jsonify({'error': 'Player state not found — player may never have logged in'}), 404
+
+    exp  = int(data.get('exp',  0))
+    gold = int(data.get('gold', ps_rows[0].get('gold') or 0))
+
+    execute(
+        'UPDATE player_state SET level=?, exp=?, gold=?, last_saved=? WHERE user_id=?',
+        [level, exp, gold, int(time.time()), user_id],
+    )
+    print(f'[admin] Restored player id={user_id} username={username} → level={level} exp={exp} gold={gold}', flush=True)
+    return jsonify({'ok': True, 'username': username, 'level': level, 'exp': exp, 'gold': gold})
+
+
 @admin_bp.route('/admin/delete-user', methods=['POST'])
 def delete_user():
     data  = request.get_json(force=True) or {}
