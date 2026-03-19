@@ -119,6 +119,65 @@ def _total_exp_at(level, exp):
     return _total_exp_for(level) + exp
 
 
+# Skill prerequisite map (mirrors client data/skills.js SKILLS[id].requires)
+_SKILL_REQUIRES = {
+    'A1': {},       'A2': {'A1':1},  'A3': {'A2':1},  'A4': {'A3':1},
+    'K1': {'A4':1}, 'K2': {'K1':1}, 'K3': {'K2':1},  'K4': {'K3':1},
+    'K5': {'K4':1}, 'K6': {'K5':1}, 'K7': {'K6':1},  'K8': {'K7':1},
+    'K9': {'K8':1}, 'K10':{'K9':1}, 'K11':{'K10':1}, 'K12':{'K11':1},
+    'C1': {},       'C2': {'C1':1}, 'C3': {'C2':1},  'C4': {'C3':1},
+    'S1': {'C4':1}, 'S2': {'S1':1}, 'S3': {'S2':1},  'S4': {'S3':1},
+    'S8': {'B4':1}, 'S9': {'S4':1}, 'S10':{'S9':1},  'S11':{'S10':1},
+    'S12':{'S11':1},
+    'B1': {},       'B2': {'B1':1}, 'B3': {'B2':1},  'B4': {'B3':1},
+}
+
+
+def _skill_requirements_met(skill_levels: dict, skill_id: str) -> bool:
+    reqs = _SKILL_REQUIRES.get(skill_id)
+    if not reqs:
+        return True
+    return all(int(skill_levels.get(req, 0)) >= min_lvl
+               for req, min_lvl in reqs.items())
+
+
+def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
+                         effective_clicks: int, momentum_mult: float = 0.0):
+    """
+    Returns (gold, exp, kills_float) from manual click attacks.
+    Mirrors client combat.js tryAttack logic in aggregate form.
+    """
+    if effective_clicks <= 0:
+        return 0, 0, 0.0
+
+    def lv(id_):
+        return int(skill_levels.get(id_, 0))
+
+    w    = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
+    area = _AREAS[min(area_index,    len(_AREAS)   - 1)]
+
+    avg_dmg = (w['minDmg'] + w['maxDmg']) / 2
+
+    # K1: +20% click damage per level
+    # K12: momentum multiplier (permanent, accumulated from prior clicks)
+    click_dmg  = avg_dmg * (1 + 0.2 * lv('K1')) * (1 + momentum_mult)
+    # K2: +1% monster max HP as bonus damage per level
+    click_dmg += area['maxHp'] * 0.01 * lv('K2')
+    # K4: double-strike expected value (+3% chance per level)
+    click_dmg *= (1 + 0.03 * lv('K4'))
+
+    kills_per_click = click_dmg / area['maxHp']
+
+    gold_mult = 1 + 0.05 * lv('B1')
+    exp_mult  = 1 + 0.05 * lv('B2')
+    avg_gold  = (area['goldMin'] + area['goldMax']) / 2
+
+    total_kills = kills_per_click * effective_clicks
+    return (int(total_kills * avg_gold  * gold_mult),
+            int(total_kills * area['exp'] * exp_mult),
+            total_kills)
+
+
 def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int):
     """
     Returns (gold_per_sec, exp_per_sec) based on the player's frozen state.
@@ -297,34 +356,32 @@ def save():
         return jsonify({'ok': True, 'skipped': True})
 
     data = request.get_json(force=True) or {}
+
+    # ── Parse the (untrusted) client payload ──────────────────────────
     try:
-        level          = max(1,  int(data['level']))
-        exp            = max(0,  int(data['exp']))
-        gold           = max(0,  int(data['gold']))
-        w_index        = max(0,  int(data['weaponIndex']))
-        unlocked_list  = [int(x) for x in data['unlockedWeapons']]
-        area_index     = max(0, min(10, int(data.get('areaIndex',    0))))
-        max_area_index = max(0, min(10, int(data.get('maxAreaIndex', 0))))
-    except (KeyError, ValueError, TypeError):
+        total_clicks_claimed = max(0, int(data.get('totalClicks', 0)))
+        area_index_claimed   = max(0, int(data.get('areaIndex',   0)))
+        weapon_index_claimed = max(0, int(data.get('weaponIndex', 0)))
+        actions = data.get('actions', [])
+        if not isinstance(actions, list):
+            actions = []
+        # Limit action list to prevent abuse
+        actions = actions[:100]
+    except (ValueError, TypeError):
         return jsonify({'error': 'Invalid payload'}), 400
 
-    unlocked          = json.dumps(unlocked_list)
-    skill_levels_json = json.dumps(data.get('skillLevels', {}))
-    essences_json     = json.dumps(data.get('essences', {}))
-    boss_cores        = max(0, int(data.get('bossCores',   0)))
-    uber_cores        = max(0, int(data.get('uberCores',   0)))
-    total_kills       = max(0, int(data.get('totalKills',  0)))
-    total_gold        = max(0, int(data.get('totalGold',   0)))
-    total_clicks      = max(0, int(data.get('totalClicks', 0)))
-    potions_json      = json.dumps(data.get('potions', {}))
-    momentum_mult     = max(0.0, float(data.get('momentumMult', 0)))
+    potions_json = json.dumps(data.get('potions', {}))
+    essences_raw = data.get('essences', {})
+    essences_json = json.dumps(essences_raw if isinstance(essences_raw, dict) else {})
+    boss_cores   = max(0, int(data.get('bossCores', 0)))
+    uber_cores   = max(0, int(data.get('uberCores', 0)))
 
-    # ── Step 1: Fetch previous state for anti-cheat validation ──
+    # ── Load previous authoritative state from DB ─────────────────────
     try:
         prev_result = execute(
             'SELECT level, exp, gold, unlocked_weapons, last_saved, '
             'area_index, max_area_index, weapon_index, '
-            'total_kills, total_gold, total_clicks, skill_levels '
+            'total_kills, total_gold, total_clicks, skill_levels, momentum_mult '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -337,28 +394,121 @@ def save():
     prev_rows = rows_as_dicts(prev_result)
     prev_row  = prev_rows[0] if prev_rows else None
 
-    # ── Step 2: Validate BEFORE writing ──
-    current_skills = json.loads(skill_levels_json) if isinstance(skill_levels_json, str) else skill_levels_json
-    violation = _validate_save(level, exp, gold, w_index, unlocked_list,
-                               area_index, max_area_index,
-                               total_kills, total_gold, total_clicks,
-                               current_skills, prev_row, now)
-    if violation:
-        username = session.get('username', f'uid:{user_id}')
-        print(f'[CHEAT] user_id={user_id} ({username}): {violation}', flush=True)
-        _cheat_log.append({
-            'user_id':   user_id,
-            'username':  username,
-            'violation': violation,
-            'gold':      gold,
-            'level':     level,
-            'ts':        now,
-        })
-        if len(_cheat_log) > _CHEAT_LOG_MAX:
-            _cheat_log.pop(0)
-        return jsonify({'error': 'Save rejected'}), 403
+    if prev_row:
+        level          = int(prev_row['level'])
+        exp            = int(prev_row['exp'])
+        gold           = int(prev_row['gold'])
+        unlocked_set   = set(json.loads(prev_row.get('unlocked_weapons') or '[0]'))
+        weapon_index   = int(prev_row.get('weapon_index',   0) or 0)
+        area_index     = int(prev_row.get('area_index',     0) or 0)
+        max_area_index = int(prev_row.get('max_area_index', 0) or 0)
+        skill_levels   = json.loads(prev_row.get('skill_levels') or '{}')
+        momentum_mult  = float(prev_row.get('momentum_mult') or 0)
+        total_kills    = int(prev_row.get('total_kills',  0) or 0)
+        total_gold_db  = int(prev_row.get('total_gold',   0) or 0)
+        total_clicks_db= int(prev_row.get('total_clicks', 0) or 0)
+        last_saved     = int(prev_row.get('last_saved') or now)
+    else:
+        # New player — first ever save (load endpoint normally creates the row,
+        # but handle gracefully in case save fires first)
+        level = 1; exp = 0; gold = 0
+        unlocked_set = {0}; weapon_index = 0; area_index = 0; max_area_index = 0
+        skill_levels = {}; momentum_mult = 0.0
+        total_kills = 0; total_gold_db = 0; total_clicks_db = 0
+        last_saved = now
 
-    # ── Step 3: Write the state ──
+    # ── Compute time elapsed and click delta ──────────────────────────
+    elapsed = min(MAX_OFFLINE_S, max(1, now - last_saved))
+
+    # Cap clicks at the human-achievable maximum (10 clicks/sec with max K5)
+    clicks_delta     = max(0, total_clicks_claimed - total_clicks_db)
+    effective_clicks = min(clicks_delta, int(elapsed * 10))
+
+    # ── Time-based gains (auto-attack + spells) ───────────────────────
+    gold_per_s, exp_per_s = _compute_offline_rate(skill_levels, weapon_index, area_index)
+    time_gold = int(gold_per_s * elapsed)
+    time_exp  = int(exp_per_s  * elapsed)
+
+    # Estimate kills from time-based gains (for totalKills leaderboard)
+    area_now = _AREAS[min(area_index, len(_AREAS) - 1)]
+    b2_now   = int(skill_levels.get('B2', 0))
+    exp_per_kill_now = max(1, area_now['exp'] * (1 + 0.05 * b2_now))
+    time_kills = (exp_per_s / exp_per_kill_now) * elapsed
+
+    # ── Click-based gains (manual attacks) ───────────────────────────
+    click_gold, click_exp, click_kills = _compute_click_gains(
+        skill_levels, weapon_index, area_index, effective_clicks, momentum_mult)
+
+    # ── Apply all gains ───────────────────────────────────────────────
+    gold          += time_gold + click_gold
+    exp           += time_exp  + click_exp
+    total_gold_db += time_gold + click_gold
+    total_kills   += int(time_kills + click_kills)
+    new_total_clicks = total_clicks_db + effective_clicks
+
+    # Momentum: K12 permanent damage multiplier
+    k12 = int(skill_levels.get('K12', 0))
+    momentum_mult += 0.000001 * k12 * effective_clicks
+
+    # ── Process queued actions in order ──────────────────────────────
+    for raw_action in actions:
+        if not isinstance(raw_action, dict):
+            continue
+        atype = str(raw_action.get('type', ''))
+
+        if atype == 'buyWeapon':
+            try:
+                idx = int(raw_action['index'])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if 0 <= idx < len(_WEAPONS) and idx not in unlocked_set:
+                w = _WEAPONS[idx]
+                if level >= w['level'] and gold >= w['cost']:
+                    gold -= w['cost']
+                    unlocked_set.add(idx)
+
+        elif atype == 'buyArea':
+            try:
+                idx = int(raw_action['index'])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if idx == max_area_index + 1 and 0 <= idx < len(_AREAS):
+                area_info = _AREAS[idx]
+                if level >= area_info['minLevel'] and gold >= area_info['cost']:
+                    gold -= area_info['cost']
+                    max_area_index = idx
+                    area_index     = idx
+
+        elif atype == 'upgradeSkill':
+            try:
+                sid = str(raw_action['id'])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if sid in _SKILL_ROWS and _skill_requirements_met(skill_levels, sid):
+                cur_lvl = int(skill_levels.get(sid, 0))
+                if cur_lvl < 10:
+                    cost = _skill_upgrade_cost(sid, cur_lvl, cur_lvl + 1)
+                    if gold >= cost:
+                        gold -= cost
+                        skill_levels[sid] = cur_lvl + 1
+
+    # ── Accept client's claimed weapon/area index (validate against state) ──
+    if weapon_index_claimed in unlocked_set:
+        weapon_index = weapon_index_claimed
+    if 0 <= area_index_claimed <= max_area_index:
+        area_index = area_index_claimed
+
+    # ── Normalise level-ups ───────────────────────────────────────────
+    while exp >= _exp_for_level(level):
+        exp   -= _exp_for_level(level)
+        level += 1
+    gold = max(0, gold)
+
+    # ── Write authoritative state to DB ──────────────────────────────
+    unlocked_list     = sorted(unlocked_set)
+    unlocked_json     = json.dumps(unlocked_list)
+    skill_levels_json = json.dumps(skill_levels)
+
     try:
         execute(
             """
@@ -387,9 +537,9 @@ def save():
                 momentum_mult    = excluded.momentum_mult,
                 last_saved       = excluded.last_saved
             """,
-            [user_id, level, exp, gold, w_index, unlocked,
+            [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json,
-             boss_cores, uber_cores, total_kills, total_gold, total_clicks,
+             boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now],
         )
     except RuntimeError as e:
@@ -402,7 +552,28 @@ def save():
         return jsonify({'error': 'Save temporarily unavailable — please try again'}), 503
 
     _last_save[user_id] = now
-    return jsonify({'ok': True})
+
+    # ── Return authoritative state so client can snap to it ──────────
+    return jsonify({
+        'ok': True,
+        'state': {
+            'level':           level,
+            'exp':             exp,
+            'gold':            gold,
+            'weaponIndex':     weapon_index,
+            'unlockedWeapons': unlocked_list,
+            'areaIndex':       area_index,
+            'maxAreaIndex':    max_area_index,
+            'skillLevels':     skill_levels,
+            'momentumMult':    momentum_mult,
+            'essences':        essences_raw if isinstance(essences_raw, dict) else {},
+            'bossCores':       boss_cores,
+            'uberCores':       uber_cores,
+            'totalKills':      total_kills,
+            'totalGold':       total_gold_db,
+            'totalClicks':     new_total_clicks,
+        },
+    })
 
 
 @game_bp.route('/api/reset', methods=['POST'])

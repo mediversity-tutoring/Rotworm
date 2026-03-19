@@ -1,4 +1,4 @@
-import { getSerializable } from './player.js';
+import { getSerializable, loadState, clearSaveState } from './player.js';
 import { serializePotions } from './potions.js';
 import { apiSave }          from './auth.js';
 
@@ -41,7 +41,12 @@ export async function saveNow() {
   state.potions = serializePotions();
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      await apiSave(state);
+      const res = await apiSave(state);
+      // Snap client state to the server's authoritative response, then clear the queue
+      if (res && res.ok && res.state) {
+        loadState(res.state);
+        clearSaveState();
+      }
       return;
     } catch (err) {
       if (attempt < MAX_RETRIES) {

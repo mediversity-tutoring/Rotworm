@@ -1,5 +1,18 @@
 import { WEAPONS, AREAS, expForLevel } from '../data/config.js';
 
+// ── Pending action queue (cleared after each successful save) ──────────
+let _pendingActions = [];
+
+/** Queue a purchase/upgrade action to be sent on the next save. */
+export function queueAction(action) {
+  _pendingActions.push(action);
+}
+
+/** Called by save.js after a successful server save to clear the queue. */
+export function clearSaveState() {
+  _pendingActions = [];
+}
+
 export const settings = {
   showDmg:   true,
   showGold:  true,
@@ -116,22 +129,14 @@ export function loadState(state) {
 
 export function getSerializable() {
   return {
-    level:           player.level,
-    exp:             player.exp,
-    gold:            player.gold,
-    weaponIndex:     player.weaponIndex,
-    unlockedWeapons: [...player.unlockedWeapons],
-    areaIndex:       player.areaIndex,
-    maxAreaIndex:    player.maxAreaIndex,
-    skillLevels:     player.skillLevels,
-    momentumMult:    player.momentumMult,
-    settings:        { ...settings },
-    essences:        { ...player.essences },
-    bossCores:       player.bossCores ?? 0,
-    uberCores:       player.uberCores ?? 0,
-    totalKills:      player.totalKills  ?? 0,
-    totalGold:       player.totalGold   ?? 0,
-    totalClicks:     player.totalClicks ?? 0,
+    totalClicks:  player.totalClicks ?? 0,  // server computes delta from prev DB value
+    weaponIndex:  player.weaponIndex,       // which weapon is currently equipped
+    areaIndex:    player.areaIndex,         // which area the player is in
+    actions:      [..._pendingActions],     // purchases/upgrades since last save
+    settings:     { ...settings },
+    essences:     { ...player.essences },
+    bossCores:    player.bossCores ?? 0,
+    uberCores:    player.uberCores ?? 0,
   };
 }
 
@@ -153,6 +158,7 @@ export function resetProgress() {
   player.totalKills      = 0;
   player.totalGold       = 0;
   player.totalClicks     = 0;
+  _pendingActions        = [];
 }
 
 /**
@@ -175,9 +181,11 @@ export function travelTo(i) {
     const area = AREAS[i];
     if (player.level < area.minLevel) return false;
     if (player.gold  < area.cost)     return false;
+    // Optimistic update — server will validate and authorise on next save
     player.gold        -= area.cost;
     player.areaIndex    = i;
     player.maxAreaIndex = i;
+    queueAction({ type: 'buyArea', index: i });
     return true;
   }
 
@@ -186,12 +194,14 @@ export function travelTo(i) {
 
 export function tryUnlockWeapon(index) {
   const w = WEAPONS[index];
-  if (!w)                              return { ok: false, error: 'Unknown weapon' };
+  if (!w)                                return { ok: false, error: 'Unknown weapon' };
   if (player.unlockedWeapons.has(index)) return { ok: false, error: 'Already unlocked' };
-  if (player.level < w.level)          return { ok: false, error: `Requires level ${w.level}` };
-  if (player.gold  < w.cost)           return { ok: false, error: 'Not enough gold' };
+  if (player.level < w.level)            return { ok: false, error: `Requires level ${w.level}` };
+  if (player.gold  < w.cost)             return { ok: false, error: 'Not enough gold' };
+  // Optimistic update — server will validate and authorise on next save
   player.gold -= w.cost;
   player.unlockedWeapons.add(index);
+  queueAction({ type: 'buyWeapon', index });
   return { ok: true };
 }
 
