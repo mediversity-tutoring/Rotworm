@@ -180,6 +180,13 @@ def init_db():
     except Exception as e:
         print(f'[init_db] last_seen_announcement already exists: {e}', flush=True)
 
+    # Add settings column to persist UI display preferences (show/hide toggles)
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'")
+        print('[init_db] Added settings column', flush=True)
+    except Exception as e:
+        print(f'[init_db] settings column already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

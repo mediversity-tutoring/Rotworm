@@ -5,7 +5,7 @@ import { player, fmt }                              from '../systems/player.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI, activatePotion } from '../systems/potions.js';
 import {
   CRAFTING_RECIPES, TIER_GROUPS,
-  getActiveRecipe, canCraft, consumeCraftingMaterials, formatIngredients,
+  getActiveRecipe, canCraft, consumeCraftingMaterials, refundCraftingMaterials, formatIngredients,
 } from '../data/crafting.js';
 
 const ESSENCE_ROWS = [
@@ -94,8 +94,19 @@ export function buildBackpack() {
     const type  = btn.dataset.type;
     const check = canCraft(type, player);
     if (!check.ok) return;
+
     consumeCraftingMaterials(type, player);
-    activatePotion(type);
+    if (!activatePotion(type)) {
+      // Crafting failed because potion of this category is already active.
+      // Refund costs and update UI.
+      refundCraftingMaterials(type, player);
+      _renderCraftingContent();
+      _renderActivePotions();
+      _updateCounts();
+      _showCraftToast('Potion already active');
+      return;
+    }
+
     _renderCraftingContent();
     _renderActivePotions();
     _updateCounts();
@@ -123,10 +134,23 @@ export function refreshBackpack() {
   if (!_open) return; // don't rebuild DOM when panel is hidden
   _updateCounts();
   _renderActivePotions();
+  _updateCraftButtons();
   // NOTE: Do NOT call _renderCraftingContent() here — it replaces innerHTML
   // every frame, which destroys buttons mid-click and prevents craft clicks
   // from ever registering. Crafting content is rendered on open, tab switch,
   // and after a successful craft instead.
+}
+
+function _updateCraftButtons() {
+  document.querySelectorAll('.bp-craft-btn').forEach(btn => {
+    const type = btn.dataset.type;
+    if (!type) return;
+    const check = canCraft(type, player);
+    btn.disabled = !check.ok;
+    btn.classList.toggle('bp-craft-ready', check.ok);
+    btn.title = check.ok ? 'Craft this potion' : (check.reason || 'Cannot craft');
+    btn.textContent = check.ok ? '⚗ CRAFT' : `⚗ ${check.reason ?? 'Cannot craft'}`;
+  });
 }
 
 function _updateCounts() {

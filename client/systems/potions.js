@@ -63,6 +63,8 @@ let _active = {};
 export function activatePotion(type) {
   const cat = POTION_CATEGORY[type];
   if (!cat) return false;
+  // Prevent crafting a potion if one in the same category is already active
+  if (_get(cat)) return false;
   _active[cat] = { type, expiresAt: Date.now() + POTION_DURATION_MS };
   return true;
 }
