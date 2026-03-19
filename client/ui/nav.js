@@ -6,8 +6,9 @@ import { SKILLS } from '../data/skills.js';
 
 let _glowTick = 0;
 // Tracks the highest weapon index the player could buy when they last opened the panel.
-// Glow re-enables only when a BETTER weapon (higher index) becomes purchasable.
-let _lastSeenBestBuyableIdx = -1;
+// Persisted in localStorage so a page refresh doesn't re-trigger the glow spuriously.
+const _LS_KEY = 'rwk_weaponsSeen';
+let _lastSeenBestBuyableIdx = parseInt(localStorage.getItem(_LS_KEY) ?? '-1', 10);
 
 function _getBestBuyableWeaponIdx() {
   let best = -1;
@@ -22,6 +23,7 @@ function _getBestBuyableWeaponIdx() {
 /** Called by weapons.js whenever the shop panel renders its contents. */
 export function markWeaponsSeen() {
   _lastSeenBestBuyableIdx = _getBestBuyableWeaponIdx();
+  localStorage.setItem(_LS_KEY, String(_lastSeenBestBuyableIdx));
 }
 
 export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
