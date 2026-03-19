@@ -4,7 +4,6 @@ import { WEAPONS, AREAS } from '../data/config.js';
 import { canBuyNext } from '../systems/skills.js';
 import { SKILLS } from '../data/skills.js';
 
-let _shopOpen = false;
 let _glowTick = 0;
 // Tracks the highest weapon index the player could buy when they last opened the panel.
 // Glow re-enables only when a BETTER weapon (higher index) becomes purchasable.
@@ -18,6 +17,11 @@ function _getBestBuyableWeaponIdx() {
     }
   });
   return best;
+}
+
+/** Called by weapons.js whenever the shop panel renders its contents. */
+export function markWeaponsSeen() {
+  _lastSeenBestBuyableIdx = _getBestBuyableWeaponIdx();
 }
 
 export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
@@ -68,11 +72,6 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
   `;
 
   document.getElementById('nav-weapons').addEventListener('click', () => {
-    _shopOpen = !_shopOpen;
-    // When opening the panel, record the best weapon available right now.
-    // The glow will only come back if something BETTER becomes buyable later.
-    if (_shopOpen) _lastSeenBestBuyableIdx = _getBestBuyableWeaponIdx();
-    document.getElementById('nav-weapons').classList.toggle('active', _shopOpen);
     onShopToggle();
   });
 

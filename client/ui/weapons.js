@@ -1,5 +1,6 @@
 import { WEAPONS }                        from '../data/config.js';
 import { player, tryUnlockWeapon, equipWeapon, fmt } from '../systems/player.js';
+import { markWeaponsSeen }               from '../ui/nav.js';
 
 let _panelOpen = false;
 
@@ -31,6 +32,10 @@ export function refreshShop() {
   const meta = document.getElementById('shop-meta');
   const list = document.getElementById('shop-list');
   if (!list) return;
+
+  // Snapshot best-buyable every time the panel renders — this is the source of truth
+  // for the nav glow. Works regardless of how the panel was opened or closed.
+  markWeaponsSeen();
 
   meta.textContent = `Level ${player.level}  ·  ${fmt(player.gold)} gp`;
   list.innerHTML   = '';
