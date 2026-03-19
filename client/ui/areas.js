@@ -1,5 +1,6 @@
 import { AREAS }            from '../data/config.js';
 import { player, travelTo, fmt } from '../systems/player.js';
+import { saveNow }          from '../systems/save.js';
 
 let _panelOpen = false;
 let _onTravel  = null;
@@ -94,7 +95,7 @@ export function rebuildTravelList() {
     btn.addEventListener('click', () => {
       const ok = travelTo(parseInt(btn.dataset.i));
       if (ok && _onTravel) _onTravel();
-      if (ok) rebuildTravelList();
+      if (ok) { rebuildTravelList(); saveNow(); }
     });
   });
 }
