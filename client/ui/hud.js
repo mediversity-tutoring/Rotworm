@@ -1,6 +1,7 @@
 import { player, getWeapon, settings, fmt } from '../systems/player.js';
 import { AREAS, totalExpAt } from '../data/config.js';
 import { apiLogout }         from '../systems/auth.js';
+import { saveNow }           from '../systems/save.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
@@ -110,6 +111,7 @@ export function buildHud(username) {
 
   // Logout
   document.getElementById('logout-btn').addEventListener('click', async () => {
+    await saveNow();
     await apiLogout();
     window.location.reload();
   });
