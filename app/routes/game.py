@@ -142,7 +142,8 @@ def _skill_requirements_met(skill_levels: dict, skill_id: str) -> bool:
 
 
 def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
-                         effective_clicks: int, momentum_mult: float = 0.0):
+                         effective_clicks: int, momentum_mult: float = 0.0,
+                         wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
     Returns (gold, exp, kills_float) from manual click attacks.
     Mirrors client combat.js tryAttack logic in aggregate form.
@@ -168,8 +169,14 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
 
     kills_per_click = click_dmg / area['maxHp']
 
-    gold_mult = 1 + 0.05 * lv('B1')
-    exp_mult  = 1 + 0.05 * lv('B2')
+    # K7/K8: extra hits per click (swept attack + whirlwind double)
+    # K7 adds a 3%/level chance to hit a second monster; K8 can double that hit
+    k7_extra = 0.03 * lv('K7') * (1 + 0.02 * lv('K8'))
+    kills_per_click *= (1 + k7_extra)
+
+    # Gold/exp multipliers — additive formula matching client skills.js goldMult/expMult
+    gold_mult = 1 + 0.05 * lv('B1') + wealth_bonus
+    exp_mult  = 1 + 0.05 * lv('B2') + wisdom_bonus
     avg_gold  = (area['goldMin'] + area['goldMax']) / 2
 
     total_kills = kills_per_click * effective_clicks
@@ -178,7 +185,9 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
             total_kills)
 
 
-def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int):
+def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int,
+                          swiftness_cdr: float = 0.0, madness_active: bool = False,
+                          wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
     Returns (gold_per_sec, exp_per_sec) based on the player's frozen state.
     All from server-authoritative data — no client input trusted here.
@@ -188,6 +197,8 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
       - Fireball: dmg_pct * casts_per_sec * avg_monsters_hit = effective kills/sec
       - Magic Missile: dmg_pct * casts_per_sec * targets = effective kills/sec
       - Multiply kills/sec by monster gold/exp, apply B1/B2 multipliers
+      - swiftness_cdr: reduces all cooldowns (Potion of Swiftness)
+      - madness_active: adds 5 more monsters on screen (Potion of Madness)
     """
     def lv(skill_id):
         return int(skill_levels.get(skill_id, 0))
@@ -202,7 +213,8 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     weapon = _WEAPONS[w_idx]
 
     avg_dmg      = (weapon['minDmg'] + weapon['maxDmg']) / 2
-    auto_cd_s    = max(0.2, (700 - 50 * a1) / 1000)          # seconds
+    # Swiftness CDR reduces the cooldown, so attacks fire faster
+    auto_cd_s    = max(0.2, (700 - 50 * a1) / 1000 * (1 - swiftness_cdr))
     atk_dmg_mult = (1 + 0.1 * lv('A2')) * (1 + 0.1 * lv('A4'))
     effective_dmg = avg_dmg * atk_dmg_mult
 
@@ -217,24 +229,25 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     # Fireball contribution (C1 unlocks it)
     fb_kills_per_s = 0.0
     if lv('C1') > 0:
-        fb_cd_s    = max(10.0, (20000 - 1000 * lv('C2')) / 1000)
+        fb_cd_s    = max(10.0, (20000 - 1000 * lv('C2')) / 1000 * (1 - swiftness_cdr))
         fb_dmg_pct = (5 + 5 * lv('C1')) / 100
-        # Assume 3 monsters in range on average (matches client)
-        fb_monsters = 3
+        # Madness adds 5 extra monsters on screen — more fireball targets
+        fb_monsters = 3 + (5 if madness_active else 0)
         fb_kills_per_s = (fb_dmg_pct * fb_monsters) / fb_cd_s
 
     # Magic Missile contribution (S1 unlocks it)
     mm_kills_per_s = 0.0
     if lv('S1') > 0:
-        mm_cd_s    = max(2.0, (15000 - 500 * lv('S1') - 500 * lv('S2')) / 1000)
+        mm_cd_s    = max(2.0, (15000 - 500 * lv('S1') - 500 * lv('S2')) / 1000 * (1 - swiftness_cdr))
         mm_dmg_pct = 0.07 * lv('S1')
         mm_targets = 1 + math.floor(0.5 * lv('S2'))
         mm_kills_per_s = (mm_dmg_pct * mm_targets) / mm_cd_s
 
     total_kills_per_s = auto_kills_per_s + fb_kills_per_s + mm_kills_per_s
 
-    gold_mult   = 1 + 0.05 * lv('B1')
-    exp_mult    = 1 + 0.05 * lv('B2')
+    # Gold/exp multipliers — additive formula matching client skills.js goldMult/expMult
+    gold_mult   = 1 + 0.05 * lv('B1') + wealth_bonus
+    exp_mult    = 1 + 0.05 * lv('B2') + wisdom_bonus
     avg_gold    = (area['goldMin'] + area['goldMax']) / 2
 
     gold_per_s = total_kills_per_s * avg_gold * gold_mult
@@ -283,9 +296,11 @@ def save():
     settings_obj  = data.get('settings', {})
     settings_json = json.dumps(settings_obj if isinstance(settings_obj, dict) else {})
 
-    # Determine potion bonuses for server-side computation
-    wealth_bonus = 0.0
-    wisdom_bonus = 0.0
+    # Parse potion bonuses for server-side computation
+    wealth_bonus   = 0.0
+    wisdom_bonus   = 0.0
+    swiftness_cdr  = 0.0
+    madness_active = False
     if isinstance(potions_obj, list):
         now_ms = int(time.time() * 1000)
         for p in potions_obj:
@@ -294,7 +309,7 @@ def save():
             exp_at = int(p.get('expiresAt', 0) or 0)
             if exp_at <= now_ms:
                 continue
-            t = str(p.get('type', '')).toLowerCase()
+            t = str(p.get('type', '')).lower()  # .lower() is Python — was accidentally .toLowerCase() (JS)
             if t.startswith('wealth'):
                 if t.endswith('large'):
                     wealth_bonus = max(wealth_bonus, 0.5)
@@ -309,6 +324,15 @@ def save():
                     wisdom_bonus = max(wisdom_bonus, 0.35)
                 else:
                     wisdom_bonus = max(wisdom_bonus, 0.25)
+            elif t.startswith('swiftness'):
+                if t.endswith('large'):
+                    swiftness_cdr = max(swiftness_cdr, 0.10)
+                elif t.endswith('medium'):
+                    swiftness_cdr = max(swiftness_cdr, 0.07)
+                else:
+                    swiftness_cdr = max(swiftness_cdr, 0.05)
+            elif t == 'madness':
+                madness_active = True
 
     # ── Load previous authoritative state from DB ─────────────────────
     try:
@@ -379,9 +403,13 @@ def save():
             _cheat_log.pop(0)
 
     # ── Time-based gains (auto-attack + spells) ───────────────────────
-    gold_per_s, exp_per_s = _compute_offline_rate(skill_levels, weapon_index, area_index)
-    time_gold = int(gold_per_s * elapsed * (1 + wealth_bonus))
-    time_exp  = int(exp_per_s  * elapsed * (1 + wisdom_bonus))
+    gold_per_s, exp_per_s = _compute_offline_rate(
+        skill_levels, weapon_index, area_index,
+        swiftness_cdr=swiftness_cdr, madness_active=madness_active,
+        wealth_bonus=wealth_bonus, wisdom_bonus=wisdom_bonus,
+    )
+    time_gold = int(gold_per_s * elapsed)
+    time_exp  = int(exp_per_s  * elapsed)
 
     # Estimate kills from time-based gains (for totalKills leaderboard)
     area_now = _AREAS[min(area_index, len(_AREAS) - 1)]
@@ -391,9 +419,8 @@ def save():
 
     # ── Click-based gains (manual attacks) ───────────────────────────
     click_gold, click_exp, click_kills = _compute_click_gains(
-        skill_levels, weapon_index, area_index, effective_clicks, momentum_mult)
-    click_gold = int(click_gold * (1 + wealth_bonus))
-    click_exp  = int(click_exp  * (1 + wisdom_bonus))
+        skill_levels, weapon_index, area_index, effective_clicks, momentum_mult,
+        wealth_bonus=wealth_bonus, wisdom_bonus=wisdom_bonus)
 
     # ── Apply all gains ───────────────────────────────────────────────
     gold          += time_gold + click_gold
