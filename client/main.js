@@ -5,7 +5,7 @@
 import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack }                                         from './systems/combat.js';
-import { loadState, player, resetProgress,
+import { loadState, player, resetProgress, gainExp,
          settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
@@ -509,6 +509,26 @@ async function init() {
 
   // Wire stopPropagation AFTER all panels have been appended to the DOM
   wirePanelClickGuards();
+
+  // ── Dev/test helpers (only in non-production builds) ──────────────
+  // Usage: __debug.gold(5000) etc. in the browser console.
+  if (window.location.hostname !== 'rotworm-killer.up.railway.app') {
+    window.__debug = {
+      gold:   (n) => { player.gold += n; },
+      exp:    (n) => { for (let i = 0; i < n; i++) gainExp(1); },
+      level:  (n) => { for (let i = 0; i < n; i++) gainExp(player.expToNext - player.exp); },
+      clicks: (n) => { player.totalClicks += n; },
+      killAll: ()  => { monsters.forEach(e => e.m.alive && e.m.takeDamage(e.m.hp)); },
+      status: ()   => console.log(`Level ${player.level} | EXP ${player.exp}/${player.expToNext} | Gold ${player.gold} | Clicks ${player.totalClicks}`),
+    };
+    console.log('%c[debug] __debug helpers available', 'color:#44ff88');
+    console.log('  __debug.gold(n)    — add n gold');
+    console.log('  __debug.exp(n)     — add n raw exp');
+    console.log('  __debug.level(n)   — gain n levels');
+    console.log('  __debug.clicks(n)  — add n to click counter');
+    console.log('  __debug.killAll()  — kill all monsters on screen');
+    console.log('  __debug.status()   — print current player state');
+  }
 }
 
 init();
