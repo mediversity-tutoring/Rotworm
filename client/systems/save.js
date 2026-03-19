@@ -1,4 +1,4 @@
-import { getSerializable, loadState, clearSaveState } from './player.js';
+import { getSerializable, loadState, clearSaveState, player } from './player.js';
 import { serializePotions } from './potions.js';
 import { apiSave }          from './auth.js';
 
@@ -42,10 +42,20 @@ export async function saveNow() {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       const res = await apiSave(state);
-      // Snap client state to the server's authoritative response, then clear the queue
       if (res && res.ok && res.state) {
-        loadState(res.state);
-        clearSaveState();
+        // Anti-rollback guard: if the server returns a lower level than the client
+        // currently holds, refuse the snap. This protects players from server-side
+        // computation bugs or stale DB state (e.g. saves that failed while potions
+        // were active). The action queue is always cleared so purchases stay in sync.
+        if (res.state.level < player.level) {
+          console.warn(
+            `[Save] Server returned level ${res.state.level} but client is level ${player.level} — refusing level rollback, keeping client state.`
+          );
+          clearSaveState();
+        } else {
+          loadState(res.state);
+          clearSaveState();
+        }
       }
       return;
     } catch (err) {
