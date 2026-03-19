@@ -189,7 +189,7 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
                    skill_levels, prev_row, now):
     """Returns None if valid, or an error string describing the violation."""
     # ── State consistency ──
-    if level < 1 or level > 500:
+    if level < 1 or level > 1000:
         return 'Invalid level'
     if exp < 0 or exp >= _exp_for_level(level):
         return 'EXP out of range for level'
@@ -241,7 +241,8 @@ def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
 
     # EXP rate check
     exp_gained = _total_exp_at(level, exp) - _total_exp_at(prev_level, prev_exp)
-    if exp_gained < 0:
+    # Allow a small negative delta: level-up timing means exp briefly looks lower
+    if exp_gained < -_total_exp_for(max(1, level)):  # tolerance: one full level's worth
         return 'EXP went backwards'
     if exp_gained > elapsed * max_exp_per_s:
         return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s, cap {int(max_exp_per_s)}/s)'
@@ -529,6 +530,23 @@ def load():
         gps, eps   = _compute_offline_rate(skill_levels, w_index, area_index)
         offline_gold = int(gps * elapsed_s)
         offline_exp  = int(eps * elapsed_s)
+
+    # Apply offline gains directly to the DB now so the next save()
+    # sees the updated prev_state and doesn't re-validate them as fresh gains.
+    if offline_gold > 0 or offline_exp > 0:
+        new_gold = int(row['gold']) + offline_gold
+        # Compute new level+exp after offline exp
+        new_level = int(row['level'])
+        new_exp   = int(row['exp']) + offline_exp
+        while new_exp >= _exp_for_level(new_level):
+            new_exp   -= _exp_for_level(new_level)
+            new_level += 1
+        execute(
+            'UPDATE player_state SET gold=?, level=?, exp=?, last_saved=? WHERE user_id=?',
+            [new_gold, new_level, new_exp, now, session['user_id']],
+        )
+        # Also reset last_save rate-limiter so the immediate post-load save goes through
+        _last_save.pop(session['user_id'], None)
 
     return jsonify({
         'level':           int(row['level']),
