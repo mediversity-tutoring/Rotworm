@@ -243,102 +243,6 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     return gold_per_s, exp_per_s
 
 
-def _validate_save(level, exp, gold, w_index, unlocked_list, area_index,
-                   max_area_index, total_kills, total_gold, total_clicks,
-                   skill_levels, prev_row, now):
-    """Returns None if valid, or an error string describing the violation."""
-    # ── State consistency ──
-    if level < 1 or level > 1000:
-        return 'Invalid level'
-    if exp < 0 or exp >= _exp_for_level(level):
-        return 'EXP out of range for level'
-    if gold < 0:
-        return 'Negative gold'
-    if 0 not in unlocked_list:
-        return 'Missing starter weapon'
-    if w_index not in unlocked_list:
-        return 'Equipped weapon not unlocked'
-    for idx in unlocked_list:
-        if idx < 0 or idx >= len(_WEAPONS):
-            return f'Invalid weapon index {idx}'
-        if _WEAPONS[idx]['level'] > level:
-            return f'Weapon {idx} requires level {_WEAPONS[idx]["level"]}'
-
-    # ── Area consistency ──
-    if not (0 <= area_index <= max_area_index < len(_AREAS)):
-        return 'Invalid area indices'
-    if _AREAS[max_area_index]['minLevel'] > level:
-        return f'Area {max_area_index} requires level {_AREAS[max_area_index]["minLevel"]}'
-
-    # ── Delta validation (skip on first-ever save) ──
-    if prev_row is None:
-        return None
-
-    prev_level    = int(prev_row['level'])
-    prev_exp      = int(prev_row['exp'])
-    prev_gold     = int(prev_row['gold'])
-    prev_unlocked = json.loads(prev_row['unlocked_weapons'])
-    prev_saved    = int(prev_row['last_saved'])
-
-    elapsed = max(1, now - prev_saved)
-
-    # ── Compute player-specific rate caps ──
-    # Use their actual build at the time of the PREVIOUS save so they can't
-    # inflate their own cap by claiming high skills they just cheated in.
-    prev_skills     = json.loads(prev_row.get('skill_levels', '{}'))
-    prev_weapon_idx = int(prev_row.get('weapon_index', 0) or 0)
-    prev_area_idx   = int(prev_row.get('area_index',   0) or 0)
-    computed_gold_s, computed_exp_s = _compute_offline_rate(
-        prev_skills, prev_weapon_idx, prev_area_idx)
-    # Multiplier covers: manual clicking (K1-K12), potions, spell burst, rounding.
-    # Floor covers pure-click players who haven't unlocked A1 yet.
-    _RATE_MULT       = 8
-    _CLICK_GOLD_FLOOR = 50     # gold/sec — floor for early/skill-less players
-    _CLICK_EXP_FLOOR  = 150    # exp/sec  — same
-    max_gold_per_s = max(_CLICK_GOLD_FLOOR, computed_gold_s * _RATE_MULT)
-    max_exp_per_s  = max(_CLICK_EXP_FLOOR,  computed_exp_s  * _RATE_MULT)
-
-    # EXP rate check
-    exp_gained = _total_exp_at(level, exp) - _total_exp_at(prev_level, prev_exp)
-    # Allow a small negative delta: level-up timing means exp briefly looks lower
-    if exp_gained < -_total_exp_for(max(1, level)):  # tolerance: one full level's worth
-        return 'EXP went backwards'
-    if exp_gained > elapsed * max_exp_per_s:
-        return f'EXP gain rate exceeded ({exp_gained} in {elapsed}s, cap {int(max_exp_per_s)}/s)'
-
-    # Gold rate check (credit gold spent on newly-unlocked weapons + area travel + skills)
-    newly_unlocked = set(unlocked_list) - set(prev_unlocked)
-    gold_spent = sum(_WEAPONS[i]['cost'] for i in newly_unlocked
-                     if 0 <= i < len(_WEAPONS))
-    prev_max_area   = int(prev_row.get('max_area_index', 0))
-    for ai in range(prev_max_area + 1, max_area_index + 1):
-        if 0 <= ai < len(_AREAS):
-            gold_spent += _AREAS[ai].get('cost', 0)
-    # Credit gold spent on skill upgrades
-    for sid, new_lvl in skill_levels.items():
-        new_lvl = int(new_lvl)
-        old_lvl = int(prev_skills.get(sid, 0))
-        if new_lvl > old_lvl:
-            gold_spent += _skill_upgrade_cost(sid, old_lvl, new_lvl)
-    gold_gained = (gold - prev_gold) + gold_spent
-    if gold_gained < -1:
-        return 'Gold anomaly'
-    if gold_gained > elapsed * max_gold_per_s:
-        return f'Gold gain rate exceeded ({int(gold_gained)} in {elapsed}s, cap {int(max_gold_per_s)}/s)'
-
-    # ── Totals must never decrease ──
-    prev_kills  = int(prev_row.get('total_kills',  0) or 0)
-    prev_tgold  = int(prev_row.get('total_gold',   0) or 0)
-    prev_clicks = int(prev_row.get('total_clicks', 0) or 0)
-    if total_kills < prev_kills:
-        return f'total_kills decreased ({total_kills} < {prev_kills})'
-    if total_gold < prev_tgold:
-        return f'total_gold decreased ({total_gold} < {prev_tgold})'
-    if total_clicks < prev_clicks:
-        return f'total_clicks decreased ({total_clicks} < {prev_clicks})'
-
-    return None
-
 
 @game_bp.route('/api/save', methods=['POST'])
 def save():
@@ -423,6 +327,26 @@ def save():
     # Cap clicks at the human-achievable maximum (10 clicks/sec with max K5)
     clicks_delta     = max(0, total_clicks_claimed - total_clicks_db)
     effective_clicks = min(clicks_delta, int(elapsed * 10))
+
+    # ── Passive suspicion logging (never blocks the save) ────────────
+    # Flag if the client claimed more than 3× the human-possible click rate.
+    # The excess is silently discarded above; this is just for visibility.
+    _SUSPICIOUS_CLICK_FACTOR = 3
+    if clicks_delta > int(elapsed * 10) * _SUSPICIOUS_CLICK_FACTOR:
+        username = session.get('username', f'uid:{user_id}')
+        note = (f'Suspicious click rate: claimed {clicks_delta} clicks '
+                f'in {elapsed}s (cap {int(elapsed * 10)})')
+        print(f'[SUSPICIOUS] user_id={user_id} ({username}): {note}', flush=True)
+        _cheat_log.append({
+            'user_id':   user_id,
+            'username':  username,
+            'violation': note,
+            'gold':      gold,
+            'level':     level,
+            'ts':        now,
+        })
+        if len(_cheat_log) > _CHEAT_LOG_MAX:
+            _cheat_log.pop(0)
 
     # ── Time-based gains (auto-attack + spells) ───────────────────────
     gold_per_s, exp_per_s = _compute_offline_rate(skill_levels, weapon_index, area_index)
