@@ -5,6 +5,7 @@
 import { SKILLS, SKILL_COLS } from '../data/skills.js';
 import { buySkill, getLevel, canBuyNext, requirementsMet } from '../systems/skills.js';
 import { player, fmt } from '../systems/player.js';
+import { saveNow } from '../systems/save.js';
 
 const COL_TITLES = ['⚔ Auto / Physical', '🔥 Spells / Magic', '💰 Economy'];
 
@@ -109,7 +110,7 @@ export function rebuildSkillTree() {
     // Wire buy buttons for this column
     body.querySelectorAll('[data-id]').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (buySkill(btn.dataset.id)) rebuildSkillTree();
+        if (buySkill(btn.dataset.id)) { rebuildSkillTree(); saveNow(); }
       });
     });
   });

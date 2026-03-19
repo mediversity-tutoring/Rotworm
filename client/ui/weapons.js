@@ -1,6 +1,7 @@
 import { WEAPONS }                        from '../data/config.js';
 import { player, tryUnlockWeapon, equipWeapon, fmt } from '../systems/player.js';
 import { markWeaponsSeen }               from '../ui/nav.js';
+import { saveNow }                        from '../systems/save.js';
 
 let _panelOpen = false;
 
@@ -86,6 +87,7 @@ export function refreshShop() {
       if (res.ok) {
         equipWeapon(idx);
         refreshShop();
+        saveNow();
       }
     });
   });
