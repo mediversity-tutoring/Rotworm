@@ -274,11 +274,41 @@ def save():
     except (ValueError, TypeError):
         return jsonify({'error': 'Invalid payload'}), 400
 
-    potions_json = json.dumps(data.get('potions', {}))
-    essences_raw = data.get('essences', {})
+    potions_obj   = data.get('potions', {})
+    potions_json  = json.dumps(potions_obj)
+    essences_raw  = data.get('essences', {})
     essences_json = json.dumps(essences_raw if isinstance(essences_raw, dict) else {})
-    boss_cores   = max(0, int(data.get('bossCores', 0)))
-    uber_cores   = max(0, int(data.get('uberCores', 0)))
+    boss_cores    = max(0, int(data.get('bossCores', 0)))
+    uber_cores    = max(0, int(data.get('uberCores', 0)))
+    settings_obj  = data.get('settings', {})
+    settings_json = json.dumps(settings_obj if isinstance(settings_obj, dict) else {})
+
+    # Determine potion bonuses for server-side computation
+    wealth_bonus = 0.0
+    wisdom_bonus = 0.0
+    if isinstance(potions_obj, list):
+        now_ms = int(time.time() * 1000)
+        for p in potions_obj:
+            if not isinstance(p, dict):
+                continue
+            exp_at = int(p.get('expiresAt', 0) or 0)
+            if exp_at <= now_ms:
+                continue
+            t = str(p.get('type', '')).toLowerCase()
+            if t.startswith('wealth'):
+                if t.endswith('large'):
+                    wealth_bonus = max(wealth_bonus, 0.5)
+                elif t.endswith('medium'):
+                    wealth_bonus = max(wealth_bonus, 0.35)
+                else:
+                    wealth_bonus = max(wealth_bonus, 0.25)
+            elif t.startswith('wisdom'):
+                if t.endswith('large'):
+                    wisdom_bonus = max(wisdom_bonus, 0.5)
+                elif t.endswith('medium'):
+                    wisdom_bonus = max(wisdom_bonus, 0.35)
+                else:
+                    wisdom_bonus = max(wisdom_bonus, 0.25)
 
     # ── Load previous authoritative state from DB ─────────────────────
     try:
@@ -350,8 +380,8 @@ def save():
 
     # ── Time-based gains (auto-attack + spells) ───────────────────────
     gold_per_s, exp_per_s = _compute_offline_rate(skill_levels, weapon_index, area_index)
-    time_gold = int(gold_per_s * elapsed)
-    time_exp  = int(exp_per_s  * elapsed)
+    time_gold = int(gold_per_s * elapsed * (1 + wealth_bonus))
+    time_exp  = int(exp_per_s  * elapsed * (1 + wisdom_bonus))
 
     # Estimate kills from time-based gains (for totalKills leaderboard)
     area_now = _AREAS[min(area_index, len(_AREAS) - 1)]
@@ -362,6 +392,8 @@ def save():
     # ── Click-based gains (manual attacks) ───────────────────────────
     click_gold, click_exp, click_kills = _compute_click_gains(
         skill_levels, weapon_index, area_index, effective_clicks, momentum_mult)
+    click_gold = int(click_gold * (1 + wealth_bonus))
+    click_exp  = int(click_exp  * (1 + wisdom_bonus))
 
     # ── Apply all gains ───────────────────────────────────────────────
     gold          += time_gold + click_gold
@@ -438,10 +470,10 @@ def save():
             """
             INSERT INTO player_state
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
-                 area_index, max_area_index, skill_levels, essences,
+                 area_index, max_area_index, skill_levels, essences, settings,
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -452,6 +484,7 @@ def save():
                 max_area_index   = excluded.max_area_index,
                 skill_levels     = excluded.skill_levels,
                 essences         = excluded.essences,
+                settings         = excluded.settings,
                 boss_cores       = excluded.boss_cores,
                 uber_cores       = excluded.uber_cores,
                 total_kills      = excluded.total_kills,
@@ -462,7 +495,7 @@ def save():
                 last_saved       = excluded.last_saved
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
-             area_index, max_area_index, skill_levels_json, essences_json,
+             area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now],
         )
@@ -490,6 +523,7 @@ def save():
             'maxAreaIndex':    max_area_index,
             'skillLevels':     skill_levels,
             'momentumMult':    momentum_mult,
+            'settings':        settings_obj if isinstance(settings_obj, dict) else {},
             'essences':        essences_raw if isinstance(essences_raw, dict) else {},
             'bossCores':       boss_cores,
             'uberCores':       uber_cores,
@@ -652,8 +686,9 @@ def load():
         'areaIndex':       area_index,
         'maxAreaIndex':    int(row.get('max_area_index', 0) or 0),
         'skillLevels':     skill_levels,
-        'essences':        json.loads(row.get('essences') or '{}'),
         'momentumMult':    float(row.get('momentum_mult') or 0),
+        'settings':        json.loads(row.get('settings') or '{}'),
+        'essences':        json.loads(row.get('essences') or '{}'),
         'bossCores':       int(row.get('boss_cores',  0) or 0),
         'uberCores':       int(row.get('uber_cores',  0) or 0),
         'totalKills':      int(row.get('total_kills',  0) or 0),

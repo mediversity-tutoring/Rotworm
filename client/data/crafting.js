@@ -5,6 +5,8 @@
  * All potions last 5 minutes (see potions.js).
  */
 
+import { getActivePotions, POTION_CATEGORY } from '../systems/potions.js';
+
 export const CRAFTING_RECIPES = {
 
   // ── Tier 1 – Small Potions (Level 8+) ─────────────────────────────
@@ -166,6 +168,13 @@ export function canCraft(type, player) {
   if (player.level < recipe.levelReq)  return { ok: false, reason: `Requires level ${recipe.levelReq}` };
   if (player.gold  < recipe.goldCost)  return { ok: false, reason: 'Not enough gold' };
 
+  // Prevent crafting a potion while another potion in the same category is active.
+  const active = getActivePotions();
+  const cat    = POTION_CATEGORY[type];
+  if (cat && active[cat]) {
+    return { ok: false, reason: 'Potion already active' };
+  }
+
   const ing = getActiveRecipe(type);
   for (const key of ['green', 'blue', 'yellow', 'red']) {
     const need = ing[key] ?? 0;
@@ -196,7 +205,17 @@ export function consumeCraftingMaterials(type, player) {
   player.bossCores = (player.bossCores ?? 0) - (ing.bossCore ?? 0);
   player.uberCores = (player.uberCores ?? 0) - (ing.uberCore ?? 0);
 }
-
+/** Refund crafting costs after a failed craft attempt. */
+export function refundCraftingMaterials(type, player) {
+  const recipe = CRAFTING_RECIPES[type];
+  const ing    = getActiveRecipe(type);
+  player.gold += recipe.goldCost;
+  for (const key of ['green', 'blue', 'yellow', 'red']) {
+    player.essences[key] = (player.essences[key] ?? 0) + (ing[key] ?? 0);
+  }
+  player.bossCores = (player.bossCores ?? 0) + (ing.bossCore ?? 0);
+  player.uberCores = (player.uberCores ?? 0) + (ing.uberCore ?? 0);
+}
 // ── Ingredient label helpers ─────────────────────────────────────────
 
 const ESSENCE_LABELS = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };

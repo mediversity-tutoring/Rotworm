@@ -6,6 +6,10 @@ import { SKILLS } from '../data/skills.js';
 
 let _shopOpen = false;
 let _glowTick = 0;
+let _weaponsSeen = false;           // has player opened weapons panel since last state change
+let _prevGold = 0;
+let _prevLevel = 0;
+let _prevUnlockedCount = 0;
 
 export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
   const col = document.getElementById('nav-col');
@@ -56,6 +60,7 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
 
   document.getElementById('nav-weapons').addEventListener('click', () => {
     _shopOpen = !_shopOpen;
+    _weaponsSeen = true; // visiting weapons panel clears the glow until state changes
     document.getElementById('nav-weapons').classList.toggle('active', _shopOpen);
     onShopToggle();
   });
@@ -98,11 +103,20 @@ export function refreshNavCol() {
   // Glow check — run once per second
   if (++_glowTick % 60 !== 0) return;
 
+  // Reset seen state if the player's buying power changed
+  const unlockedCount = player.unlockedWeapons.size;
+  if (player.gold !== _prevGold || player.level !== _prevLevel || unlockedCount !== _prevUnlockedCount) {
+    _weaponsSeen = false;
+    _prevGold = player.gold;
+    _prevLevel = player.level;
+    _prevUnlockedCount = unlockedCount;
+  }
+
   const weaponsBtn = document.getElementById('nav-weapons');
   const travelBtn  = document.getElementById('nav-travel');
   const skillsBtn  = document.getElementById('nav-skills');
 
-  if (weaponsBtn && !weaponsBtn.classList.contains('active')) {
+  if (weaponsBtn && !weaponsBtn.classList.contains('active') && !_weaponsSeen) {
     const canBuyWeapon = WEAPONS.some((w, i) =>
       !player.unlockedWeapons.has(i) && player.level >= w.level && player.gold >= w.cost
     );
