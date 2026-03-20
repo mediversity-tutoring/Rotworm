@@ -5,15 +5,16 @@ import { saveNow }           from '../systems/save.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
+import { buildRegisterModal } from './auth.js';
 
 let _lastWeaponIndex = -1;
 let _lastPotionKey   = '';  // cache key to avoid per-frame potion innerHTML rebuild
 
-export function buildHud(username) {
+export function buildHud(username, isGuest = false) {
   document.getElementById('hud').innerHTML = `
     <div class="hud-section">
       <div class="hud-title">Character</div>
-      <div class="hud-username">${username}</div>
+      <div class="hud-username">${isGuest ? '<span class="hud-guest-badge">GUEST</span>' : username}</div>
       <div class="hud-row"><span class="hud-label">Level</span><span id="hud-level-val">1</span></div>
       <div class="hud-row"><span class="hud-label">EXP</span><span id="hud-exp-val">0 / 100</span></div>
       <div class="hud-bar-wrap"><div id="hud-exp-fill" class="hud-exp-fill"></div></div>
@@ -79,7 +80,10 @@ export function buildHud(username) {
     <div class="hud-divider"></div>
 
     <div class="hud-section">
-      <button id="logout-btn" class="hud-btn hud-btn-danger">Logout</button>
+      ${isGuest
+        ? `<button id="save-progress-btn" class="hud-btn hud-btn-accent">Save Progress</button>`
+        : `<button id="logout-btn" class="hud-btn hud-btn-danger">Logout</button>`
+      }
     </div>
 
     <div class="hud-divider"></div>
@@ -109,12 +113,22 @@ export function buildHud(username) {
     </div>
   `;
 
-  // Logout
-  document.getElementById('logout-btn').addEventListener('click', async () => {
-    await saveNow();
-    await apiLogout();
-    window.location.reload();
-  });
+  if (isGuest) {
+    document.getElementById('save-progress-btn').addEventListener('click', async () => {
+      const registered = await buildRegisterModal();
+      if (registered) {
+        await saveNow();
+        location.reload();
+      }
+    });
+  } else {
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await saveNow();
+      await apiLogout();
+      window.location.reload();
+    });
+  }
 
   // Display toggles
   const FMT_CYCLE  = ['abbr', 'comma', 'euro'];

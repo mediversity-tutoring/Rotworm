@@ -1,0 +1,59 @@
+CAP ANALYSIS — what each player profile can earn per 60s save window
+========================================================================
+  Floor: 300 gold/s, 1000 exp/s  |  Multiplier: 8x over computed rate
+========================================================================
+
+  Lv 1  no skills
+    Real rate:  ~       0 gold/s  ~        0 exp/s
+    Cap source:  floor
+    Max/save:      18,000 gold         60,000 exp
+    Real/save:          0 gold              0 exp   (cap is 18000x real)
+
+  Lv 8  A1=1
+    Real rate:  ~       4 gold/s  ~        8 exp/s
+    Cap source:  floor
+    Max/save:      18,000 gold         60,000 exp
+    Real/save:        242 gold            462 exp   (cap is 74x real)
+
+  Lv 20 A1=3 A2=2
+    Real rate:  ~      10 gold/s  ~       20 exp/s
+    Cap source:  floor
+    Max/save:      18,000 gold         60,000 exp
+    Real/save:        619 gold          1,178 exp   (cap is 29x real)
+
+  Lv 35 A1=5 A2=3
+    Real rate:  ~      16 gold/s  ~       37 exp/s
+    Cap source:  floor
+    Max/save:      18,000 gold         60,000 exp
+    Real/save:        962 gold          2,220 exp   (cap is 19x real)
+
+  Lv 50 A1=7 A2=5 C1=2 B1=2
+    Real rate:  ~      46 gold/s  ~      100 exp/s
+    Cap source:  computed (46/s x8)
+    Max/save:      22,165 gold         60,000 exp
+    Real/save:      2,771 gold          6,003 exp   (cap is 8x real)
+
+  Lv 80 A1=9 A2=7 +spells
+    Real rate:  ~     121 gold/s  ~      401 exp/s
+    Cap source:  computed (121/s x8)
+    Max/save:      58,300 gold        192,390 exp
+    Real/save:      7,288 gold         24,049 exp   (cap is 8x real)
+
+  Lv 120 fully invested
+    Real rate:  ~     526 gold/s  ~    1,739 exp/s
+    Cap source:  computed (526/s x8)
+    Max/save:     252,340 gold        834,664 exp
+    Real/save:     31,543 gold        104,333 exp   (cap is 8x real)
+
+  Lv 175 near-max area 7
+    Real rate:  ~   1,819 gold/s  ~    8,002 exp/s
+    Cap source:  computed (1819/s x8)
+    Max/save:     872,928 gold      3,840,883 exp
+    Real/save:    109,116 gold        480,110 exp   (cap is 8x real)
+
+========================================================================
+VERDICT:
+  - Early/mid players (lv1-50) all hit the 300 gold/s FLOOR.
+  - Cap of 18,000 gold/save is ~25-30x their actual rate.
+  - A cheater at lv20 can still add ~17,999 gold per minute.
+  - vs old cap: 3,000,000/save — so this is 166x tighter early game.

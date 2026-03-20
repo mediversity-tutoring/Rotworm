@@ -2,9 +2,34 @@ from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
 import time
+import os
 from collections import defaultdict
 
 from app.db import execute, rows_as_dicts
+
+# Resend — optional; only active when RESEND_API_KEY is set in environment
+_RESEND_KEY = os.environ.get('RESEND_API_KEY', '')
+_MAIL_FROM  = os.environ.get('MAIL_FROM', 'hello@rotworm.xyz')
+
+def _send_welcome_email(to_email: str, username: str) -> None:
+    """Fire-and-forget welcome email via Resend. Silently swallowed on failure."""
+    if not _RESEND_KEY or not to_email:
+        return
+    try:
+        import resend  # type: ignore[import-untyped]
+        resend.api_key = _RESEND_KEY
+        resend.Emails.send({
+            'from':    _MAIL_FROM,
+            'to':      [to_email],
+            'subject': 'Welcome to Rotworm Killer!',
+            'html': (
+                f'<p>Hi <strong>{username}</strong>,</p>'
+                '<p>Your account on <strong>Rotworm Killer 3.0</strong> is ready. Good hunting! 🐛</p>'
+                '<p><a href="https://rotworm-killer.up.railway.app">Play now</a></p>'
+            ),
+        })
+    except Exception as exc:
+        print(f'[mail] welcome email failed: {exc}', flush=True)
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -19,6 +44,7 @@ def register():
     data     = request.get_json(force=True) or {}
     username = (data.get('username') or '').strip()
     password = data.get('password') or ''
+    email    = (data.get('email') or '').strip().lower()
 
     if not username or not password:
         return jsonify({'error': 'Username and password required'}), 400
@@ -30,6 +56,8 @@ def register():
         return jsonify({'error': 'Password must be at least 6 characters'}), 400
     if len(password) > 128:
         return jsonify({'error': 'Password must be at most 128 characters'}), 400
+    if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return jsonify({'error': 'Invalid email address'}), 400
 
     # Rate limit: max 10 registrations per IP per hour
     ip     = (request.headers.get('X-Forwarded-For', '') or request.remote_addr or '').split(',')[0].strip()
@@ -42,8 +70,8 @@ def register():
     pw_hash = generate_password_hash(password)
     try:
         result  = execute(
-            'INSERT INTO users (username, password, created_at) VALUES (?, ?, ?)',
-            [username, pw_hash, int(time.time())],
+            'INSERT INTO users (username, password, email, created_at) VALUES (?, ?, ?, ?)',
+            [username, pw_hash, email or None, int(time.time())],
         )
         user_id = int(result['last_insert_rowid'])
         execute(
@@ -56,6 +84,7 @@ def register():
     session.permanent  = True
     session['user_id'] = user_id
     session['username'] = username
+    _send_welcome_email(email, username)
     return jsonify({'ok': True, 'username': username})
 
 

@@ -1,10 +1,10 @@
 /** All server API calls — thin fetch wrappers. */
 
-export async function apiRegister(username, password) {
+export async function apiRegister(username, password, email = '') {
   const res = await fetch('/api/register', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ username, password }),
+    body:    JSON.stringify({ username, password, email }),
   });
   return res.json();
 }
