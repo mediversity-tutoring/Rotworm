@@ -107,17 +107,42 @@ _WEAPONS = [
 ]
 
 _AREAS = [
-    {'minLevel': 1,   'cost': 0,          'maxHp': 15,    'exp': 10,    'goldMin': 3,    'goldMax': 7   },
-    {'minLevel': 8,   'cost': 100,        'maxHp': 60,    'exp': 40,    'goldMin': 13,   'goldMax': 29  },
-    {'minLevel': 30,  'cost': 5000,       'maxHp': 260,   'exp': 180,   'goldMin': 47,   'goldMax': 109 },
-    {'minLevel': 50,  'cost': 50000,      'maxHp': 400,   'exp': 260,   'goldMin': 72,   'goldMax': 168 },
-    {'minLevel': 70,  'cost': 100000,     'maxHp': 1000,  'exp': 660,   'goldMin': 120,  'goldMax': 280 },
-    {'minLevel': 100, 'cost': 200000,     'maxHp': 1300,  'exp': 860,   'goldMin': 156,  'goldMax': 364 },
-    {'minLevel': 130, 'cost': 1000000,    'maxHp': 4000,  'exp': 2640,  'goldMin': 360,  'goldMax': 840 },
-    {'minLevel': 175, 'cost': 5000000,    'maxHp': 8000,  'exp': 5280,  'goldMin': 720,  'goldMax': 1680},
-    {'minLevel': 200, 'cost': 10000000,   'maxHp': 12000, 'exp': 7920,  'goldMin': 720,  'goldMax': 1680},
-    {'minLevel': 250, 'cost': 50000000,   'maxHp': 18000, 'exp': 11880, 'goldMin': 1080, 'goldMax': 2520},
-    {'minLevel': 300, 'cost': 100000000,  'maxHp': 30000, 'exp': 19800, 'goldMin': 1800, 'goldMax': 4200},
+    # 0  Rookgaard
+    {'minLevel': 1,   'cost': 0,           'maxHp': 15,     'exp': 10,    'goldMin': 3,    'goldMax': 7    },
+    # 1  Troll Hills
+    {'minLevel': 8,   'cost': 100,         'maxHp': 45,     'exp': 30,    'goldMin': 8,    'goldMax': 18   },
+    # 2  Rotworm Cave
+    {'minLevel': 20,  'cost': 2500,        'maxHp': 60,     'exp': 40,    'goldMin': 13,   'goldMax': 29   },
+    # 3  Cyclopolis
+    {'minLevel': 30,  'cost': 5000,        'maxHp': 260,    'exp': 180,   'goldMin': 47,   'goldMax': 109  },
+    # 4  Dwarf Mines
+    {'minLevel': 40,  'cost': 20000,       'maxHp': 350,    'exp': 240,   'goldMin': 60,   'goldMax': 140  },
+    # 5  Hell Gate
+    {'minLevel': 50,  'cost': 50000,       'maxHp': 400,    'exp': 260,   'goldMin': 72,   'goldMax': 168  },
+    # 6  Calassa
+    {'minLevel': 60,  'cost': 75000,       'maxHp': 750,    'exp': 495,   'goldMin': 108,  'goldMax': 252  },
+    # 7  Dragon Lair
+    {'minLevel': 70,  'cost': 100000,      'maxHp': 1000,   'exp': 660,   'goldMin': 144,  'goldMax': 336  },
+    # 8  Plains of Havoc
+    {'minLevel': 90,  'cost': 200000,      'maxHp': 1300,   'exp': 860,   'goldMin': 180,  'goldMax': 420  },
+    # 9  Tiquanda
+    {'minLevel': 110, 'cost': 300000,      'maxHp': 1600,   'exp': 1050,  'goldMin': 225,  'goldMax': 525  },
+    # 10 Okolnir
+    {'minLevel': 135, 'cost': 400000,      'maxHp': 2500,   'exp': 1650,  'goldMin': 315,  'goldMax': 735  },
+    # 11 Seacrest Grounds
+    {'minLevel': 160, 'cost': 500000,      'maxHp': 3000,   'exp': 1980,  'goldMin': 405,  'goldMax': 945  },
+    # 12 Demona
+    {'minLevel': 195, 'cost': 750000,      'maxHp': 4000,   'exp': 2640,  'goldMin': 540,  'goldMax': 1260 },
+    # 13 Goroma
+    {'minLevel': 230, 'cost': 1000000,     'maxHp': 8000,   'exp': 5280,  'goldMin': 900,  'goldMax': 2100 },
+    # 14 Formogar Mines
+    {'minLevel': 270, 'cost': 10000000,    'maxHp': 12000,  'exp': 7920,  'goldMin': 1440, 'goldMax': 3360 },
+    # 15 Roshamuul
+    {'minLevel': 310, 'cost': 50000000,    'maxHp': 18000,  'exp': 11880, 'goldMin': 2160, 'goldMax': 5040 },
+    # 16 The Void
+    {'minLevel': 350, 'cost': 100000000,   'maxHp': 30000,  'exp': 19800, 'goldMin': 3600, 'goldMax': 8400 },
+    # 17 Other Dimension — Hell Key craft gate planned as future feature
+    {'minLevel': 400, 'cost': 1000000000,  'maxHp': 100000, 'exp': 66000, 'goldMin': 9000, 'goldMax': 21000},
 ]
 
 
