@@ -3,16 +3,19 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import re
 import time
 import os
+import secrets
 from collections import defaultdict
 
 from app.db import execute, rows_as_dicts
 
-# Resend — optional; only active when RESEND_API_KEY is set in environment
+# Resend — only active when RESEND_API_KEY is set in Railway environment
 _RESEND_KEY = os.environ.get('RESEND_API_KEY', '')
-_MAIL_FROM  = os.environ.get('MAIL_FROM', 'hello@rotworm.xyz')
+_MAIL_FROM  = os.environ.get('RESEND_FROM', 'hello@rotworm.xyz')
+_GAME_URL   = 'https://rotworm-killer.up.railway.app'
 
-def _send_welcome_email(to_email: str, username: str) -> None:
-    """Fire-and-forget welcome email via Resend. Silently swallowed on failure."""
+
+def _resend_send(to_email: str, subject: str, html: str) -> None:
+    """Internal helper — send email via Resend. Silently swallowed on failure."""
     if not _RESEND_KEY or not to_email:
         return
     try:
@@ -21,15 +24,37 @@ def _send_welcome_email(to_email: str, username: str) -> None:
         resend.Emails.send({
             'from':    _MAIL_FROM,
             'to':      [to_email],
-            'subject': 'Welcome to Rotworm Killer!',
-            'html': (
-                f'<p>Hi <strong>{username}</strong>,</p>'
-                '<p>Your account on <strong>Rotworm Killer 3.0</strong> is ready. Good hunting! 🐛</p>'
-                '<p><a href="https://rotworm-killer.up.railway.app">Play now</a></p>'
-            ),
+            'subject': subject,
+            'html':    html,
         })
     except Exception as exc:
-        print(f'[mail] welcome email failed: {exc}', flush=True)
+        print(f'[mail] send failed ({subject!r}): {exc}', flush=True)
+
+
+def _send_welcome_email(to_email: str, username: str) -> None:
+    _resend_send(
+        to_email,
+        'Welcome to Rotworm Killer!',
+        (
+            f'<p>Hi <strong>{username}</strong>,</p>'
+            f'<p>Your account on <strong>Rotworm Killer 3.0</strong> is ready. Good hunting! 🐛</p>'
+            f'<p><a href="{_GAME_URL}">Play now</a></p>'
+        ),
+    )
+
+
+def _send_reset_email(to_email: str, username: str, token: str) -> None:
+    reset_url = f'{_GAME_URL}/?reset={token}'
+    _resend_send(
+        to_email,
+        'Rotworm Killer — Password Reset',
+        (
+            f'<p>Hi <strong>{username}</strong>,</p>'
+            f'<p>A password reset was requested for your account.</p>'
+            f'<p><a href="{reset_url}">Click here to set a new password</a> — this link expires in 1 hour.</p>'
+            f'<p>If you did not request this, you can safely ignore this email.</p>'
+        ),
+    )
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -37,6 +62,11 @@ auth_bp = Blueprint('auth', __name__)
 _reg_log: dict = defaultdict(list)
 _REGISTER_MAX    = 10    # max new accounts per IP per window
 _REGISTER_WINDOW = 3600  # 1 hour
+
+# Password-reset rate limiter: IP -> list of unix timestamps
+_reset_log: dict = defaultdict(list)
+_RESET_MAX    = 5
+_RESET_WINDOW = 3600
 
 
 @auth_bp.route('/api/register', methods=['POST'])
@@ -118,3 +148,69 @@ def me():
     if 'user_id' not in session:
         return jsonify({'loggedIn': False})
     return jsonify({'loggedIn': True, 'username': session['username']})
+
+
+@auth_bp.route('/api/forgot-password', methods=['POST'])
+def forgot_password():
+    data  = request.get_json(force=True) or {}
+    email = (data.get('email') or '').strip().lower()
+
+    # Always return ok — never reveal whether an email is registered
+    if not email or not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return jsonify({'ok': True})
+
+    ip     = (request.headers.get('X-Forwarded-For', '') or request.remote_addr or '').split(',')[0].strip()
+    now_ts = time.time()
+    _reset_log[ip] = [t for t in _reset_log[ip] if now_ts - t < _RESET_WINDOW]
+    if len(_reset_log[ip]) >= _RESET_MAX:
+        return jsonify({'ok': True})  # silently drop
+    _reset_log[ip].append(now_ts)
+
+    result = execute(
+        "SELECT id, username, email FROM users WHERE LOWER(COALESCE(email, '')) = ?",
+        [email],
+    )
+    rows = rows_as_dicts(result)
+    if rows and rows[0].get('email'):
+        user  = rows[0]
+        token = secrets.token_urlsafe(32)
+        execute(
+            'INSERT OR REPLACE INTO reset_tokens (token, user_id, expires_at) VALUES (?, ?, ?)',
+            [token, int(user['id']), int(time.time()) + 3600],
+        )
+        _send_reset_email(user['email'], user['username'], token)
+    return jsonify({'ok': True})
+
+
+@auth_bp.route('/api/reset-password', methods=['POST'])
+def reset_password():
+    data         = request.get_json(force=True) or {}
+    token        = (data.get('token') or '').strip()
+    new_password = data.get('password') or ''
+
+    if not token or not new_password:
+        return jsonify({'error': 'Invalid request'}), 400
+    if len(new_password) < 6:
+        return jsonify({'error': 'Password must be at least 6 characters'}), 400
+    if len(new_password) > 128:
+        return jsonify({'error': 'Password must be at most 128 characters'}), 400
+
+    result = execute(
+        'SELECT rt.user_id, rt.expires_at, u.username FROM reset_tokens rt '
+        'JOIN users u ON rt.user_id = u.id WHERE rt.token = ?',
+        [token],
+    )
+    rows = rows_as_dicts(result)
+    if not rows or int(rows[0]['expires_at']) < int(time.time()):
+        return jsonify({'error': 'Reset link has expired or is invalid'}), 400
+
+    user_id  = int(rows[0]['user_id'])
+    username = rows[0]['username']
+    pw_hash  = generate_password_hash(new_password)
+    execute('UPDATE users SET password = ? WHERE id = ?', [pw_hash, user_id])
+    execute('DELETE FROM reset_tokens WHERE token = ?', [token])
+
+    session.permanent   = True
+    session['user_id']  = user_id
+    session['username'] = username
+    return jsonify({'ok': True, 'username': username})

@@ -15,7 +15,7 @@ import { buildWeaponShop, toggleShop, refreshShop }          from './ui/weapons.
 import { buildTravelPanel, toggleTravel, refreshTravel,
          rebuildTravelList }                                  from './ui/areas.js';
 import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
-import { buildAuthModal }                                    from './ui/auth.js';
+import { buildAuthModal, buildResetModal }                   from './ui/auth.js';
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
@@ -40,10 +40,18 @@ function showOfflineToast(gold, exp, seconds) {
 
 async function init() {
   // ── Auth ─────────────────────────────────────────────────────
+  // Handle password-reset links (/?reset=TOKEN) before the normal auth check
+  const _urlParams  = new URLSearchParams(window.location.search);
+  const _resetToken = _urlParams.get('reset');
+  if (_resetToken) history.replaceState(null, '', '/');
+
   const me = await apiMe().catch(() => ({ loggedIn: false }));
-  const username = me.loggedIn
-    ? me.username
-    : await buildAuthModal();
+  let username;
+  if (_resetToken) {
+    username = await buildResetModal(_resetToken) ?? await buildAuthModal();
+  } else {
+    username = me.loggedIn ? me.username : await buildAuthModal();
+  }
 
   const isGuest = username === null;
 
