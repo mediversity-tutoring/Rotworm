@@ -69,7 +69,9 @@ _POTION_CLOCK_TOLERANCE =      90_000      # 90 000 ms
 # multiplier above the server-computed estimate: client-reported gold/exp
 # is accepted if it falls within this band, so legitimate gains are written
 # to DB correctly and survive page reloads.
-GAIN_TOLERANCE = 8
+# Set to 20: at high levels (300+) the stacking multipliers from K9/K3/K11/S11/S12
+# can push the real rate 10-15× above the server estimate, making 8× too tight.
+GAIN_TOLERANCE = 20
 
 _WEAPONS = [
     {'level': 1,   'cost': 0,          'minDmg': 3,   'maxDmg': 8   },
@@ -570,6 +572,14 @@ def save():
     # Gold: use whichever is larger (server or client) within the ceiling
     if gold <= _claimed_gold <= _gold_ceiling:
         gold = _claimed_gold
+    elif _claimed_gold > _gold_ceiling:
+        _uname = session.get('username', f'uid:{user_id}')
+        print(
+            f'[tolerance] gold claim refused for {_uname}: '
+            f'claimed {_claimed_gold} ceiling {_gold_ceiling} '
+            f'(prev {prev_gold_for_tolerance} + server_gain {_server_gold_gain}×{GAIN_TOLERANCE} - purchase {purchase_cost})',
+            flush=True,
+        )
 
     # Exp: use client value if above server estimate but below ceiling
     if _server_exp_total <= _claimed_exp_total <= _exp_total_ceiling:
