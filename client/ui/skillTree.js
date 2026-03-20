@@ -4,9 +4,9 @@
  */
 
 import { SKILLS, SKILL_GRAPH, SKILL_CATEGORIES, NODE_POSITIONS } from '../data/skills.js';
-import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint,
+import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint, wouldOrphan,
          getLevel, isReachable,
-         spAvailable, spSpent, spTotal, spGoldCost } from '../systems/skills.js';
+         spAvailable, spSpent, spTotal, spGoldCost, spUnallocateFee } from '../systems/skills.js';
 import { player, fmt } from '../systems/player.js';
 import { saveNow }     from '../systems/save.js';
 
@@ -204,7 +204,13 @@ function _buildNodes() {
     el.addEventListener('contextmenu', e => {
       e.preventDefault();
       e.stopPropagation();
-      if (unallocatePoint(id)) { rebuildSkillTree(); saveNow(true); }
+      if (unallocatePoint(id)) {
+        rebuildSkillTree();
+        saveNow(true);
+      } else if (lv > 0) {
+        el.classList.add('sk-node-error');
+        setTimeout(() => el.classList.remove('sk-node-error'), 450);
+      }
     });
 
     host.appendChild(el);
@@ -238,6 +244,19 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     ? `<div class="sk-tip-detail" style="color:#aaa;margin-top:2px;">Required Level: <strong style="color:${player.level >= skill.minLevel ? '#4caf50' : '#e85555'}">${skill.minLevel}</strong></div>`
     : '';
 
+  let removeLine = '';
+  if (lv > 0) {
+    const fee    = spUnallocateFee();
+    const feeStr = fmt(fee);
+    if (canUnallocatePoint(id)) {
+      removeLine = `<div class="sk-tip-remove">Right-click to remove &mdash; Fee: ${feeStr} gp</div>`;
+    } else if (wouldOrphan(id)) {
+      removeLine = `<div class="sk-tip-locked">Cannot remove &mdash; would disconnect other skills</div>`;
+    } else {
+      removeLine = `<div class="sk-tip-locked">Remove fee: ${feeStr} gp &mdash; insufficient gold</div>`;
+    }
+  }
+
   tip.innerHTML = `
     <div class="sk-tip-header" style="color:${color}">${skill.name}
       <span class="sk-tip-lv">${lv} / ${skill.maxPoints}</span>
@@ -247,6 +266,7 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     <div class="sk-tip-detail">${skill.detail}</div>
     ${minLvLine}
     ${actionLine}
+    ${removeLine}
   `;
   tip.style.display = '';
   _moveTooltip(e);

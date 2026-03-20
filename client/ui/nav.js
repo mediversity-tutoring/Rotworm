@@ -1,7 +1,8 @@
 import { getNextSaveAt, saveNow } from '../systems/save.js';
 import { player } from '../systems/player.js';
 import { WEAPONS, AREAS } from '../data/config.js';
-import { spAvailable } from '../systems/skills.js';
+import { SKILLS } from '../data/skills.js';
+import { spAvailable, canAddPoint } from '../systems/skills.js';
 
 let _glowTick = 0;
 // Tracks the highest weapon index the player could buy when they last opened the panel.
@@ -182,6 +183,7 @@ export function refreshNavCol() {
   }
 
   if (skillsBtn && !skillsBtn.classList.contains('active')) {
-    skillsBtn.classList.toggle('nav-glow', spAvailable() > 0);
+    const hasAllocatable = spAvailable() > 0 && Object.keys(SKILLS).some(id => canAddPoint(id));
+    skillsBtn.classList.toggle('nav-glow', hasAllocatable);
   }
 }

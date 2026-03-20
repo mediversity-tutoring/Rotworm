@@ -53,22 +53,24 @@ function _spawnBolt(targetX, targetY) {
   const dy    = targetY - ay;
   const angle = Math.atan2(dy, dx) * 180 / Math.PI;
 
-  const bolt = document.createElement('div');
+  const bolt = document.createElement('img');
+  bolt.src = 'sprites/effects/bolt.gif';
   bolt.className = 'archer-bolt';
   bolt.style.cssText = [
     'position:absolute',
-    `left:${ax - 6}px`,
-    `top:${ay - 2}px`,
+    `left:${ax - 10}px`,
+    `top:${ay - 10}px`,
     'pointer-events:none',
     'z-index:6',
     `transform:rotate(${angle}deg)`,
+    'transform-origin:center center',
   ].join(';');
   board.appendChild(bolt);
 
   requestAnimationFrame(() => {
     bolt.style.transition = 'left 0.2s linear, top 0.2s linear';
-    bolt.style.left = `${targetX - 6}px`;
-    bolt.style.top  = `${targetY - 2}px`;
+    bolt.style.left = `${targetX - 10}px`;
+    bolt.style.top  = `${targetY - 10}px`;
   });
 
   setTimeout(() => bolt.remove(), 350);

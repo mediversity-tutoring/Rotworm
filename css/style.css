@@ -952,6 +952,7 @@ body {
 .sk-node-maxed     { box-shadow: 0 0 8px #f0b02844; }
 .sk-node-locked    { opacity: 0.30; cursor: not-allowed; }
 .sk-node-available { animation: sk-pulse 2s ease-in-out infinite; }
+.sk-node-error     { animation: sk-error-flash 0.4s ease forwards !important; }
 .sk-node-entry {
   cursor: default; pointer-events: none; border: 2px solid #666;
   background: #1a1410 !important;
@@ -960,6 +961,10 @@ body {
 @keyframes sk-pulse {
   0%,100% { box-shadow: 0 0 4px 1px transparent; }
   50%      { box-shadow: 0 0 10px 3px currentColor; }
+}
+@keyframes sk-error-flash {
+  0%,100% { box-shadow: none; }
+  25%,75% { box-shadow: 0 0 14px 5px #ff4444; border-color: #ff4444 !important; }
 }
 
 /* Node inner text */
@@ -990,6 +995,7 @@ body {
 .sk-tip-cost  { font-size: 10px; color: #4caf50; font-weight: bold; }
 .sk-tip-locked{ font-size: 10px; color: #cc4444; }
 .sk-tip-maxed { font-size: 10px; color: #f0b028; font-weight: bold; }
+.sk-tip-remove{ font-size: 10px; color: #aaaaaa; margin-top: 4px; border-top: 1px solid #333; padding-top: 4px; }
 
 /* ── Skill tree canvas host (v2 node-graph stubs kept for compat) ── */
 .sk-canvas         { overflow: auto; flex: 1; background: #0d0a04; cursor: default; }
@@ -1730,14 +1736,11 @@ body {
 
 .archer-bolt {
   position: absolute;
-  width: 12px;
-  height: 4px;
-  background: linear-gradient(to right, #ff8800, #ffdd44);
-  border-radius: 2px;
-  box-shadow: 0 0 6px #ff6600;
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
   pointer-events: none;
-  z-index: 10;
-  transition: left 0.18s linear, top 0.18s linear;
+  z-index: 6;
 }
 
 
