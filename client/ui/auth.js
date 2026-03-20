@@ -2,7 +2,7 @@ import { apiRegister, apiLogin } from '../systems/auth.js';
 
 /**
  * Renders and injects the login/register modal.
- * Returns a Promise that resolves with the logged-in username.
+ * Returns a Promise that resolves with the logged-in username or null for guest.
  */
 export function buildAuthModal() {
   const el = document.createElement('div');
@@ -19,38 +19,56 @@ export function buildAuthModal() {
       <div class="auth-form">
         <input id="auth-username" type="text"     placeholder="Username" maxlength="20"
                autocomplete="username" spellcheck="false" />
-        <input id="auth-password" type="password" placeholder="Password" maxlength="64"
+        <input id="auth-password" type="password" placeholder="Password" maxlength="128"
                autocomplete="current-password" />
+        <input id="auth-email" type="email" placeholder="Email (optional — for account recovery)"
+               maxlength="254" autocomplete="email" style="display:none" />
+        <div id="auth-requirements" class="auth-requirements" style="display:none">
+          Username: 3–20 chars, letters / numbers / underscore<br>
+          Password: 6–128 chars
+        </div>
         <button id="auth-submit">Login</button>
+        <button id="auth-guest" class="auth-guest-btn">Play as Guest</button>
       </div>
     </div>
   `;
   document.body.appendChild(el);
 
-  const usernameEl = el.querySelector('#auth-username');
-  const passwordEl = el.querySelector('#auth-password');
-  const submitBtn  = el.querySelector('#auth-submit');
-  const errorEl    = el.querySelector('#auth-error');
-  const tabs       = el.querySelectorAll('.auth-tab');
-  let   mode       = 'login';
+  const usernameEl     = el.querySelector('#auth-username');
+  const passwordEl     = el.querySelector('#auth-password');
+  const emailEl        = el.querySelector('#auth-email');
+  const requirementsEl = el.querySelector('#auth-requirements');
+  const submitBtn      = el.querySelector('#auth-submit');
+  const guestBtn       = el.querySelector('#auth-guest');
+  const errorEl        = el.querySelector('#auth-error');
+  const tabs           = el.querySelectorAll('.auth-tab');
+  let   mode           = 'login';
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       mode = tab.dataset.tab;
       tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
-      submitBtn.textContent = mode === 'login' ? 'Login' : 'Register';
-      errorEl.textContent   = '';
+      submitBtn.textContent      = mode === 'login' ? 'Login' : 'Register';
+      emailEl.style.display      = mode === 'register' ? '' : 'none';
+      requirementsEl.style.display = mode === 'register' ? '' : 'none';
+      errorEl.textContent        = '';
     });
   });
 
-  [usernameEl, passwordEl].forEach(inp => {
+  [usernameEl, passwordEl, emailEl].forEach(inp => {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
   });
 
   return new Promise(resolve => {
+    guestBtn.addEventListener('click', () => {
+      el.remove();
+      resolve(null);
+    });
+
     submitBtn.addEventListener('click', async () => {
       const username = usernameEl.value.trim();
       const password = passwordEl.value;
+      const email    = emailEl.value.trim();
       errorEl.textContent = '';
 
       if (!username || !password) {
@@ -62,7 +80,9 @@ export function buildAuthModal() {
       submitBtn.textContent = '...';
 
       const fn  = mode === 'login' ? apiLogin : apiRegister;
-      const res = await fn(username, password).catch(() => ({ error: 'Network error' }));
+      const res = mode === 'login'
+        ? await fn(username, password).catch(() => ({ error: 'Network error' }))
+        : await fn(username, password, email).catch(() => ({ error: 'Network error' }));
 
       submitBtn.disabled    = false;
       submitBtn.textContent = mode === 'login' ? 'Login' : 'Register';
@@ -74,6 +94,83 @@ export function buildAuthModal() {
 
       el.remove();
       resolve(res.username);
+    });
+  });
+}
+
+/**
+ * Register-only overlay used by guests who want to save their current progress.
+ * Returns a Promise that resolves with true on successful registration, false if cancelled.
+ */
+export function buildRegisterModal() {
+  const el = document.createElement('div');
+  el.id = 'auth-modal';
+  el.innerHTML = `
+    <div class="auth-box">
+      <div class="auth-game-title">SAVE PROGRESS</div>
+      <div class="auth-subtitle">Create an account to save your session</div>
+      <div id="auth-error" class="auth-error"></div>
+      <div class="auth-form">
+        <input id="auth-username" type="text"     placeholder="Username" maxlength="20"
+               autocomplete="username" spellcheck="false" />
+        <input id="auth-password" type="password" placeholder="Password" maxlength="128"
+               autocomplete="new-password" />
+        <input id="auth-email" type="email" placeholder="Email (optional — for account recovery)"
+               maxlength="254" autocomplete="email" />
+        <div class="auth-requirements">
+          Username: 3–20 chars, letters / numbers / underscore<br>
+          Password: 6–128 chars
+        </div>
+        <button id="auth-submit">Create Account &amp; Save</button>
+        <button id="auth-guest" class="auth-guest-btn">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+
+  const usernameEl = el.querySelector('#auth-username');
+  const passwordEl = el.querySelector('#auth-password');
+  const emailEl    = el.querySelector('#auth-email');
+  const submitBtn  = el.querySelector('#auth-submit');
+  const cancelBtn  = el.querySelector('#auth-guest');
+  const errorEl    = el.querySelector('#auth-error');
+
+  [usernameEl, passwordEl, emailEl].forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
+  });
+
+  return new Promise(resolve => {
+    cancelBtn.addEventListener('click', () => {
+      el.remove();
+      resolve(false);
+    });
+
+    submitBtn.addEventListener('click', async () => {
+      const username = usernameEl.value.trim();
+      const password = passwordEl.value;
+      const email    = emailEl.value.trim();
+      errorEl.textContent = '';
+
+      if (!username || !password) {
+        errorEl.textContent = 'Please fill in all fields.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '...';
+
+      const res = await apiRegister(username, password, email).catch(() => ({ error: 'Network error' }));
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create Account & Save';
+
+      if (res.error) {
+        errorEl.textContent = res.error;
+        return;
+      }
+
+      el.remove();
+      resolve(true);
     });
   });
 }

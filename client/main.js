@@ -45,30 +45,34 @@ async function init() {
     ? me.username
     : await buildAuthModal();
 
+  const isGuest = username === null;
+
   // ── Load saved state (with server-computed offline gains) ────────────────────────
   let _offlineGains = null;
-  try {
-    const state = await apiLoad();
-    if (state && !state.error) {
-      const offlineGold = state.offlineGold || 0;
-      const offlineExp  = state.offlineExp  || 0;
-      if (offlineGold > 0 || offlineExp > 0) {
-        state.gold = (state.gold || 0) + offlineGold;
-        state.exp  = (state.exp  || 0) + offlineExp;
-        _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
+  if (!isGuest) {
+    try {
+      const state = await apiLoad();
+      if (state && !state.error) {
+        const offlineGold = state.offlineGold || 0;
+        const offlineExp  = state.offlineExp  || 0;
+        if (offlineGold > 0 || offlineExp > 0) {
+          state.gold = (state.gold || 0) + offlineGold;
+          state.exp  = (state.exp  || 0) + offlineExp;
+          _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
+        }
+        if (state.potions) deserializePotions(state.potions);
+        loadState(state);  // normalises level-ups from offline exp
+        // Server already wrote offline gains to DB — sync client state back to
+        // the normalised player object so saveNow() sends the correct values.
+        if (_offlineGains) {
+          state.gold  = player.gold;
+          state.exp   = player.exp;
+          state.level = player.level;
+          saveNow();
+        }
       }
-      if (state.potions) deserializePotions(state.potions);
-      loadState(state);  // normalises level-ups from offline exp
-      // Server already wrote offline gains to DB — sync client state back to
-      // the normalised player object so saveNow() sends the correct values.
-      if (_offlineGains) {
-        state.gold  = player.gold;
-        state.exp   = player.exp;
-        state.level = player.level;
-        saveNow();
-      }
-    }
-  } catch (_) { /* first visit or network issue — start fresh */ }
+    } catch (_) { /* first visit or network issue — start fresh */ }
+  }
 
   // ── Session stats & scoreboard setup ─────────────────────────────────
   setScoreboardUsername(username);
@@ -90,7 +94,7 @@ async function init() {
   updateBoardBg();
 
   // ── HUD ───────────────────────────────────────────────────────
-  buildHud(username);
+  buildHud(username, isGuest);
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
@@ -501,11 +505,13 @@ async function init() {
 
   // When the player returns to the tab, reload so the server can compute
   // the exact offline progress for the time the tab was hidden.
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) location.reload();
-  });
-
-  startAutoSave();
+  // Guests skip this — they have no server state and a reload would wipe progress.
+  if (!isGuest) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) location.reload();
+    });
+    startAutoSave();
+  }
   gameLoop();
 
   // Wire stopPropagation AFTER all panels have been appended to the DOM

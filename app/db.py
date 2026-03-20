@@ -166,6 +166,13 @@ def init_db():
         )
     """)
 
+    # Add email column to users (optional, added post-launch)
+    try:
+        execute("ALTER TABLE users ADD COLUMN email TEXT")
+        print('[init_db] Added email column to users', flush=True)
+    except Exception as e:
+        print(f'[init_db] email column already exists: {e}', flush=True)
+
     # Add momentum_mult column to existing databases that lack it
     try:
         execute("ALTER TABLE player_state ADD COLUMN momentum_mult REAL NOT NULL DEFAULT 0")

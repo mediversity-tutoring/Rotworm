@@ -152,6 +152,30 @@ body {
   text-shadow: 0 0 8px rgba(212,160,64,0.5);
 }
 
+.hud-guest-badge {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #888;
+  background: #222;
+  border: 1px solid #444;
+  padding: 1px 6px;
+}
+
+.hud-btn-accent {
+  background: #2a5a2a;
+  border: 1px solid #4a8a4a;
+  color: #88ff88;
+  font-family: Verdana, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 8px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: background 0.15s;
+  width: 100%;
+}
+.hud-btn-accent:hover { background: #336633; }
+
 .hud-row {
   display: flex;
   justify-content: space-between;
@@ -533,6 +557,15 @@ body {
 .auth-form input:focus { border-color: var(--accent); }
 .auth-form input::placeholder { color: #444; }
 
+.auth-requirements {
+  font-size: 11px;
+  color: var(--hud-muted);
+  line-height: 1.5;
+  padding: 4px 2px;
+  border-left: 2px solid #444;
+  padding-left: 8px;
+}
+
 #auth-submit {
   background: var(--accent);
   border: none;
@@ -548,6 +581,20 @@ body {
 }
 #auth-submit:hover:not(:disabled)  { background: #c08820; }
 #auth-submit:disabled { opacity: 0.5; cursor: default; }
+
+.auth-guest-btn {
+  background: transparent;
+  border: 1px solid #444;
+  color: var(--hud-muted);
+  font-family: Verdana, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 7px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  margin-top: 2px;
+}
+.auth-guest-btn:hover { border-color: #777; color: #ccc; }
 
 /* ── Weapon shop ──────────────────────────────────────────────── */
 #weapon-shop {
