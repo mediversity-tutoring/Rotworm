@@ -4,10 +4,11 @@
  * All old K/A skill references removed.
  */
 
-import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon, recordKill, recordClick } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon, recordKill, recordClick, gainBossKill, gainUberKill } from './player.js';
 import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
+import { rollChestDrop } from './chests.js';
 
 /**
  * Handle a manual click on a monster.
@@ -100,11 +101,14 @@ function _killReward(m) {
   const exp     = Math.round(m.exp * sk.expMult());
   const essence = rollEssenceDrop(player.areaIndex, m.type, mult);
   const core    = rollCoreDrop(m.type, mult);
+  const chest   = rollChestDrop(player.areaIndex, m.type);
   gainGold(gold);
   gainExp(exp);
   gainEssence(essence);
   if (core) gainCore(core);
   recordKill();
+  if (m.type === 'uber')       gainUberKill();
+  else if (m.type === 'boss')  gainBossKill();
 
   // Hell Token drop (skill 18) on boss/uber kill
   let _hellToken = false;
@@ -117,7 +121,7 @@ function _killReward(m) {
     }
   }
 
-  return { gold, exp, essence, core, _hellToken };
+  return { gold, exp, essence, core, chest, _hellToken };
 }
 
 

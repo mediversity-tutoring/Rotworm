@@ -1,0 +1,61 @@
+ESSENCE DROP SYSTEM – SUMMARY
+
+------------------------------------------------------------
+1. ESSENCE DROP CHANCE PER TIER
+(Linear from 1% to 12%)
+
+Monster,Tier,Essence Drop Chance %
+Rat,1,1.0
+Troll,2,1.6
+Rotworm,3,2.3
+Cyclops,4,2.9
+Dwarf Guard,5,3.6
+Demon Skeleton,6,4.2
+Quara Predator,7,4.9
+Dragon,8,5.5
+Giant Spider,9,6.2
+Hydra,10,6.8
+Frost Dragon,11,7.5
+Sea Serpent,12,8.1
+Warlock,13,8.8
+Demon,14,9.4
+Juggernaut,15,10.1
+Guzzlemaw,16,10.7
+Void Emissary,17,11.4
+Space Crawler,18,12.0
+
+
+Mechanic:
+On monster kill, roll once against the tier’s drop chance.
+If successful, drop exactly 1 essence.
+
+------------------------------------------------------------
+2. ESSENCE RARITY DISTRIBUTION PER TIER
+(Conditional on drop. Higher tiers drop rarer essences more often.)
+
+Monster,Tier,Green %,Blue %,Yellow %,Red %
+Rat,1,90,8,2,0
+Troll,2,88,8,3,1
+Rotworm,3,85,9,4,2
+Cyclops,4,82,10,5,3
+Dwarf Guard,5,78,11,7,4
+Demon Skeleton,6,74,12,9,5
+Quara Predator,7,70,13,11,6
+Dragon,8,65,15,13,7
+Giant Spider,9,60,17,14,9
+Hydra,10,55,18,15,12
+Frost Dragon,11,50,20,15,15
+Sea Serpent,12,45,22,16,17
+Warlock,13,40,24,17,19
+Demon,14,35,26,18,21
+Juggernaut,15,30,28,19,23
+Guzzlemaw,16,25,30,20,25
+Void Emissary,17,20,32,21,27
+Space Crawler,18,15,34,21,30
+
+
+Mechanic:
+If an essence drops, roll once using the tier’s rarity distribution.
+
+------------------------------------------------------------
+	

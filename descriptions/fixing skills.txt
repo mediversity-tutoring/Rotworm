@@ -1,7 +1,12 @@
-- change graphics for the bolt shot by minotaur archer - do not use the gif, just something 'brown' and 'longitudinal' that will resemble a crossbow bolt
-- points removal don't work (or not enough gold but cannot see that)
+- cosmetic change: can we move 'kills / min' 'gold / min' and 'exp / min' and 'clicks / min' from 'my stats' tab in 'scores' to some semi-transparent overlay in the top right corner of the monsters screen? and instead of that, in my stats there should be a more robust all time record: gold earned, gold spent, bosses / uber bosses killed etc. everything from 'entire game' that we can track for the given character
+
+- adjust essence drop chances and distribution to the new monsters list - see new_essence_drop.txt
+
+- chests: check updated monsters and arenas .csv - I added column with % chance for a monster to drop a chest and types of chest for all arenas. Bosses in the given arena increase the chance of drop by 1.25x and uber boses 2x. I also added a file describing chests loot. important - the chest can only be opened by manual clicking on it - at least 10 clicks (should have like a blue hp bar that will just go down 10% each hit down to 0). The idea of chests is that they contain something that player can consume that will have specific effects. The loot specific, gifs, descriptions, percentage chances per chest are described in chests.csv
 
 
-
-- chests
+ 
 - stamina (clicks)
+
+
+- early points are too expensive? I get a bunch of unused points i can't afford to spend (at level 10)

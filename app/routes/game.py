@@ -388,7 +388,8 @@ def save():
             'area_index, max_area_index, weapon_index, '
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
             'essences, boss_cores, uber_cores, '
-            'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp '
+            'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp, '
+            'total_boss_kills, total_uber_kills '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -422,6 +423,8 @@ def save():
         db_hell_key_unlocked = bool(int(prev_row.get('hell_key_unlocked', 0) or 0))
         db_hell_forge_sp     = int(prev_row.get('hell_forge_sp', 0) or 0)
         db_respec_sp         = int(prev_row.get('respec_sp', 0) or 0)
+        db_total_boss_kills  = int(prev_row.get('total_boss_kills', 0) or 0)
+        db_total_uber_kills  = int(prev_row.get('total_uber_kills', 0) or 0)
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -432,6 +435,7 @@ def save():
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
         db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0; db_respec_sp = 0
+        db_total_boss_kills = 0; db_total_uber_kills = 0
 
     # Capture pre-gain state for client-claim validation later
     prev_gold_for_tolerance    = gold
@@ -498,6 +502,16 @@ def save():
     # Increases are capped at what's earnable from this save's kills.
     # Decreases (crafting) are accepted unconditionally.
     kills_this_save = int(time_kills + click_kills)
+    # Accept client-reported boss/uber kill counts (stats only; not used for balance).
+    # Accept if monotonically increasing; cap delta at a generous fraction of kills_this_save.
+    _claimed_boss = max(0, int(data.get('totalBossKills', 0)))
+    _claimed_uber = max(0, int(data.get('totalUberKills', 0)))
+    if _claimed_boss > db_total_boss_kills:
+        total_boss_kills = db_total_boss_kills + min(_claimed_boss - db_total_boss_kills,
+                                                     max(5, int(kills_this_save * 0.4)))
+    if _claimed_uber > db_total_uber_kills:
+        total_uber_kills = db_total_uber_kills + min(_claimed_uber - db_total_uber_kills,
+                                                     max(2, int(kills_this_save * 0.1)))
     # Generous upper bounds: real peak with max B3 (×1.5) on uber (×6) at top tier (12%)
     # works out to ≈1.08 essences per kill.  2.5× gives plenty of headroom.
     _MAX_ESSENCE_PER_KILL = 2.5
@@ -541,6 +555,8 @@ def save():
     hell_key_unlocked = db_hell_key_unlocked
     hell_forge_sp     = db_hell_forge_sp
     respec_sp         = db_respec_sp
+    total_boss_kills  = db_total_boss_kills
+    total_uber_kills  = db_total_uber_kills
 
     # ── Process queued actions in order ──────────────────────────────
     purchase_cost = 0   # track total gold spent so tolerance bound can exclude it
@@ -722,8 +738,9 @@ def save():
                  area_index, max_area_index, skill_levels, essences, settings,
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved,
-                 hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp,
+                 total_boss_kills, total_uber_kills)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -746,13 +763,16 @@ def save():
                 hell_tokens      = excluded.hell_tokens,
                 hell_key_unlocked= excluded.hell_key_unlocked,
                 hell_forge_sp    = excluded.hell_forge_sp,
-                respec_sp        = excluded.respec_sp
+                respec_sp        = excluded.respec_sp,
+                total_boss_kills  = excluded.total_boss_kills,
+                total_uber_kills  = excluded.total_uber_kills
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
-             hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp],
+             hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
+             total_boss_kills, total_uber_kills],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -789,6 +809,8 @@ def save():
             'hellKeyUnlocked': hell_key_unlocked,
             'hellForgeSp':     hell_forge_sp,
             'respecSp':        respec_sp,
+            'totalBossKills':  total_boss_kills,
+            'totalUberKills':  total_uber_kills,
         },
     })
 
@@ -974,6 +996,8 @@ def load():
         'hellKeyUnlocked': bool(int(row.get('hell_key_unlocked', 0) or 0)),
         'hellForgeSp':     int(row.get('hell_forge_sp', 0) or 0),
         'respecSp':        int(row.get('respec_sp', 0) or 0),
+        'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),
+        'totalUberKills':  int(row.get('total_uber_kills', 0) or 0),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

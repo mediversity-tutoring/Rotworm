@@ -3,33 +3,58 @@
  *
  * Two tabs:
  *   🏆 Scoreboard  — fetches /api/scoreboard, sortable by level/gold/kills
- *   📊 My Stats    — session rates (kills/min, gold/min, exp/min) + all-time totals
+ *   📊 My Stats    — all-time records + owned items (rates shown on monster-screen overlay)
  */
 
 import { player, fmt } from '../systems/player.js';
 
 // ── Session tracking ──────────────────────────────────────────────────────────
-let _sessionStart   = 0;
-let _sessionKills   = 0;
-let _sessionExp     = 0;
-let _sessionGold    = 0;
-let _sessionClicks  = 0;
-let _username       = '';
+let _sessionStart      = 0;
+let _sessionKills      = 0;
+let _sessionBossKills  = 0;
+let _sessionUberKills  = 0;
+let _sessionExp        = 0;
+let _sessionGold       = 0;
+let _sessionClicks     = 0;
+let _username          = '';
 
 export function setScoreboardUsername(name) { _username = name; }
 
 export function initSessionStats() {
-  _sessionStart = Date.now();
-  _sessionKills = 0;
-  _sessionExp   = 0;
-  _sessionGold  = 0;
-  _sessionClicks = 0;
+  _sessionStart     = Date.now();
+  _sessionKills     = 0;
+  _sessionBossKills = 0;
+  _sessionUberKills = 0;
+  _sessionExp       = 0;
+  _sessionGold      = 0;
+  _sessionClicks    = 0;
 }
 
-export function recordSessionKill()       { _sessionKills  += 1; }
-export function recordSessionExp(amount)  { _sessionExp    += amount; }
-export function recordSessionGold(amount) { _sessionGold   += amount; }
-export function recordSessionClick()      { _sessionClicks += 1; }
+export function recordSessionKill()       { _sessionKills      += 1; }
+export function recordSessionBossKill()   { _sessionBossKills  += 1; }
+export function recordSessionUberKill()   { _sessionUberKills  += 1; }
+export function recordSessionExp(amount)  { _sessionExp        += amount; }
+export function recordSessionGold(amount) { _sessionGold       += amount; }
+export function recordSessionClick()      { _sessionClicks     += 1; }
+
+// ── Rate overlay (top-right of monster screen) ───────────────────────────────
+export function buildRateOverlay(board) {
+  const el     = document.createElement('div');
+  el.id        = 'rate-overlay';
+  board.appendChild(el);
+}
+
+export function refreshRateOverlay() {
+  const el = document.getElementById('rate-overlay');
+  if (!el) return;
+  const elapsed = Math.max(1, (Date.now() - _sessionStart) / 60_000);
+  el.innerHTML = [
+    `<div>⚔ ${(_sessionKills  / elapsed).toFixed(1)}<span class="ro-unit">/min kills</span></div>`,
+    `<div>💰 ${fmt(Math.round(_sessionGold  / elapsed))}<span class="ro-unit">/min gp</span></div>`,
+    `<div>✨ ${fmt(Math.round(_sessionExp   / elapsed))}<span class="ro-unit">/min exp</span></div>`,
+    `<div>🖱 ${(_sessionClicks / elapsed).toFixed(1)}<span class="ro-unit">/min clicks</span></div>`,
+  ].join('');
+}
 
 // ── Panel state ───────────────────────────────────────────────────────────────
 let _open       = false;
@@ -158,29 +183,42 @@ function _renderStats() {
   const body = document.getElementById('sc-body');
   if (!body) return;
 
-  const elapsed   = Math.max(1, (Date.now() - _sessionStart) / 60_000); // minutes
-  const kpm       = (_sessionKills / elapsed).toFixed(1);
-  const cpm       = (_sessionClicks / elapsed).toFixed(1);
-  const gpm       = fmt(Math.round(_sessionGold  / elapsed));
-  const epm       = fmt(Math.round(_sessionExp   / elapsed));
   const sessTime  = _fmtDuration((Date.now() - _sessionStart) / 1000);
+  const ess       = player.essences || {};
 
   body.innerHTML = `
     <div class="sc-stats-section">
-      <div class="sc-stats-title">Session (${sessTime})</div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Kills / min</span><span class="sc-stat-val">${kpm}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Clicks / min</span><span class="sc-stat-val">${cpm}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Gold / min</span><span class="sc-stat-val">${gpm}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">EXP / min</span><span class="sc-stat-val">${epm}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Total kills (session)</span><span class="sc-stat-val">${fmt(_sessionKills)}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Total clicks (session)</span><span class="sc-stat-val">${fmt(_sessionClicks)}</span></div>
+      <div class="sc-stats-title">This Session (${sessTime})</div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Kills</span><span class="sc-stat-val">${fmt(_sessionKills)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Boss kills</span><span class="sc-stat-val">${fmt(_sessionBossKills)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Uber boss kills</span><span class="sc-stat-val">${fmt(_sessionUberKills)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Gold earned</span><span class="sc-stat-val">${fmt(_sessionGold)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Exp earned</span><span class="sc-stat-val">${fmt(_sessionExp)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Clicks</span><span class="sc-stat-val">${fmt(_sessionClicks)}</span></div>
     </div>
     <div class="sc-stats-section">
-      <div class="sc-stats-title">All-Time</div>
+      <div class="sc-stats-title">All-Time Records</div>
       <div class="sc-stat-row"><span class="sc-stat-label">Level</span><span class="sc-stat-val">${fmt(player.level)}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Total kills</span><span class="sc-stat-val">${fmt(player.totalKills ?? 0)}</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Total clicks</span><span class="sc-stat-val">${fmt(player.totalClicks ?? 0)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Boss kills</span><span class="sc-stat-val">${fmt(player.totalBossKills ?? 0)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Uber boss kills</span><span class="sc-stat-val">${fmt(player.totalUberKills ?? 0)}</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Total gold earned</span><span class="sc-stat-val">${fmt(player.totalGold ?? 0)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Total clicks</span><span class="sc-stat-val">${fmt(player.totalClicks ?? 0)}</span></div>
+    </div>
+    <div class="sc-stats-section">
+      <div class="sc-stats-title">Owned</div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Gold</span><span class="sc-stat-val">${fmt(player.gold ?? 0)}</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Essences</span><span class="sc-stat-val">
+        <span style="color:#44cc44">💚 ${fmt(ess.green ?? 0)}</span>
+        &nbsp;<span style="color:#4488ff">💙 ${fmt(ess.blue ?? 0)}</span>
+        &nbsp;<span style="color:#ffcc00">💛 ${fmt(ess.yellow ?? 0)}</span>
+        &nbsp;<span style="color:#ff4444">❤ ${fmt(ess.red ?? 0)}</span>
+      </span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Boss Cores</span><span class="sc-stat-val">${fmt(player.bossCores ?? 0)} 🔮</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Uber Cores</span><span class="sc-stat-val">${fmt(player.uberCores ?? 0)} 💜</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Hell Tokens</span><span class="sc-stat-val">${fmt(player.hellTokens ?? 0)} 🔑</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Hell Forge SP</span><span class="sc-stat-val">${fmt(player.hellForgeSp ?? 0)} / 5</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Respec SP</span><span class="sc-stat-val">${fmt(player.respecSp ?? 0)}</span></div>
     </div>
   `;
 }

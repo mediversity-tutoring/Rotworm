@@ -48,6 +48,8 @@ export const player = {
   bossCores:       0,
   uberCores:       0,
   totalKills:      0,
+  totalBossKills:  0,
+  totalUberKills:  0,
   totalGold:       0,
   totalClicks:     0,
   // Hell Forge fields (v2)
@@ -66,15 +68,30 @@ let _onExpGained  = null;
 let _onKill       = null;
 let _onGoldGained = null;
 let _onClick      = null;
+let _onBossKill   = null;
+let _onUberKill   = null;
 
 export function setExpGainedCallback(fn)  { _onExpGained  = fn; }
 export function setKillCallback(fn)       { _onKill       = fn; }
 export function setGoldGainedCallback(fn) { _onGoldGained = fn; }
 export function setClickCallback(fn)      { _onClick      = fn; }
+export function setBossKillCallback(fn)   { _onBossKill   = fn; }
+export function setUberKillCallback(fn)   { _onUberKill   = fn; }
 
 export function recordKill() {
   player.totalKills = (player.totalKills ?? 0) + 1;
   if (_onKill) _onKill();
+}
+
+export function gainBossKill() {
+  player.totalBossKills = (player.totalBossKills ?? 0) + 1;
+  if (_onBossKill) _onBossKill();
+}
+
+export function gainUberKill() {
+  player.totalUberKills = (player.totalUberKills ?? 0) + 1;
+  gainBossKill();  // uber also counts as a boss kill
+  if (_onUberKill) _onUberKill();
 }
 
 export function recordClick() {
@@ -132,9 +149,11 @@ export function loadState(state) {
   if (state.essences)  Object.assign(player.essences, state.essences);
   player.bossCores     = state.bossCores ?? 0;
   player.uberCores     = state.uberCores ?? 0;
-  player.totalKills    = state.totalKills  ?? 0;
-  player.totalGold     = state.totalGold   ?? 0;
-  player.totalClicks   = state.totalClicks ?? 0;
+  player.totalKills      = state.totalKills      ?? 0;
+  player.totalBossKills  = state.totalBossKills  ?? 0;
+  player.totalUberKills  = state.totalUberKills  ?? 0;
+  player.totalGold       = state.totalGold       ?? 0;
+  player.totalClicks     = state.totalClicks     ?? 0;
   player.hellTokens           = state.hellTokens          ?? 0;
   player.hellKeyUnlocked      = state.hellKeyUnlocked     ?? false;
   player.hellForgeSp          = state.hellForgeSp         ?? 0;
@@ -162,7 +181,9 @@ export function getSerializable() {
     expTotal:     totalExpAt(player.level) + player.exp,
     hellTokens:      player.hellTokens      ?? 0,
     hellKeyUnlocked: player.hellKeyUnlocked ?? false,
-    hellForgeSp:     player.hellForgeSp     ?? 0,
+    hellForgeSp:      player.hellForgeSp      ?? 0,
+    totalBossKills:   player.totalBossKills   ?? 0,
+    totalUberKills:   player.totalUberKills   ?? 0,
   };
 }
 

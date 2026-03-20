@@ -196,10 +196,12 @@ def init_db():
 
     # ── v2 skill system: Hell Forge fields ─────────────────────────────
     for col, defval in [
-        ("hell_tokens",       "INTEGER NOT NULL DEFAULT 0"),
-        ("hell_key_unlocked", "INTEGER NOT NULL DEFAULT 0"),
-        ("hell_forge_sp",     "INTEGER NOT NULL DEFAULT 0"),
-        ("respec_sp",         "INTEGER NOT NULL DEFAULT 0"),
+        ("hell_tokens",        "INTEGER NOT NULL DEFAULT 0"),
+        ("hell_key_unlocked",  "INTEGER NOT NULL DEFAULT 0"),
+        ("hell_forge_sp",      "INTEGER NOT NULL DEFAULT 0"),
+        ("respec_sp",          "INTEGER NOT NULL DEFAULT 0"),
+        ("total_boss_kills",   "INTEGER NOT NULL DEFAULT 0"),
+        ("total_uber_kills",   "INTEGER NOT NULL DEFAULT 0"),
     ]:
         try:
             execute(f"ALTER TABLE player_state ADD COLUMN {col} {defval}")

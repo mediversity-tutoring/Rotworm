@@ -7,7 +7,8 @@ import { Monster }                                           from './systems/mon
 import { tryAttack }                                         from './systems/combat.js';
 import { loadState, player, resetProgress, gainExp,
          settings, fmt,
-         setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback } from './systems/player.js';
+         setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback,
+         setBossKillCallback, setUberKillCallback }                               from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave, saveNow }                            from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
@@ -27,8 +28,11 @@ import { potionDurationMult, suddenDeathEnabled, suddenDeathChance } from './sys
 import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
-         recordSessionGold, recordSessionClick }                     from './ui/scoreboard.js';
+         recordSessionGold, recordSessionClick,
+         recordSessionBossKill, recordSessionUberKill,
+         buildRateOverlay, refreshRateOverlay }                                       from './ui/scoreboard.js';
 import { checkAnnouncements, showAllAnnouncements }              from './ui/announcements.js';
+import { Chest, rollChestLoot, applyChestLoot }                  from './systems/chests.js';
 
 
 function showOfflineToast(gold, exp, seconds) {
@@ -96,6 +100,8 @@ async function init() {
   setGoldGainedCallback(recordSessionGold);
   setKillCallback(recordSessionKill);
   setClickCallback(recordSessionClick);
+  setBossKillCallback(recordSessionBossKill);
+  setUberKillCallback(recordSessionUberKill);
   // ── Announcements (show popup if unseen news exist) ────────────────
   checkAnnouncements();
   // ── Board ─────────────────────────────────────────────────────
@@ -113,6 +119,9 @@ async function init() {
 
   // ── HUD ───────────────────────────────────────────────────────
   buildHud(username, isGuest);
+
+  // ── Rate overlay (top-right of game board) ────────────────────
+  buildRateOverlay(board);
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
@@ -232,6 +241,9 @@ async function init() {
   let   _lastCount = 0;
   let   _lastAreaIndex = player.areaIndex;
 
+  // ── Active chests on board ────────────────────────────────────
+  const _chests = [];
+
   function applyMonsterVisuals(entry) {
     const { m, wrap, hpOuter, nameLabel, img } = entry;
     img.src             = m.sprite;
@@ -284,6 +296,7 @@ async function init() {
       }
       if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
       if (result.deadlyPrecision)  spawnFloater(m.x + m.size / 2, m.y - 88, '⚡ DEADLY PRECISION!', '#ffcc00');
+      if (result.reward?.chest)    _spawnChest(result.reward.chest, m.x + m.size / 2, m.y);
 
       // Extras (Front Sweep / Groundshaker)
       result.extras?.forEach(({ monster: em, dmg: ed, reward: er, hellToken: eHT }) => {
@@ -294,6 +307,7 @@ async function init() {
           if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, `+1 ${er.essence}`, '#c8c8c8');
           if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
           if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (er.chest) _spawnChest(er.chest, em.x + em.size / 2, em.y);
         }
         if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
@@ -302,6 +316,70 @@ async function init() {
     wrap.addEventListener('click', e => { if (e.target !== img) handleAttack(); });
 
     return entry;
+  }
+
+  // ── Chest helpers ─────────────────────────────────────────────
+  const CHEST_TYPE_LABELS = {
+    small: 'Small Chest', treasure: 'Treasure Chest',
+    exaltation: 'Exaltation Chest', magnificent: 'Magnificent Trunk',
+  };
+  const CHEST_TYPE_COLORS = {
+    small: '#c8901a', treasure: '#ffd700',
+    exaltation: '#cc44ff', magnificent: '#ff4444',
+  };
+
+  function _spawnChest(chestType, cx, cy) {
+    const chest = new Chest(chestType, cx, cy);
+    const el    = chest.buildEl();
+    board.appendChild(el);
+    _chests.push(chest);
+
+    const label = CHEST_TYPE_LABELS[chestType] || chestType;
+    const color = CHEST_TYPE_COLORS[chestType]  || '#fff';
+    spawnFloater(cx, cy - 20, `📦 ${label}!`, color);
+
+    // Each click decrements chest HP; at 0 open and apply loot
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!chest.alive) return;
+      chest.click();
+      chest.updateEl();
+      if (!chest.alive) {
+        const item   = rollChestLoot(chestType);
+        const action = applyChestLoot(item.id);
+        chest.removeEl();
+        _chests.splice(_chests.indexOf(chest), 1);
+        spawnFloater(chest.x + 24, chest.y, `${item.label}!`, color);
+
+        // Rune actions that need monster-list access
+        if (action) {
+          const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
+          const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
+          const regular = alive.filter(m => m.type === 'regular');
+          if (action.rune === 'lmm' && alive.length > 0) {
+            const tgt = alive[Math.floor(Math.random() * alive.length)];
+            tgt.takeDamage(tgt.hp);
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '☃ LMM!', '#88ccff');
+          } else if (action.rune === 'hmm') {
+            for (let r = 0; r < action.count; r++) {
+              const targets = alive.filter(m => m.alive).slice();
+              for (let h = 0; h < 3 && targets.length > 0; h++) {
+                const idx = Math.floor(Math.random() * targets.length);
+                const tgt = targets.splice(idx, 1)[0];
+                tgt.takeDamage(tgt.hp);
+                spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
+              }
+            }
+          } else if (action.rune === 'explosion') {
+            spawnExplosionOverlay();
+            regular.forEach(m => {
+              m.takeDamage(m.hp);
+              spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
+            });
+          }
+        }
+      }
+    });
   }
 
   function syncMonsterPool() {
@@ -481,6 +559,7 @@ async function init() {
       refreshTravel();
       refreshBackpack();
       refreshHellForge();
+      refreshRateOverlay();
     } catch (err) {
       console.error('[gameLoop] error:', err);
     }
