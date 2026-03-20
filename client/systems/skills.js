@@ -93,6 +93,7 @@ export function canAddPoint(id) {
   if (!skill) return false;
   if (lv(id) >= skill.maxPoints) return false;
   if (lv(id) === 0 && !isReachable(id)) return false;
+  if (player.level < (skill.minLevel || 1)) return false;
   if (spAvailable() <= 0) return false;
   if (player.gold < spGoldCost(spSpent())) return false;
   return true;

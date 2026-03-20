@@ -139,31 +139,32 @@ function _buildNodes() {
 
   // Skill nodes
   Object.entries(SKILLS).forEach(([id, skill]) => {
-    const pos   = _pos(Number(id));
-    const lv    = getLevel(id);
-    const maxed = lv >= skill.maxPoints;
-    const reach = isReachable(id);
-    const color = _catColor(id);
-    const canBuy = canAddPoint(id);
+    const pos      = _pos(Number(id));
+    const lv       = getLevel(id);
+    const maxed    = lv >= skill.maxPoints;
+    const reach    = isReachable(id);
+    const color    = _catColor(id);
+    const canBuy   = canAddPoint(id);
+    const lvLocked = player.level < (skill.minLevel || 1);
 
     // Ring color based on state
     const borderColor = lv > 0
       ? color
-      : (reach ? color + '66' : '#333');
+      : (reach && !lvLocked ? color + '66' : '#333');
 
     // Background based on state
     let bg = '#0d0a06';
-    if (maxed)   bg = '#1f1d08';
-    else if (lv > 0) bg = '#0e180e';
-    else if (reach)  bg = '#110d0a';
+    if (maxed)              bg = '#1f1d08';
+    else if (lv > 0)        bg = '#0e180e';
+    else if (reach && !lvLocked) bg = '#110d0a';
 
     const el = document.createElement('div');
     el.className = [
       'sk-node',
-      lv > 0    ? 'sk-node-allocated' : '',
-      maxed     ? 'sk-node-maxed'     : '',
-      !reach && lv === 0 ? 'sk-node-locked' : '',
-      canBuy    ? 'sk-node-available' : '',
+      lv > 0                        ? 'sk-node-allocated' : '',
+      maxed                         ? 'sk-node-maxed'     : '',
+      (!reach || lvLocked) && lv === 0 ? 'sk-node-locked' : '',
+      canBuy                        ? 'sk-node-available' : '',
     ].join(' ').trim();
     el.dataset.id = id;
 
@@ -176,12 +177,16 @@ function _buildNodes() {
       `background:${bg}`,
     ].join(';');
 
-    // Inner text: number, name (short), level
+    // Inner text: number, name (short), level — or level required if locked by level
     const shortName = skill.name.length > 12 ? skill.name.slice(0, 11) + '\u2026' : skill.name;
+    const lvText = lvLocked && lv === 0
+      ? `<span class="sk-nd-lv" style="color:#cc4444;font-size:8px;">Lv${skill.minLevel}+</span>`
+      : `<span class="sk-nd-lv" style="color:${maxed ? '#f0b028' : lv > 0 ? '#aaa' : '#444'}">${lv}/${skill.maxPoints}</span>`;
+
     el.innerHTML = `
       <span class="sk-nd-num" style="color:${color}">${id}</span>
-      <span class="sk-nd-name" style="color:${lv > 0 ? '#fff' : reach ? '#bbb' : '#555'}">${shortName}</span>
-      <span class="sk-nd-lv" style="color:${maxed ? '#f0b028' : lv > 0 ? '#aaa' : '#444'}">${lv}/${skill.maxPoints}</span>
+      <span class="sk-nd-name" style="color:${lv > 0 ? '#fff' : (reach && !lvLocked) ? '#bbb' : '#555'}">${shortName}</span>
+      ${lvText}
     `;
 
     // Tooltip on hover
@@ -213,9 +218,12 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
 
   const goldCost   = fmt(spGoldCost(spSpent()));
   const spLeft     = spAvailable();
+  const lvLocked   = player.level < (skill.minLevel || 1);
   let   actionLine = '';
   if (maxed) {
     actionLine = `<div class="sk-tip-maxed">MAXED OUT</div>`;
+  } else if (lvLocked) {
+    actionLine = `<div class="sk-tip-locked">Requires Level <strong>${skill.minLevel}</strong> (you are ${player.level})</div>`;
   } else if (!reach) {
     actionLine = `<div class="sk-tip-locked">LOCKED &mdash; allocate a connected skill first</div>`;
   } else if (spLeft <= 0) {
@@ -226,6 +234,10 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     actionLine = `<div class="sk-tip-cost">Cost: ${goldCost} gp &nbsp;|&nbsp; ${spLeft} SP remaining</div>`;
   }
 
+  const minLvLine = skill.minLevel > 1
+    ? `<div class="sk-tip-detail" style="color:#aaa;margin-top:2px;">Required Level: <strong style="color:${player.level >= skill.minLevel ? '#4caf50' : '#e85555'}">${skill.minLevel}</strong></div>`
+    : '';
+
   tip.innerHTML = `
     <div class="sk-tip-header" style="color:${color}">${skill.name}
       <span class="sk-tip-lv">${lv} / ${skill.maxPoints}</span>
@@ -233,6 +245,7 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     <div class="sk-tip-cat">${skill.category}</div>
     <div class="sk-tip-desc">${skill.desc}</div>
     <div class="sk-tip-detail">${skill.detail}</div>
+    ${minLvLine}
     ${actionLine}
   `;
   tip.style.display = '';
@@ -265,9 +278,7 @@ function _updateHeader() {
   if (!el) return;
   const avail = spAvailable();
   const spent = spSpent();
-  const total = spTotal();
-  el.textContent = `SP: ${avail} free  \u00b7  ${spent}/${total}  \u00b7  ${fmt(player.gold)} gp`;
-  el.style.color = avail > 0 ? '#4caf50' : '#888';
+  el.innerHTML = `Skill Points: <span style="color:#e85555">Allocated (<strong>${spent}</strong>)</span>&nbsp;&nbsp;<span style="color:#4caf50">Unallocated (<strong>${avail}</strong>)</span>`;
 }
 
 // â”€â”€ Toggle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

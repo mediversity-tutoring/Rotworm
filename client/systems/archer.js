@@ -1,6 +1,6 @@
 /**
  * Rotworm Killer 3.0 — Minotaur Archer
- * A companion entity that walks across the board and fires bolts at monsters.
+ * A stationary companion that stands at the bottom-left and fires bolts at monsters.
  */
 
 import { getWeapon, gainGold, gainExp, gainEssence, gainCore, recordKill, player } from './player.js';
@@ -9,28 +9,25 @@ import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 
 const SPRITE_NORMAL   = 'sprites/monsters/minotaur_archer.gif';
 const SPRITE_UPGRADED = 'sprites/monsters/Minotaur_Hunter.gif';
-const WALK_HALF_MS    = 3000;  // ms to walk from one side to the other
 const ARCHER_SIZE     = 40;
+const ARCHER_X        = 20;   // fixed left offset on the board (px)
+const ARCHER_BOTTOM   = 8;    // fixed bottom offset on the board (px)
 
-let _el       = null;   // HTMLElement for archer
-let _lastAtk  = 0;      // timestamp of last attack
-let _lastMove = 0;      // timestamp of last direction flip
-let _dir      = 1;      // 1 = walking right, -1 = walking left
-let _boardW   = 512;    // board pixel width (set in initArcher)
+let _el            = null;   // HTMLElement for archer
+let _lastAtk       = 0;      // timestamp of last attack
+let _lockedTarget  = null;   // monster we're currently focused on
 
 export function initArcher(board) {
   if (_el) return;
-  _boardW = board.offsetWidth || 512;
 
   _el = document.createElement('div');
   _el.id = 'archer-entity';
   _el.style.cssText = [
     'position:absolute',
-    'bottom:8px',
-    'left:0px',
+    `bottom:${ARCHER_BOTTOM}px`,
+    `left:${ARCHER_X}px`,
     `width:${ARCHER_SIZE}px`,
     `height:${ARCHER_SIZE}px`,
-    `transition:left ${WALK_HALF_MS}ms linear`,
     'pointer-events:none',
     'z-index:5',
     'display:none',
@@ -43,8 +40,41 @@ export function initArcher(board) {
   board.appendChild(_el);
 }
 
-/**
- * Called once per game loop frame.
+/** Fires a visual bolt from the archer to a target board-coordinate. */
+function _spawnBolt(targetX, targetY) {
+  const board  = _el.parentElement;
+  if (!board) return;
+  const boardH = board.offsetHeight || 512;
+
+  const ax = ARCHER_X + ARCHER_SIZE / 2;
+  const ay = boardH - ARCHER_BOTTOM - ARCHER_SIZE / 2;
+
+  const dx    = targetX - ax;
+  const dy    = targetY - ay;
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+  const bolt = document.createElement('div');
+  bolt.className = 'archer-bolt';
+  bolt.style.cssText = [
+    'position:absolute',
+    `left:${ax - 6}px`,
+    `top:${ay - 2}px`,
+    'pointer-events:none',
+    'z-index:6',
+    `transform:rotate(${angle}deg)`,
+  ].join(';');
+  board.appendChild(bolt);
+
+  requestAnimationFrame(() => {
+    bolt.style.transition = 'left 0.2s linear, top 0.2s linear';
+    bolt.style.left = `${targetX - 6}px`;
+    bolt.style.top  = `${targetY - 2}px`;
+  });
+
+  setTimeout(() => bolt.remove(), 350);
+}
+
+
  * @param {number}    now           current timestamp
  * @param {Monster[]} aliveMonsters
  * @returns {Array<{m,dmg,killed,reward,hellToken}>|null}
@@ -61,13 +91,6 @@ export function tickArcher(now, aliveMonsters) {
   const img = document.getElementById('archer-sprite');
   if (img) img.src = sk.archerMaxSprite() ? SPRITE_UPGRADED : SPRITE_NORMAL;
 
-  // Move: flip direction every WALK_HALF_MS and slide to opposite side
-  if (now - _lastMove > WALK_HALF_MS) {
-    _lastMove = now;
-    _dir      = _dir === 1 ? -1 : 1;
-    _el.style.left = `${_dir === 1 ? 0 : _boardW - ARCHER_SIZE}px`;
-  }
-
   // Attack cooldown
   const cd = sk.archerCooldown();
   if (now - _lastAtk < cd)       return null;
@@ -75,16 +98,25 @@ export function tickArcher(now, aliveMonsters) {
 
   _lastAtk = now;
 
+  // Target locking: boss always takes priority.
+  // Keep the locked target until it dies, then pick a new one.
+  const bosses = aliveMonsters.filter(m => m.type !== 'regular');
+  if (bosses.length > 0 && (!_lockedTarget || _lockedTarget.type === 'regular')) {
+    // Snap to a boss immediately
+    _lockedTarget = bosses[Math.floor(Math.random() * bosses.length)];
+  }
+  if (!_lockedTarget || !_lockedTarget.alive || !aliveMonsters.includes(_lockedTarget)) {
+    _lockedTarget = aliveMonsters[Math.floor(Math.random() * aliveMonsters.length)];
+  }
+  const target = _lockedTarget;
+
+  // Fire a visible bolt towards the target
+  _spawnBolt(target.x + target.size / 2, target.y + target.size / 2);
+
   const w      = getWeapon();
   const dmgPct = sk.archerDmgPct();
   const base   = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
   const dmg    = Math.max(1, Math.round(base * dmgPct));
-
-  // Target: prefer bosses; otherwise random
-  const bosses = aliveMonsters.filter(m => m.type !== 'regular');
-  const target = bosses.length > 0
-    ? bosses[Math.floor(Math.random() * bosses.length)]
-    : aliveMonsters[Math.floor(Math.random() * aliveMonsters.length)];
 
   target.takeDamage(dmg);
 

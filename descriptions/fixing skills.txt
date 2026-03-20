@@ -1,0 +1,3 @@
+- Minotaur Archer movement is ridiculous - please make it stand in one place (but be animated like all the monsters) and also please make him actually SHOOT the bolts at the targets
+- Minotaur Archer's attack needs to focus a given monster until it dies. Boss is always priority. Boss priority works, locking the target doesn't work.
+- top of the skills screen reads SP: 4 free · 4/8 · 203 gp - Let's change it: Skill Points: Allocated (X) [red font] Unallocated (X) [green font]
