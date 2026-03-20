@@ -74,7 +74,8 @@ function _spawnBolt(targetX, targetY) {
   setTimeout(() => bolt.remove(), 350);
 }
 
-
+/**
+ * Called once per game loop frame.
  * @param {number}    now           current timestamp
  * @param {Monster[]} aliveMonsters
  * @returns {Array<{m,dmg,killed,reward,hellToken}>|null}
