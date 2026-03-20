@@ -1,0 +1,37 @@
+graph SimpleSkillTree {
+  graph [layout=neato, overlap=false, splines=true, bgcolor="#ffffff"];
+  node [shape=circle, style=filled, fontname="Helvetica", fontsize=10];
+
+  "0" [label="Start\n0", fillcolor="#f0ad4e", fontcolor="#000000"];
+  "1" [label="1\nFast Attack", fillcolor="#d9534f", fontcolor="#fff"];
+  "2" [label="2\nCrushing Blows", fillcolor="#d9534f", fontcolor="#fff"];
+  "3" [label="3\nFront Sweep", fillcolor="#d9534f", fontcolor="#fff"];
+  "4" [label="4\nDeadly Precision", fillcolor="#d9534f", fontcolor="#fff"];
+  "5" [label="5\nGrowing Rage", fillcolor="#d9534f", fontcolor="#fff"];
+  "6" [label="6\nGroundshaker", fillcolor="#d9534f", fontcolor="#fff"];
+
+  "7" [label="7\nSummon Archer", fillcolor="#5bc0de", fontcolor="#000"];
+  "8" [label="8\nEmpower Archer", fillcolor="#5bc0de", fontcolor="#000"];
+  "9" [label="9\nGreat Fireball", fillcolor="#5bc0de", fontcolor="#000"];
+  "10" [label="10\nFireball CD", fillcolor="#5bc0de", fontcolor="#000"];
+  "11" [label="11\nHell's Core", fillcolor="#5bc0de", fontcolor="#000"];
+  "12" [label="12\nSudden Death", fillcolor="#5bc0de", fontcolor="#000"];
+
+  "13" [label="13\nGold Gain", fillcolor="#5cb85c", fontcolor="#000"];
+  "14" [label="14\nExp Gain", fillcolor="#5cb85c", fontcolor="#000"];
+  "15" [label="15\nMaterials Drop", fillcolor="#5cb85c", fontcolor="#000"];
+  "16" [label="16\nPotions Duration", fillcolor="#5cb85c", fontcolor="#000"];
+  "17" [label="17\nBoss Respawn", fillcolor="#5cb85c", fontcolor="#000"];
+  "18" [label="18\nHell Token Drop", fillcolor="#5cb85c", fontcolor="#000"];
+
+  // Straight lines
+  "0" -- "1" -- "2" -- "3" -- "4" -- "5" -- "6";
+  "0" -- "7" -- "8" -- "9" -- "10" -- "11" -- "12";
+  "0" -- "13" -- "14" -- "15" -- "16" -- "17" -- "18";
+
+  // Cross-links
+  "3" -- "9";
+  "4" -- "8";
+  "11" -- "17";
+  "15" -- "3";
+}
