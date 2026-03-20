@@ -222,6 +222,7 @@ async function init() {
     const nameLabel = document.createElement('div');
     const img = document.createElement('img');
     img.className = 'monster-sprite';
+    img.draggable = false;
 
     wrap.appendChild(nameLabel);
     wrap.appendChild(hpOuter);
