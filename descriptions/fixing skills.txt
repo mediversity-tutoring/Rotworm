@@ -1,10 +1,20 @@
-- cosmetic change: can we move 'kills / min' 'gold / min' and 'exp / min' and 'clicks / min' from 'my stats' tab in 'scores' to some semi-transparent overlay in the top right corner of the monsters screen? and instead of that, in my stats there should be a more robust all time record: gold earned, gold spent, bosses / uber bosses killed etc. everything from 'entire game' that we can track for the given character
-
-- adjust essence drop chances and distribution to the new monsters list - see new_essence_drop.txt
-
-- chests: check updated monsters and arenas .csv - I added column with % chance for a monster to drop a chest and types of chest for all arenas. Bosses in the given arena increase the chance of drop by 1.25x and uber boses 2x. I also added a file describing chests loot. important - the chest can only be opened by manual clicking on it - at least 10 clicks (should have like a blue hp bar that will just go down 10% each hit down to 0). The idea of chests is that they contain something that player can consume that will have specific effects. The loot specific, gifs, descriptions, percentage chances per chest are described in chests.csv
 
 
+
+
+-------
+
+- fix it so i couldn't mark (like "grab" highlighting blue) the right top stats overlay (similarly like we did with monsters and summon)
+- can we verify the boss spawn rates and maximal values occurring from upgrades? it seems like they spawn very frequently
+- please temporarily increase the chest drop rate 5x for testing
+- can you verify how the chests were implemented? The way I wanted it to work is: when monsters (or boss/uber boss dies), there is a chest roll. if the roll is successful, level-appropriate chest appears in the place where monster died. only once chest can be visible on the screen at the given time (same like boss/uber boss). after i open the chest by clicking it, the looted item appears "SOMEWHERE" (maybe we could add loot panel on the right from the battle screen) where I can decide to use it. Loot of the given type should stack.
+
+
+
+
+-- remember to restore the original values on chest drops
+
+- weapons should have slightly less steep curve
  
 - stamina (clicks)
 

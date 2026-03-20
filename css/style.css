@@ -1205,6 +1205,37 @@ body {
 }
 #rate-overlay .ro-unit { color: #888; font-size: 9px; }
 
+/* ── Game column (board + log stacked) ──────────────────────────── */
+#game-col {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+/* ── Game log (below battle board) ─────────────────────────────── */
+#game-log {
+  width: 896px;
+  height: 90px;
+  background: #07050200;
+  border-top: 1px solid var(--hud-border);
+  background: #0a0703;
+  overflow-y: auto;
+  padding: 4px 8px;
+  scroll-behavior: smooth;
+}
+#game-log::-webkit-scrollbar { width: 4px; }
+#game-log::-webkit-scrollbar-track { background: #0a0703; }
+#game-log::-webkit-scrollbar-thumb { background: var(--hud-border); border-radius: 2px; }
+.log-entry {
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 1.6;
+  border-bottom: 1px solid #1a1206;
+  padding: 1px 0;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-text { color: #c8c8c8; }
+
 /* ── Chest on-board element ─────────────────────────────────────── */
 .chest-wrap {
   position: absolute;
@@ -1219,8 +1250,10 @@ body {
 .chest-wrap:hover { filter: brightness(1.3); }
 .chest-icon {
   display: block;
-  font-size: 22px;
-  line-height: 1;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
   pointer-events: none;
 }
 .chest-hp-outer {

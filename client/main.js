@@ -8,7 +8,8 @@ import { tryAttack }                                         from './systems/com
 import { loadState, player, resetProgress, gainExp,
          settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback,
-         setBossKillCallback, setUberKillCallback }                               from './systems/player.js';
+         setBossKillCallback, setUberKillCallback,
+         gainLootItem, consumeLootItem }                               from './systems/player.js';
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave, saveNow }                            from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
@@ -33,6 +34,8 @@ import { buildScoreboardPanel, toggleScoreboard,
          buildRateOverlay, refreshRateOverlay }                                       from './ui/scoreboard.js';
 import { checkAnnouncements, showAllAnnouncements }              from './ui/announcements.js';
 import { Chest, rollChestLoot, applyChestLoot }                  from './systems/chests.js';
+// CHEST_LOOT_ITEMS for loot panel sprite lookup
+import { CHEST_LOOT_ITEMS }                                        from './data/loot.js';
 
 
 function showOfflineToast(gold, exp, seconds) {
@@ -123,13 +126,30 @@ async function init() {
   // ── Rate overlay (top-right of game board) ────────────────────
   buildRateOverlay(board);
 
+  // ── Game log (below the game board) ──────────────────────────
+  const gameCol = document.createElement('div');
+  gameCol.id = 'game-col';
+  board.parentElement.insertBefore(gameCol, board);
+  gameCol.appendChild(board);
+  const gameLog = document.createElement('div');
+  gameLog.id = 'game-log';
+  gameCol.appendChild(gameLog);
+
+  const _LOG_MAX = 60;
+  function logEvent(text, color = '#c8c8c8') {
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<span class="log-text" style="color:${color}">${text}</span>`;
+    gameLog.appendChild(entry);
+    while (gameLog.children.length > _LOG_MAX) gameLog.removeChild(gameLog.firstChild);
+    gameLog.scrollTop = gameLog.scrollHeight;
+  }
+
   // ── Loot panel (right of game board) ─────────────────────────
-  const _lootInventory = [];
-  const _LOOT_ICONS = {
-    exp_gem: '💎', gold_pouch: '💰', lg_exp: '💠', lg_gold: '🪙',
-    ult_exp: '🔷', ult_gold: '💛', lmm: '🔵', hmm1: '💥', hmm3: '💥',
-    sd1: '☠', sd3: '☠', ult_expl: '🌟', ess_green5: '💚', ess_blue5: '💙',
-    ess_red5: '❤️', ess_yel3: '💛', hell_token: '🔑',
+  const _lootItemMap = Object.fromEntries(CHEST_LOOT_ITEMS.map(i => [i.id, i]));
+  // fallback emojis for items without sprites
+  const _LOOT_EMOJI = {
+    ess_green5: '💚', ess_blue5: '💙', ess_red5: '❤️', ess_yel3: '💛', hell_token: '🔑',
   };
 
   function buildLootPanel() {
@@ -150,22 +170,30 @@ async function init() {
     const el = document.getElementById('loot-panel-items');
     if (!el) return;
     el.innerHTML = '';
-    if (_lootInventory.length === 0) {
+    if (!player.lootInventory || player.lootInventory.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'loot-empty';
       empty.textContent = 'Empty';
       el.appendChild(empty);
       return;
     }
-    _lootInventory.forEach(slot => {
+    player.lootInventory.forEach(slot => {
       const row  = document.createElement('div');
       row.className = 'loot-item-row';
       const icon = document.createElement('span');
-      icon.className   = 'loot-item-icon';
-      icon.textContent = _LOOT_ICONS[slot.item.id] || '📦';
+      icon.className = 'loot-item-icon';
+      if (slot.sprite) {
+        const img = document.createElement('img');
+        img.src = slot.sprite;
+        img.style.cssText = 'width:20px;height:20px;object-fit:contain;image-rendering:pixelated;';
+        img.draggable = false;
+        icon.appendChild(img);
+      } else {
+        icon.textContent = _LOOT_EMOJI[slot.id] || '📦';
+      }
       const info = document.createElement('span');
       info.className = 'loot-item-info';
-      info.textContent = slot.item.label;
+      info.textContent = slot.label;
       if (slot.count > 1) {
         const cnt = document.createElement('span');
         cnt.className   = 'loot-item-count';
@@ -175,7 +203,7 @@ async function init() {
       const btn = document.createElement('button');
       btn.className   = 'loot-use-btn';
       btn.textContent = 'USE';
-      btn.addEventListener('click', () => _useLootItem(slot.item.id));
+      btn.addEventListener('click', () => _useLootItem(slot.id));
       row.appendChild(icon);
       row.appendChild(info);
       row.appendChild(btn);
@@ -184,18 +212,16 @@ async function init() {
   }
 
   function _addLootItem(item) {
-    const existing = _lootInventory.find(e => e.item.id === item.id);
-    if (existing) existing.count++;
-    else          _lootInventory.push({ item, count: 1 });
+    gainLootItem(item);
     refreshLootPanel();
   }
 
   function _useLootItem(id) {
-    const slotIdx = _lootInventory.findIndex(e => e.item.id === id);
-    if (slotIdx < 0) return;
-    const slot   = _lootInventory[slotIdx];
-    const action = applyChestLoot(slot.item.id);
-    spawnFloater(BOARD_W / 2, BOARD_H / 3, `✨ ${slot.item.label}`, '#ffd700');
+    if (!consumeLootItem(id)) return;
+    const itemDef = _lootItemMap[id] || { label: id };
+    const action = applyChestLoot(id);
+    spawnFloater(BOARD_W / 2, BOARD_H / 3, `✨ ${itemDef.label}`, '#ffd700');
+    logEvent(`✨ Used: <b>${itemDef.label}</b>`, '#ffd700');
     if (action) {
       const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
       const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
@@ -222,8 +248,6 @@ async function init() {
         });
       }
     }
-    slot.count--;
-    if (slot.count <= 0) _lootInventory.splice(slotIdx, 1);
     refreshLootPanel();
   }
 
@@ -446,8 +470,9 @@ async function init() {
     const label = CHEST_TYPE_LABELS[chestType] || chestType;
     const color = CHEST_TYPE_COLORS[chestType]  || '#fff';
     spawnFloater(cx, cy - 20, `📦 ${label}!`, color);
+    logEvent(`📦 <b style="color:${color}">${label}</b> appeared!`, color);
 
-    // Clicking decrements chest HP; at 0 the loot goes to the loot panel
+    // Clicking decrements chest HP; at 0 the loot goes to the loot panel (or applies directly)
     el.addEventListener('click', e => {
       e.stopPropagation();
       if (!chest.alive) return;
@@ -457,7 +482,15 @@ async function init() {
         const item = rollChestLoot(chestType);
         chest.removeEl();
         _activeChest = null;
-        _addLootItem(item);
+        // Items that go to loot panel (consumable runes, gems, pouches)
+        const DIRECT_APPLY = ['ess_green5','ess_blue5','ess_red5','ess_yel3','hell_token','sd1','sd3'];
+        if (DIRECT_APPLY.includes(item.id)) {
+          applyChestLoot(item.id);
+          logEvent(`🎁 <b style="color:${color}">${label}</b> → ${item.label} <i>(applied)</i>`, '#aaffcc');
+        } else {
+          _addLootItem(item);
+          logEvent(`🎁 <b style="color:${color}">${label}</b> → ${item.label} added to loot`, '#ffd700');
+        }
         spawnFloater(cx, cy, `🎁 ${item.label}`, color);
       }
     });

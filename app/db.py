@@ -202,6 +202,7 @@ def init_db():
         ("respec_sp",          "INTEGER NOT NULL DEFAULT 0"),
         ("total_boss_kills",   "INTEGER NOT NULL DEFAULT 0"),
         ("total_uber_kills",   "INTEGER NOT NULL DEFAULT 0"),
+        ("loot_inventory",     "TEXT NOT NULL DEFAULT '[]'"),
     ]:
         try:
             execute(f"ALTER TABLE player_state ADD COLUMN {col} {defval}")

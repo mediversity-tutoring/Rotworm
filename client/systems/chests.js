@@ -8,7 +8,7 @@
 
 import { player, gainExp, gainGold, gainEssence, gainHellToken } from './player.js';
 import { CHEST_DROP_DATA, CHEST_LOOT_ITEMS, CHEST_ROLL_TABLES } from '../data/loot.js';
-import { BOARD_W, BOARD_H } from '../data/config.js';
+import { BOARD_W, BOARD_H, totalExpAt } from '../data/config.js';
 
 // ── TEST MULTIPLIER — remove before release ───────────────────────────────────
 const TEST_CHEST_MULT = 5;
@@ -52,13 +52,14 @@ export function rollChestLoot(chestType) {
  * @returns {{ rune: string, count: number }|null}  action descriptor, or null if handled
  */
 export function applyChestLoot(lootId) {
+  const totalExp = totalExpAt(player.level) + player.exp;
   switch (lootId) {
-    case 'exp_gem':    gainExp(Math.max(1, Math.round(player.exp * 0.02)));   return null;
-    case 'gold_pouch': gainGold(100  * player.level);                          return null;
-    case 'lg_exp':     gainExp(Math.max(1, Math.round(player.exp * 0.035)));  return null;
-    case 'lg_gold':    gainGold(500  * player.level);                          return null;
-    case 'ult_exp':    gainExp(Math.max(1, Math.round(player.exp * 0.05)));   return null;
-    case 'ult_gold':   gainGold(1000 * player.level);                          return null;
+    case 'exp_gem':    gainExp(Math.max(50, Math.round(totalExp * 0.025)));  return null;
+    case 'gold_pouch': gainGold(100  * player.level);                         return null;
+    case 'lg_exp':     gainExp(Math.max(50, Math.round(totalExp * 0.035)));  return null;
+    case 'lg_gold':    gainGold(500  * player.level);                         return null;
+    case 'ult_exp':    gainExp(Math.max(50, Math.round(totalExp * 0.050)));  return null;
+    case 'ult_gold':   gainGold(1000 * player.level);                         return null;
     case 'lmm':        return { rune: 'lmm',       count: 1 };
     case 'hmm1':       return { rune: 'hmm',       count: 1 };
     case 'hmm3':       return { rune: 'hmm',       count: 3 };
@@ -76,17 +77,17 @@ export function applyChestLoot(lootId) {
 
 // ── Chest entity (lives on the board) ────────────────────────────────────────
 const CHEST_COLORS = {
-  small:       { bg: '#5a3a10', border: '#c8901a', glow: '#c8901a' },
-  treasure:    { bg: '#5a4a00', border: '#ffd700', glow: '#ffd700' },
-  exaltation:  { bg: '#2a0050', border: '#cc44ff', glow: '#cc44ff' },
-  magnificent: { bg: '#500000', border: '#ff3333', glow: '#ff3333' },
+  small:       { border: '#c8901a', glow: '#c8901a' },
+  treasure:    { border: '#ffd700', glow: '#ffd700' },
+  exaltation:  { border: '#cc44ff', glow: '#cc44ff' },
+  magnificent: { border: '#ff3333', glow: '#ff3333' },
 };
 
-const CHEST_LABELS = {
-  small:       '📦',
-  treasure:    '💰',
-  exaltation:  '🔮',
-  magnificent: '🌟',
+const CHEST_SPRITES = {
+  small:       'sprites/loot/small_chest.gif',
+  treasure:    'sprites/loot/treasure_chest.gif',
+  exaltation:  'sprites/loot/exaltation_chest.gif',
+  magnificent: 'sprites/loot/magnificent_trunk.gif',
 };
 
 const CHEST_SIZE = 48;
@@ -122,14 +123,14 @@ export class Chest {
       `left:${this.x}px`,
       `top:${this.y}px`,
       `width:${CHEST_SIZE}px`,
-      `background:${c.bg}`,
       `border:2px solid ${c.border}`,
       `box-shadow:0 0 8px ${c.glow}66`,
     ].join(';');
 
-    const icon    = document.createElement('div');
+    const icon    = document.createElement('img');
     icon.className = 'chest-icon';
-    icon.textContent = CHEST_LABELS[this.type];
+    icon.src       = CHEST_SPRITES[this.type];
+    icon.draggable = false;
 
     const hpOuter = document.createElement('div');
     hpOuter.className = 'chest-hp-outer';

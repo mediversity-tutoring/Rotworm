@@ -389,7 +389,7 @@ def save():
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
             'essences, boss_cores, uber_cores, '
             'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp, '
-            'total_boss_kills, total_uber_kills '
+            'total_boss_kills, total_uber_kills, loot_inventory '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -425,6 +425,7 @@ def save():
         db_respec_sp         = int(prev_row.get('respec_sp', 0) or 0)
         db_total_boss_kills  = int(prev_row.get('total_boss_kills', 0) or 0)
         db_total_uber_kills  = int(prev_row.get('total_uber_kills', 0) or 0)
+        db_loot_inventory    = prev_row.get('loot_inventory') or '[]'
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -435,7 +436,7 @@ def save():
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
         db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0; db_respec_sp = 0
-        db_total_boss_kills = 0; db_total_uber_kills = 0
+        db_total_boss_kills = 0; db_total_uber_kills = 0; db_loot_inventory = '[]'
 
     # Capture pre-gain state for client-claim validation later
     prev_gold_for_tolerance    = gold
@@ -725,6 +726,25 @@ def save():
         level += 1
     gold = max(0, gold)
 
+    # ── Accept loot inventory from client (trust, cap at 200 items total) ─
+    loot_inventory_raw = data.get('lootInventory', [])
+    if isinstance(loot_inventory_raw, list):
+        # Clamp individual counts to 1-99
+        validated_loot = []
+        total_slots = 0
+        for slot in loot_inventory_raw:
+            if not isinstance(slot, dict): continue
+            if total_slots >= 200: break
+            slot_id = str(slot.get('id', ''))[:32]
+            slot_count = max(1, min(99, int(slot.get('count', 1))))
+            if slot_id:
+                validated_loot.append({'id': slot_id, 'label': str(slot.get('label',''))[:64],
+                                       'sprite': slot.get('sprite'), 'count': slot_count})
+                total_slots += 1
+        loot_inventory_json = json.dumps(validated_loot)
+    else:
+        loot_inventory_json = db_loot_inventory
+
     # ── Write authoritative state to DB ──────────────────────────────
     unlocked_list     = sorted(unlocked_set)
     unlocked_json     = json.dumps(unlocked_list)
@@ -739,8 +759,8 @@ def save():
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved,
                  hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp,
-                 total_boss_kills, total_uber_kills)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 total_boss_kills, total_uber_kills, loot_inventory)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -765,14 +785,15 @@ def save():
                 hell_forge_sp    = excluded.hell_forge_sp,
                 respec_sp        = excluded.respec_sp,
                 total_boss_kills  = excluded.total_boss_kills,
-                total_uber_kills  = excluded.total_uber_kills
+                total_uber_kills  = excluded.total_uber_kills,
+                loot_inventory    = excluded.loot_inventory
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
              hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
-             total_boss_kills, total_uber_kills],
+             total_boss_kills, total_uber_kills, loot_inventory_json],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -811,6 +832,7 @@ def save():
             'respecSp':        respec_sp,
             'totalBossKills':  total_boss_kills,
             'totalUberKills':  total_uber_kills,
+            'lootInventory':   json.loads(loot_inventory_json),
         },
     })
 
@@ -998,6 +1020,7 @@ def load():
         'respecSp':        int(row.get('respec_sp', 0) or 0),
         'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),
         'totalUberKills':  int(row.get('total_uber_kills', 0) or 0),
+        'lootInventory':   json.loads(row.get('loot_inventory') or '[]'),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

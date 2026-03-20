@@ -58,6 +58,7 @@ export const player = {
   hellForgeSp:          0,
   respecSp:             0,
   deadlyPrecisionUntil: 0,
+  lootInventory:        [],  // [{ id, label, sprite, count }]
 };
 
 export function getWeapon() {
@@ -124,8 +125,20 @@ export function gainCore(type) {
   else if (type === 'uberCore') player.uberCores = (player.uberCores ?? 0) + 1;
 }
 
-export function gainHellToken() {
-  player.hellTokens = (player.hellTokens ?? 0) + 1;
+/** Add a loot item to the player's loot inventory (stacks by id). */
+export function gainLootItem(item) {
+  const existing = player.lootInventory.find(e => e.id === item.id);
+  if (existing) existing.count++;
+  else          player.lootInventory.push({ id: item.id, label: item.label, sprite: item.sprite ?? null, count: 1 });
+}
+
+/** Remove one of a loot item from inventory. Returns false if not found. */
+export function consumeLootItem(id) {
+  const idx = player.lootInventory.findIndex(e => e.id === id);
+  if (idx < 0) return false;
+  player.lootInventory[idx].count--;
+  if (player.lootInventory[idx].count <= 0) player.lootInventory.splice(idx, 1);
+  return true;
 }
 
 export function loadState(state) {
@@ -159,6 +172,7 @@ export function loadState(state) {
   player.hellForgeSp          = state.hellForgeSp         ?? 0;
   player.respecSp             = state.respecSp            ?? 0;
   player.deadlyPrecisionUntil = 0;  // never persisted
+  player.lootInventory = Array.isArray(state.lootInventory) ? state.lootInventory : [];
 }
 
 export function getSerializable() {
@@ -184,6 +198,7 @@ export function getSerializable() {
     hellForgeSp:      player.hellForgeSp      ?? 0,
     totalBossKills:   player.totalBossKills   ?? 0,
     totalUberKills:   player.totalUberKills   ?? 0,
+    lootInventory:    player.lootInventory    ?? [],
   };
 }
 
@@ -205,6 +220,7 @@ export function resetProgress() {
   player.totalKills      = 0;
   player.totalGold       = 0;
   player.totalClicks     = 0;
+  player.lootInventory   = [];
   _pendingActions        = [];
 }
 
