@@ -41,3 +41,21 @@ export async function apiSave(state) {
   });
   return res.json();
 }
+
+export async function apiForgotPassword(email) {
+  const res = await fetch('/api/forgot-password', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email }),
+  });
+  return res.json();
+}
+
+export async function apiResetPassword(token, password) {
+  const res = await fetch('/api/reset-password', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ token, password }),
+  });
+  return res.json();
+}

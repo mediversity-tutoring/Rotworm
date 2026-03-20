@@ -203,6 +203,15 @@ def init_db():
         )
     """)
 
+    execute("""
+        CREATE TABLE IF NOT EXISTS reset_tokens (
+            token      TEXT    PRIMARY KEY,
+            user_id    INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
     # Seed initial announcements (idempotent — explicit IDs with INSERT OR IGNORE)
     now_ts = int(_time.time())
     try:
