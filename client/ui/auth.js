@@ -111,6 +111,16 @@ export function buildAuthModal() {
     resetEmailEl.value          = '';
   });
 
+  usernameEl.addEventListener('input', () => {
+    if (mode === 'login' && usernameEl.value.includes('@')) {
+      errorEl.style.color     = '#ffaa44';
+      errorEl.textContent     = 'Use your username to log in, not your email — check your welcome email.';
+    } else if (errorEl.style.color === 'rgb(255, 170, 68)') {
+      errorEl.style.color = '';
+      errorEl.textContent = '';
+    }
+  });
+
   [usernameEl, passwordEl, emailEl].forEach(inp => {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
   });

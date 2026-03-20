@@ -11,7 +11,7 @@ from app.db import execute, rows_as_dicts
 # Resend — only active when RESEND_API_KEY is set in Railway environment
 _RESEND_KEY = os.environ.get('RESEND_API_KEY', '')
 _MAIL_FROM  = os.environ.get('RESEND_FROM', 'hello@rotworm.xyz')
-_GAME_URL   = 'https://rotworm-killer.up.railway.app'
+_GAME_URL   = 'https://rotwormkiller.xyz'
 
 
 def _resend_send(to_email: str, subject: str, html: str) -> None:
@@ -37,8 +37,8 @@ def _send_welcome_email(to_email: str, username: str) -> None:
         'Welcome to Rotworm Killer!',
         (
             f'<p>Hi <strong>{username}</strong>,</p>'
-            f'<p>Your account on <strong>Rotworm Killer 3.0</strong> is ready. Good hunting! 🐛</p>'
-            f'<p><a href="{_GAME_URL}">Play now</a></p>'
+            f'<p>Your account on <strong>Rotworm Killer 3.0</strong> is ready. Good hunting! 🐛</p>'            f'<p>Your login username is: <strong>{username}</strong><br>'
+            f'(use this to log in — not your email address)</p>'            f'<p><a href="{_GAME_URL}">Play now</a></p>'
         ),
     )
 
