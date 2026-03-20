@@ -63,8 +63,8 @@ export function applyChestLoot(lootId) {
     case 'lmm':        return { rune: 'lmm',       count: 1 };
     case 'hmm1':       return { rune: 'hmm',       count: 1 };
     case 'hmm3':       return { rune: 'hmm',       count: 3 };
-    case 'sd1':        player.pendingSDRunes = (player.pendingSDRunes || 0) + 1; return null;
-    case 'sd3':        player.pendingSDRunes = (player.pendingSDRunes || 0) + 3; return null;
+    case 'sd1':        return { rune: 'sd', count: 1 };
+    case 'sd3':        return { rune: 'sd', count: 3 };
     case 'ult_expl':   return { rune: 'explosion', count: 1 };
     case 'ess_green5': for (let i = 0; i < 5; i++) gainEssence('green');  return null;
     case 'ess_blue5':  for (let i = 0; i < 5; i++) gainEssence('blue');   return null;

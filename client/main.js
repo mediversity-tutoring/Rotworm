@@ -246,6 +246,9 @@ async function init() {
           m.takeDamage(m.hp);
           spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
         });
+      } else if (action.rune === 'sd') {
+        player.pendingSDRunes = (player.pendingSDRunes || 0) + action.count;
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, `☠ ×${action.count} SD ready!`, '#ff2244');
       }
     }
     refreshLootPanel();
@@ -483,7 +486,7 @@ async function init() {
         chest.removeEl();
         _activeChest = null;
         // Items that go to loot panel (consumable runes, gems, pouches)
-        const DIRECT_APPLY = ['ess_green5','ess_blue5','ess_red5','ess_yel3','hell_token','sd1','sd3'];
+        const DIRECT_APPLY = ['ess_green5','ess_blue5','ess_red5','ess_yel3','hell_token'];
         if (DIRECT_APPLY.includes(item.id)) {
           applyChestLoot(item.id);
           logEvent(`🎁 <b style="color:${color}">${label}</b> → ${item.label} <i>(applied)</i>`, '#aaffcc');

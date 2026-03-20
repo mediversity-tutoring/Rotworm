@@ -125,6 +125,10 @@ export function gainCore(type) {
   else if (type === 'uberCore') player.uberCores = (player.uberCores ?? 0) + 1;
 }
 
+export function gainHellToken() {
+  player.hellTokens = (player.hellTokens ?? 0) + 1;
+}
+
 /** Add a loot item to the player's loot inventory (stacks by id). */
 export function gainLootItem(item) {
   const existing = player.lootInventory.find(e => e.id === item.id);
