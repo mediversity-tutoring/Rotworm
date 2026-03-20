@@ -1,4 +1,4 @@
-import { WEAPONS, AREAS, expForLevel } from '../data/config.js';
+import { WEAPONS, AREAS, expForLevel, totalExpAt } from '../data/config.js';
 
 // ── Pending action queue (cleared after each successful save) ──────────
 let _pendingActions = [];
@@ -137,6 +137,14 @@ export function getSerializable() {
     essences:     { ...player.essences },
     bossCores:    player.bossCores ?? 0,
     uberCores:    player.uberCores ?? 0,
+    // Client-reported state for server-side validation.
+    // Server accepts these if within GAIN_TOLERANCE of its computed estimate,
+    // ensuring that unmodelled skills (K9/K11/K3 AoE/double-damage etc.) don't
+    // cause legitimate gains to be rolled back on page reload.
+    gold:         player.gold,
+    level:        player.level,
+    exp:          player.exp,
+    expTotal:     totalExpAt(player.level) + player.exp,
   };
 }
 
