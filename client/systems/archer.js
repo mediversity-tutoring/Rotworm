@@ -9,7 +9,7 @@ import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 
 const SPRITE_NORMAL   = 'sprites/monsters/minotaur_archer.gif';
 const SPRITE_UPGRADED = 'sprites/monsters/Minotaur_Hunter.gif';
-const ARCHER_SIZE     = 40;
+const ARCHER_SIZE     = 80;
 const ARCHER_X        = 20;   // fixed left offset on the board (px)
 const ARCHER_BOTTOM   = 8;    // fixed bottom offset on the board (px)
 
@@ -34,8 +34,9 @@ export function initArcher(board) {
   ].join(';');
 
   const img    = document.createElement('img');
-  img.id       = 'archer-sprite';
-  img.style.cssText = `width:${ARCHER_SIZE}px;height:${ARCHER_SIZE}px;`;
+  img.id        = 'archer-sprite';
+  img.draggable = false;
+  img.style.cssText = `width:${ARCHER_SIZE}px;height:${ARCHER_SIZE}px;pointer-events:none;user-select:none;-webkit-user-drag:none;`;
   _el.appendChild(img);
   board.appendChild(_el);
 }
@@ -53,24 +54,23 @@ function _spawnBolt(targetX, targetY) {
   const dy    = targetY - ay;
   const angle = Math.atan2(dy, dx) * 180 / Math.PI;
 
-  const bolt = document.createElement('img');
-  bolt.src = 'sprites/effects/bolt.gif';
+  const bolt = document.createElement('div');
   bolt.className = 'archer-bolt';
   bolt.style.cssText = [
     'position:absolute',
-    `left:${ax - 10}px`,
-    `top:${ay - 10}px`,
+    `left:${ax - 8}px`,
+    `top:${ay - 1}px`,
     'pointer-events:none',
     'z-index:6',
     `transform:rotate(${angle}deg)`,
-    'transform-origin:center center',
+    'transform-origin:left center',
   ].join(';');
   board.appendChild(bolt);
 
   requestAnimationFrame(() => {
     bolt.style.transition = 'left 0.2s linear, top 0.2s linear';
-    bolt.style.left = `${targetX - 10}px`;
-    bolt.style.top  = `${targetY - 10}px`;
+    bolt.style.left = `${targetX - 8}px`;
+    bolt.style.top  = `${targetY - 1}px`;
   });
 
   setTimeout(() => bolt.remove(), 350);

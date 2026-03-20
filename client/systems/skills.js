@@ -24,15 +24,18 @@ export function spSpent() {
   return Object.values(player.skillLevels).reduce((sum, v) => sum + (v | 0), 0);
 }
 
-/** Total SP pool (earned + hell forge). */
+/** Total SP pool (earned + hell forge + respec). */
 export function spTotal() {
-  return spEarned() + (player.hellForgeSp || 0);
+  return spEarned() + (player.hellForgeSp || 0) + (player.respecSp || 0);
 }
 
 /** SP available to allocate. */
 export function spAvailable() {
   return spTotal() - spSpent();
 }
+
+/** SP from the respec pool (spend first, no gold cost). */
+export function respecSpAvailable() { return player.respecSp || 0; }
 
 /** Gold cost for the NEXT SP allocation (n = total already spent). */
 export function spGoldCost(n) {
@@ -42,7 +45,11 @@ export function spGoldCost(n) {
 /** Gold fee to remove one skill point. */
 export function spUnallocateFee() {
   const l = player.level;
-  return l <= 50 ? l * 500 : l <= 100 ? l * 1000 : l * 2000;
+  if (l <= 30)  return l * 20;
+  if (l <= 80)  return l * 25;
+  if (l <= 150) return l * 50;
+  if (l <= 250) return l * 75;
+  return l * 100;
 }
 
 // â”€â”€ Accessors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -95,7 +102,8 @@ export function canAddPoint(id) {
   if (lv(id) === 0 && !isReachable(id)) return false;
   if (player.level < (skill.minLevel || 1)) return false;
   if (spAvailable() <= 0) return false;
-  if (player.gold < spGoldCost(spSpent())) return false;
+  // Respec SP is free — only check gold when none available
+  if ((player.respecSp || 0) === 0 && player.gold < spGoldCost(spSpent())) return false;
   return true;
 }
 
@@ -108,8 +116,12 @@ export function canUnallocatePoint(id) {
 
 export function addPoint(id) {
   if (!canAddPoint(id)) return false;
-  const cost = spGoldCost(spSpent());
-  player.gold -= cost;
+  if ((player.respecSp || 0) > 0) {
+    player.respecSp -= 1;
+  } else {
+    const cost = spGoldCost(spSpent());
+    player.gold -= cost;
+  }
   player.skillLevels[id] = lv(id) + 1;
   queueAction({ type: 'upgradeSkill', id });
   return true;
@@ -122,6 +134,7 @@ export function unallocatePoint(id) {
   const newLv  = lv(id) - 1;
   if (newLv <= 0) delete player.skillLevels[id];
   else            player.skillLevels[id] = newLv;
+  player.respecSp = (player.respecSp || 0) + 1;
   queueAction({ type: 'unallocateSkill', id });
   return true;
 }

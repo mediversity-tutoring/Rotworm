@@ -54,6 +54,7 @@ export const player = {
   hellTokens:           0,
   hellKeyUnlocked:      false,
   hellForgeSp:          0,
+  respecSp:             0,
   deadlyPrecisionUntil: 0,
 };
 
@@ -137,6 +138,7 @@ export function loadState(state) {
   player.hellTokens           = state.hellTokens          ?? 0;
   player.hellKeyUnlocked      = state.hellKeyUnlocked     ?? false;
   player.hellForgeSp          = state.hellForgeSp         ?? 0;
+  player.respecSp             = state.respecSp            ?? 0;
   player.deadlyPrecisionUntil = 0;  // never persisted
 }
 

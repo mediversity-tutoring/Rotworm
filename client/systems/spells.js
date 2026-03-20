@@ -70,31 +70,32 @@ export function tickFireball(aliveMonsters) {
 
   _fbLastTime = now;
 
-  // Target: monster with most neighbors in the diamond
-  const RADIUS_TL = 5;
-  const TS        = 32;
+  // Fireball only hits regular monsters — bosses and ubers are immune
+  const regulars = aliveMonsters.filter(m => m.type === 'regular');
+  if (regulars.length === 0) return null;
+
+  // Target the regular monster at the center of the largest cluster (Euclidean)
+  const RADIUS_PX = 200;  // ~6-tile blast radius
   const neighbors = (m) => {
     const cx = m.x + m.size / 2;
     const cy = m.y + m.size / 2;
-    return aliveMonsters.filter(n => {
+    return regulars.filter(n => {
       const nx = n.x + n.size / 2;
       const ny = n.y + n.size / 2;
-      return (Math.abs(nx - cx) + Math.abs(ny - cy)) / TS <= RADIUS_TL + 0.5;
+      return Math.sqrt((nx - cx) ** 2 + (ny - cy) ** 2) <= RADIUS_PX;
     }).length;
   };
-  const center = aliveMonsters.reduce((best, m) => neighbors(m) > neighbors(best) ? m : best);
+  const center = regulars.reduce((best, m) => neighbors(m) > neighbors(best) ? m : best);
   const cx     = center.x + center.size / 2;
   const cy     = center.y + center.size / 2;
 
-  const hits = [];
-  // Track which monsters are hit to avoid double-processing in Hell's Core
-  const hitSet = new Set();
+  const hits    = [];
+  const hitSet  = new Set();
 
-  aliveMonsters.forEach(m => {
-    const mCx       = m.x + m.size / 2;
-    const mCy       = m.y + m.size / 2;
-    const distTiles = (Math.abs(mCx - cx) + Math.abs(mCy - cy)) / TS;
-    if (distTiles > RADIUS_TL + 0.5) return;
+  regulars.forEach(m => {
+    const mCx = m.x + m.size / 2;
+    const mCy = m.y + m.size / 2;
+    if (Math.sqrt((mCx - cx) ** 2 + (mCy - cy) ** 2) > RADIUS_PX) return;
 
     const dmg = Math.round(m.maxHp * sk.fireballDmgPct() * _dmgMult());
     m.takeDamage(dmg);

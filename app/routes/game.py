@@ -388,7 +388,7 @@ def save():
             'area_index, max_area_index, weapon_index, '
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
             'essences, boss_cores, uber_cores, '
-            'hell_tokens, hell_key_unlocked, hell_forge_sp '
+            'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -421,6 +421,7 @@ def save():
         db_hell_tokens       = int(prev_row.get('hell_tokens', 0) or 0)
         db_hell_key_unlocked = bool(int(prev_row.get('hell_key_unlocked', 0) or 0))
         db_hell_forge_sp     = int(prev_row.get('hell_forge_sp', 0) or 0)
+        db_respec_sp         = int(prev_row.get('respec_sp', 0) or 0)
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -430,7 +431,7 @@ def save():
         total_kills = 0; total_gold_db = 0; total_clicks_db = 0
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
-        db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0
+        db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0; db_respec_sp = 0
 
     # Capture pre-gain state for client-claim validation later
     prev_gold_for_tolerance    = gold
@@ -539,6 +540,7 @@ def save():
         hell_tokens = hell_tokens_claimed
     hell_key_unlocked = db_hell_key_unlocked
     hell_forge_sp     = db_hell_forge_sp
+    respec_sp         = db_respec_sp
 
     # ── Process queued actions in order ──────────────────────────────
     purchase_cost = 0   # track total gold spent so tolerance bound can exclude it
@@ -590,14 +592,18 @@ def save():
             total_sp_spent = sum(
                 int(v) for k, v in skill_levels.items() if k in _NEW_SKILLS
             )
-            sp_avail = _sp_earned(level) + hell_forge_sp - total_sp_spent
+            sp_avail = _sp_earned(level) + hell_forge_sp + respec_sp - total_sp_spent
             if sp_avail <= 0:
                 continue
-            cost = _sp_gold_cost(total_sp_spent)
-            if gold >= cost:
+            if respec_sp > 0:
+                respec_sp -= 1
+            else:
+                cost = _sp_gold_cost(total_sp_spent)
+                if gold < cost:
+                    continue
                 gold -= cost
                 purchase_cost += cost
-                skill_levels[sid] = cur_lvl + 1
+            skill_levels[sid] = cur_lvl + 1
 
         elif atype == 'unallocateSkill':
             try:
@@ -611,12 +617,21 @@ def save():
                 continue
             if not _can_unallocate(skill_levels, sid):
                 continue
-            fee = level * (500 if level <= 50 else (1000 if level <= 100 else 2000))
+            if level <= 30:    fee = level * 20
+            elif level <= 80:  fee = level * 25
+            elif level <= 150: fee = level * 50
+            elif level <= 250: fee = level * 75
+            else:              fee = level * 100
             if gold < fee:
                 continue
             gold -= fee
             purchase_cost += fee
-            skill_levels[sid] = cur_lvl - 1
+            new_lv = cur_lvl - 1
+            if new_lv <= 0:
+                skill_levels.pop(sid, None)
+            else:
+                skill_levels[sid] = new_lv
+            respec_sp += 1
 
         elif atype == 'forgeHellKey':
             if hell_key_unlocked:
@@ -707,8 +722,8 @@ def save():
                  area_index, max_area_index, skill_levels, essences, settings,
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved,
-                 hell_tokens, hell_key_unlocked, hell_forge_sp)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -730,13 +745,14 @@ def save():
                 last_saved       = excluded.last_saved,
                 hell_tokens      = excluded.hell_tokens,
                 hell_key_unlocked= excluded.hell_key_unlocked,
-                hell_forge_sp    = excluded.hell_forge_sp
+                hell_forge_sp    = excluded.hell_forge_sp,
+                respec_sp        = excluded.respec_sp
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
-             hell_tokens, int(hell_key_unlocked), hell_forge_sp],
+             hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -772,6 +788,7 @@ def save():
             'hellTokens':      hell_tokens,
             'hellKeyUnlocked': hell_key_unlocked,
             'hellForgeSp':     hell_forge_sp,
+            'respecSp':        respec_sp,
         },
     })
 
@@ -956,6 +973,7 @@ def load():
         'hellTokens':      int(row.get('hell_tokens', 0) or 0),
         'hellKeyUnlocked': bool(int(row.get('hell_key_unlocked', 0) or 0)),
         'hellForgeSp':     int(row.get('hell_forge_sp', 0) or 0),
+        'respecSp':        int(row.get('respec_sp', 0) or 0),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

@@ -685,6 +685,14 @@ body {
 }
 
 .shop-row.locked { opacity: 0.5; }
+.shop-row.can-buy {
+  background: #0a1a08;
+  border-left: 3px solid #44aa44;
+  padding-left: 11px;
+  opacity: 1;
+}
+.shop-row.can-buy .shop-name { color: #88ee66; }
+.shop-row.can-buy .shop-req  { color: #55aa55; }
 
 .shop-icon {
   width: 32px;
@@ -1736,11 +1744,19 @@ body {
 
 .archer-bolt {
   position: absolute;
-  width: 20px;
-  height: 20px;
-  image-rendering: pixelated;
+  width: 16px;
+  height: 3px;
+  background: linear-gradient(to right, #3d1400, #7a3208, #a84c14, #7a3208, #3d1400);
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 3px rgba(120,50,0,0.5);
   pointer-events: none;
   z-index: 6;
+}
+#archer-entity img {
+  pointer-events: none !important;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
 }
 
 

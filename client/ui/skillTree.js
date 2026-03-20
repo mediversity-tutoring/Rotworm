@@ -6,7 +6,8 @@
 import { SKILLS, SKILL_GRAPH, SKILL_CATEGORIES, NODE_POSITIONS } from '../data/skills.js';
 import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint, wouldOrphan,
          getLevel, isReachable,
-         spAvailable, spSpent, spTotal, spGoldCost, spUnallocateFee } from '../systems/skills.js';
+         spAvailable, spSpent, spTotal, spGoldCost, spUnallocateFee,
+         respecSpAvailable } from '../systems/skills.js';
 import { player, fmt } from '../systems/player.js';
 import { saveNow }     from '../systems/save.js';
 
@@ -17,6 +18,15 @@ const NODE_R    = 34;   // radius of each skill circle
 const ENTRY_R   = 22;   // radius of entry node
 
 // â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+/** Display label: M1–M6, S&M1–6, E1–E6 */
+function _skillLabel(id) {
+  const n = Number(id);
+  if (n >= 1  && n <= 6)  return `M${n}`;
+  if (n >= 7  && n <= 12) return `S&M${n - 6}`;
+  if (n >= 13 && n <= 18) return `E${n - 12}`;
+  return String(id);
+}
+
 function _catColor(id) {
   const cat = SKILL_CATEGORIES.find(c => c.ids.includes(String(id)));
   return cat ? cat.color : '#888';
@@ -184,7 +194,7 @@ function _buildNodes() {
       : `<span class="sk-nd-lv" style="color:${maxed ? '#f0b028' : lv > 0 ? '#aaa' : '#444'}">${lv}/${skill.maxPoints}</span>`;
 
     el.innerHTML = `
-      <span class="sk-nd-num" style="color:${color}">${id}</span>
+      <span class="sk-nd-num" style="color:${color}">${_skillLabel(id)}</span>
       <span class="sk-nd-name" style="color:${lv > 0 ? '#fff' : (reach && !lvLocked) ? '#bbb' : '#555'}">${shortName}</span>
       ${lvText}
     `;
@@ -236,6 +246,8 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     actionLine = `<div class="sk-tip-locked">No SP available (earn more by leveling up)</div>`;
   } else if (!canBuy) {
     actionLine = `<div class="sk-tip-locked">Need ${goldCost} gp to allocate</div>`;
+  } else if (respecSpAvailable() > 0) {
+    actionLine = `<div class="sk-tip-cost" style="color:#f0a030">&#9670; FREE &mdash; uses 1 respec point (${respecSpAvailable()} left)</div>`;
   } else {
     actionLine = `<div class="sk-tip-cost">Cost: ${goldCost} gp &nbsp;|&nbsp; ${spLeft} SP remaining</div>`;
   }
@@ -258,7 +270,7 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
   }
 
   tip.innerHTML = `
-    <div class="sk-tip-header" style="color:${color}">${skill.name}
+    <div class="sk-tip-header" style="color:${color}">${_skillLabel(id)}: ${skill.name}
       <span class="sk-tip-lv">${lv} / ${skill.maxPoints}</span>
     </div>
     <div class="sk-tip-cat">${skill.category}</div>
@@ -296,9 +308,14 @@ function _hideTooltip() {
 function _updateHeader() {
   const el = document.getElementById('sk-sp-info');
   if (!el) return;
-  const avail = spAvailable();
-  const spent = spSpent();
-  el.innerHTML = `Skill Points: <span style="color:#e85555">Allocated (<strong>${spent}</strong>)</span>&nbsp;&nbsp;<span style="color:#4caf50">Unallocated (<strong>${avail}</strong>)</span>`;
+  const respecSp = respecSpAvailable();
+  const spent     = spSpent();
+  const earnedSp  = spAvailable() - respecSp;
+  let html = `Skill Points: <span style="color:#e85555">Allocated (<strong>${spent}</strong>)</span>`;
+  if (respecSp > 0) html += `&nbsp;&nbsp;<span style="color:#f0a030">Respec (<strong>${respecSp}</strong>)</span>`;
+  if (earnedSp > 0) html += `&nbsp;&nbsp;<span style="color:#4caf50">Unallocated (<strong>${earnedSp}</strong>)</span>`;
+  if (respecSp === 0 && earnedSp <= 0) html += `&nbsp;&nbsp;<span style="color:#666">No free SP</span>`;
+  el.innerHTML = html;
 }
 
 // â”€â”€ Toggle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

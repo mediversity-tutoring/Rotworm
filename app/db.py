@@ -199,6 +199,7 @@ def init_db():
         ("hell_tokens",       "INTEGER NOT NULL DEFAULT 0"),
         ("hell_key_unlocked", "INTEGER NOT NULL DEFAULT 0"),
         ("hell_forge_sp",     "INTEGER NOT NULL DEFAULT 0"),
+        ("respec_sp",         "INTEGER NOT NULL DEFAULT 0"),
     ]:
         try:
             execute(f"ALTER TABLE player_state ADD COLUMN {col} {defval}")

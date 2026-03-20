@@ -47,10 +47,12 @@ export function refreshShop() {
     const canLevel = player.level >= w.level;
     const canAfford = player.gold >= w.cost;
 
+    const canBuy = !owned && canLevel && canAfford;
     const row = document.createElement('div');
     row.className = [
       'shop-row',
-      owned    ? 'owned'    : 'locked',
+      canBuy   ? 'can-buy'  : '',
+      owned    ? 'owned'    : (canBuy ? '' : 'locked'),
       equipped ? 'equipped' : '',
     ].join(' ').trim();
 
