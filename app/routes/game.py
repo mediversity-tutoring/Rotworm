@@ -58,6 +58,11 @@ def _skill_upgrade_cost(skill_id, from_lvl, to_lvl):
 
 MAX_OFFLINE_S = 8 * 60 * 60  # 8 hours cap
 
+# Potion duration mirrors POTION_DURATION_MS in potions.js (5 minutes)
+# Clock tolerance gives 90 s of leeway for network/clock skew.
+_POTION_DURATION_MS     = 5 * 60 * 1000   # 300 000 ms
+_POTION_CLOCK_TOLERANCE =      90_000      # 90 000 ms
+
 _WEAPONS = [
     {'level': 1,   'cost': 0,          'minDmg': 3,   'maxDmg': 8   },
     {'level': 2,   'cost': 50,         'minDmg': 5,   'maxDmg': 10  },
@@ -310,7 +315,10 @@ def save():
             if not isinstance(p, dict):
                 continue
             exp_at = int(p.get('expiresAt', 0) or 0)
-            if exp_at <= now_ms:
+            # Reject expired potions AND potions with a suspiciously far future
+            # expiry (prevents expiresAt spoofing for permanent bonuses).
+            max_valid = now_ms + _POTION_DURATION_MS + _POTION_CLOCK_TOLERANCE
+            if exp_at <= now_ms or exp_at > max_valid:
                 continue
             t = str(p.get('type', '')).lower()  # .lower() is Python — was accidentally .toLowerCase() (JS)
             if t.startswith('wealth'):
@@ -342,7 +350,8 @@ def save():
         prev_result = execute(
             'SELECT level, exp, gold, unlocked_weapons, last_saved, '
             'area_index, max_area_index, weapon_index, '
-            'total_kills, total_gold, total_clicks, skill_levels, momentum_mult '
+            'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
+            'essences, boss_cores, uber_cores '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -369,6 +378,9 @@ def save():
         total_gold_db  = int(prev_row.get('total_gold',   0) or 0)
         total_clicks_db= int(prev_row.get('total_clicks', 0) or 0)
         last_saved     = int(prev_row.get('last_saved') or now)
+        db_essences    = json.loads(prev_row.get('essences') or '{}')
+        db_boss_cores  = int(prev_row.get('boss_cores', 0) or 0)
+        db_uber_cores  = int(prev_row.get('uber_cores', 0) or 0)
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -377,6 +389,7 @@ def save():
         skill_levels = {}; momentum_mult = 0.0
         total_kills = 0; total_gold_db = 0; total_clicks_db = 0
         last_saved = now
+        db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
 
     # ── Compute time elapsed and click delta ──────────────────────────
     elapsed = min(MAX_OFFLINE_S, max(1, now - last_saved))
@@ -435,6 +448,42 @@ def save():
     # Momentum: K12 permanent damage multiplier
     k12 = int(skill_levels.get('K12', 0))
     momentum_mult += 0.000001 * k12 * effective_clicks
+
+    # ── Validate essence & core claims server-side ────────────────────
+    # Increases are capped at what's earnable from this save's kills.
+    # Decreases (crafting) are accepted unconditionally.
+    kills_this_save = int(time_kills + click_kills)
+    # Generous upper bounds: real peak with max B3 (×1.5) on uber (×6) at top tier (12%)
+    # works out to ≈1.08 essences per kill.  2.5× gives plenty of headroom.
+    _MAX_ESSENCE_PER_KILL = 2.5
+    _MAX_BOSS_CORE_RATIO  = 0.15   # peak ≈ 6%  (4% × B3 1.5×)
+    _MAX_UBER_CORE_RATIO  = 0.08   # peak ≈ 3%  (2% × B3 1.5×)
+
+    validated_essences: dict = {}
+    if isinstance(essences_raw, dict):
+        for etype in ('green', 'blue', 'yellow', 'red'):
+            db_val  = int(db_essences.get(etype, 0) or 0)
+            claimed = max(0, int(essences_raw.get(etype, 0) or 0))
+            if claimed <= db_val:
+                validated_essences[etype] = claimed          # spend/no-change — trust
+            else:
+                delta     = claimed - db_val
+                max_delta = int(kills_this_save * _MAX_ESSENCE_PER_KILL) + 1
+                validated_essences[etype] = db_val + min(delta, max_delta)
+
+    validated_boss_cores = boss_cores
+    if boss_cores > db_boss_cores:
+        max_delta = int(kills_this_save * _MAX_BOSS_CORE_RATIO) + 1
+        validated_boss_cores = db_boss_cores + min(boss_cores - db_boss_cores, max_delta)
+
+    validated_uber_cores = uber_cores
+    if uber_cores > db_uber_cores:
+        max_delta = int(kills_this_save * _MAX_UBER_CORE_RATIO) + 1
+        validated_uber_cores = db_uber_cores + min(uber_cores - db_uber_cores, max_delta)
+
+    essences_json = json.dumps(validated_essences)
+    boss_cores    = validated_boss_cores
+    uber_cores    = validated_uber_cores
 
     # ── Process queued actions in order ──────────────────────────────
     for raw_action in actions:
@@ -704,8 +753,16 @@ def load():
             'UPDATE player_state SET gold=?, level=?, exp=?, last_saved=? WHERE user_id=?',
             [new_gold, new_level, new_exp, now, session['user_id']],
         )
-        # Also reset last_save rate-limiter so the immediate post-load save goes through
-        _last_save.pop(session['user_id'], None)
+    else:
+        # No gains (no auto-attack or very short gap) — still reset last_saved so
+        # the next load() starts the offline clock from now rather than from a
+        # potentially stale timestamp.
+        execute(
+            'UPDATE player_state SET last_saved=? WHERE user_id=?',
+            [now, session['user_id']],
+        )
+    # Reset last_save rate-limiter so the immediate post-load save goes through
+    _last_save.pop(session['user_id'], None)
 
     return jsonify({
         'level':           int(row['level']),
