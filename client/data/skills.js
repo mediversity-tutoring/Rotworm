@@ -157,13 +157,33 @@ export const SKILL_CATEGORIES = [
   { name: '💰 Economy',        ids: ['13','14','15','16','17','18'], color: '#f0b028' },
 ];
 
-// Node positions for the graph canvas (px, in a 500×660 container)
+// Node positions for the graph canvas (px, in a 780×860 scrollable container)
+// Three vertical spines + a shared entry at top-centre.
+// Spines:  Left=Melee (x≈110)  Mid=Summon/Magic (x≈390)  Right=Economy (x≈670)
 export const NODE_POSITIONS = {
-  0:  { x: 195, y: 10  },  // Entry
-  1:  { x:  25, y: 100 },  2:  { x:  25, y: 190 },  3:  { x:  25, y: 280 },
-  4:  { x:  25, y: 370 },  5:  { x:  25, y: 460 },  6:  { x:  25, y: 550 },
-  7:  { x: 195, y: 100 },  8:  { x: 195, y: 190 },  9:  { x: 195, y: 280 },
-  10: { x: 195, y: 370 },  11: { x: 195, y: 460 },  12: { x: 195, y: 550 },
-  13: { x: 365, y: 100 },  14: { x: 365, y: 190 },  15: { x: 365, y: 280 },
-  16: { x: 365, y: 370 },  17: { x: 365, y: 460 },  18: { x: 365, y: 550 },
+  0:  { x: 390, y:  38 },   // Entry — top centre, connects to 1 / 7 / 13
+
+  // ── Melee spine (left) ───────────────────────────────────────────
+  1:  { x: 110, y: 140 },
+  2:  { x: 110, y: 260 },
+  3:  { x: 110, y: 380 },
+  4:  { x: 110, y: 500 },
+  5:  { x: 110, y: 620 },
+  6:  { x: 110, y: 740 },
+
+  // ── Summon & Magic spine (centre) ───────────────────────────────
+  7:  { x: 390, y: 140 },
+  8:  { x: 390, y: 260 },
+  9:  { x: 390, y: 380 },
+  10: { x: 390, y: 500 },
+  11: { x: 390, y: 620 },
+  12: { x: 250, y: 740 },   // shifted left — sits between melee & magic
+
+  // ── Economy spine (right) ────────────────────────────────────────
+  13: { x: 670, y: 140 },
+  14: { x: 670, y: 260 },
+  15: { x: 670, y: 380 },
+  16: { x: 670, y: 500 },
+  17: { x: 670, y: 620 },
+  18: { x: 530, y: 740 },   // shifted left — sits between magic & economy
 };

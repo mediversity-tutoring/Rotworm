@@ -1,6 +1,6 @@
 ﻿/**
- * Rotworm Killer 3.0 â€” Skill Tree Panel v2
- * Node-graph UI with SVG edges.
+ * Rotworm Killer 3.0 - Skill Tree Panel v2
+ * PoE-style node graph: scrollable SVG canvas, circular nodes, coloured edges.
  */
 
 import { SKILLS, SKILL_GRAPH, SKILL_CATEGORIES, NODE_POSITIONS } from '../data/skills.js';
@@ -10,20 +10,28 @@ import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint,
 import { player, fmt } from '../systems/player.js';
 import { saveNow }     from '../systems/save.js';
 
-const CANVAS_W = 500;
-const CANVAS_H = 660;
-const NODE_W   = 88;
-const NODE_H   = 68;
+// Canvas geometry
+const CANVAS_W  = 780;
+const CANVAS_H  = 820;
+const NODE_R    = 34;   // radius of each skill circle
+const ENTRY_R   = 22;   // radius of entry node
 
-// Category color lookup by skill id
+// â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function _catColor(id) {
-  const skill = SKILLS[id];
-  if (!skill) return '#888';
-  const cat = SKILL_CATEGORIES.find(c => c.ids.includes(id));
+  const cat = SKILL_CATEGORIES.find(c => c.ids.includes(String(id)));
   return cat ? cat.color : '#888';
 }
 
-/** Build the panel DOM once. */
+function _pos(id) {
+  return NODE_POSITIONS[Number(id)] ?? { x: 0, y: 0 };
+}
+
+/** Shorten a color hex by 2 chars to make a dimmed version via alpha */
+function _dimColor(hex) {
+  return hex + '55';
+}
+
+// â”€â”€ Build panel DOM (once) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function buildSkillTree() {
   if (document.getElementById('skill-tree')) return;
 
@@ -31,150 +39,238 @@ export function buildSkillTree() {
   panel.id = 'skill-tree';
   panel.innerHTML = `
     <div class="sk-header">
-      <span class="sk-title">âš¡ SKILLS</span>
+      <span class="sk-title">&#9889; SKILLS</span>
       <span id="sk-sp-info" class="sk-sp-info"></span>
-      <button id="sk-close" class="sk-close-btn">âœ•</button>
+      <button id="sk-close" class="sk-close-btn">&#10005;</button>
     </div>
-    <div id="sk-canvas" class="sk-canvas" style="position:relative;width:${CANVAS_W}px;height:${CANVAS_H}px;overflow:hidden;">
-      <svg id="sk-svg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"
-           xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="sk-legend">
+      <span class="sk-leg-item" style="color:#e85230">&#9632; Melee</span>
+      <span class="sk-leg-item" style="color:#c44ef0">&#9632; Summon &amp; Magic</span>
+      <span class="sk-leg-item" style="color:#f0b028">&#9632; Economy</span>
+      <span class="sk-leg-sep">|</span>
+      <span class="sk-leg-hint">Click = allocate &nbsp;&nbsp; Right-click = remove</span>
     </div>
-    <div class="sk-footer">
-      <span class="sk-hint">Left-click to add point Â· Right-click to remove</span>
+    <div class="sk-scroll-wrap" id="sk-scroll-wrap">
+      <div class="sk-canvas-host" id="sk-canvas-host"
+           style="position:relative;width:${CANVAS_W}px;height:${CANVAS_H}px;">
+        <svg id="sk-svg"
+             style="position:absolute;top:0;left:0;width:${CANVAS_W}px;height:${CANVAS_H}px;pointer-events:none;"
+             viewBox="0 0 ${CANVAS_W} ${CANVAS_H}"
+             xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
     </div>
+    <div id="sk-tooltip" class="sk-tooltip" style="display:none;"></div>
   `;
   document.body.appendChild(panel);
 }
 
-/** Rebuild nodes and edges. Call on open and after every purchase. */
+// â”€â”€ Rebuild (call on open and after every allocation) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function rebuildSkillTree() {
-  _rebuildEdges();
-  _rebuildNodes();
+  _buildEdges();
+  _buildNodes();
   _updateHeader();
 }
 
-function _nodeCenter(id) {
-  const pos = NODE_POSITIONS[Number(id)];
-  return pos ? { x: pos.x, y: pos.y } : { x: 0, y: 0 };
+// â”€â”€ SVG edges â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function _buildEdges() {
+  const svg = document.getElementById('sk-svg');
+  if (!svg) return;
+  svg.innerHTML = '';
+
+  // Deduplicate bidirectional edges so we draw each line only once
+  const drawn = new Set();
+
+  Object.entries(SKILL_GRAPH).forEach(([srcStr, dsts]) => {
+    const srcId = Number(srcStr);
+    const { x: sx, y: sy } = _pos(srcId);
+    const srcLv = srcId === 0 ? 1 : getLevel(String(srcId));
+
+    dsts.forEach(dstId => {
+      const key = [Math.min(srcId, dstId), Math.max(srcId, dstId)].join('-');
+      if (drawn.has(key)) return;
+      drawn.add(key);
+
+      const { x: dx, y: dy } = _pos(dstId);
+      const dstLv  = getLevel(String(dstId));
+      const active = srcLv >= 1 && dstLv >= 1;
+      const reachable = srcLv >= 1;
+      const color = active
+        ? _catColor(String(dstId))
+        : reachable ? '#555' : '#2a2a2a';
+      const width  = active ? 2.5 : 1.5;
+      const opac   = active ? 0.9 : reachable ? 0.45 : 0.2;
+
+      // Draw the line between the circle edges (not centres) for cleaner look
+      const angle = Math.atan2(dy - sy, dx - sx);
+      const r0    = srcId === 0 ? ENTRY_R : NODE_R;
+      const r1    = dstId === 0 ? ENTRY_R : NODE_R;
+      const x1    = sx + Math.cos(angle) * r0;
+      const y1    = sy + Math.sin(angle) * r0;
+      const x2    = dx - Math.cos(angle) * r1;
+      const y2    = dy - Math.sin(angle) * r1;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1.toFixed(1));
+      line.setAttribute('y1', y1.toFixed(1));
+      line.setAttribute('x2', x2.toFixed(1));
+      line.setAttribute('y2', y2.toFixed(1));
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', width);
+      line.setAttribute('opacity', opac);
+      line.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(line);
+    });
+  });
 }
 
-function _rebuildNodes() {
-  const canvas = document.getElementById('sk-canvas');
-  if (!canvas) return;
-  canvas.querySelectorAll('.sk-node').forEach(n => n.remove());
+// â”€â”€ Node circles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function _buildNodes() {
+  const host = document.getElementById('sk-canvas-host');
+  if (!host) return;
+  host.querySelectorAll('.sk-node').forEach(n => n.remove());
 
-  // Entry node (id 0)
-  const { x: ex, y: ey } = _nodeCenter(0);
+  // Entry node (node 0)
+  const ep = _pos(0);
   const entry = document.createElement('div');
   entry.className = 'sk-node sk-node-entry';
-  entry.style.cssText = [
-    `left:${ex - NODE_W / 2}px`,
-    `top:${ey - 14}px`,
-    `width:${NODE_W}px`,
-  ].join(';');
-  entry.innerHTML = `<div class="sk-entry-label">â–¼ START â–¼</div>`;
-  canvas.appendChild(entry);
+  entry.style.cssText = `left:${ep.x - ENTRY_R}px;top:${ep.y - ENTRY_R}px;width:${ENTRY_R * 2}px;height:${ENTRY_R * 2}px;`;
+  entry.innerHTML = `<span style="font-size:9px;color:#888;letter-spacing:1px;">START</span>`;
+  host.appendChild(entry);
 
   // Skill nodes
   Object.entries(SKILLS).forEach(([id, skill]) => {
-    const { x, y } = _nodeCenter(Number(id));
-    const lv       = getLevel(id);
-    const maxed    = lv >= skill.maxPoints;
-    const reach    = isReachable(id);
-    const color    = _catColor(id);
+    const pos   = _pos(Number(id));
+    const lv    = getLevel(id);
+    const maxed = lv >= skill.maxPoints;
+    const reach = isReachable(id);
+    const color = _catColor(id);
+    const canBuy = canAddPoint(id);
 
-    const classes = ['sk-node'];
-    if (lv > 0)             classes.push('sk-node-allocated');
-    if (maxed)              classes.push('sk-node-maxed');
-    if (!maxed && reach && lv === 0) classes.push('sk-node-reachable');
-    if (!reach && lv === 0) classes.push('sk-node-locked');
+    // Ring color based on state
+    const borderColor = lv > 0
+      ? color
+      : (reach ? color + '66' : '#333');
 
-    const el      = document.createElement('div');
-    el.className  = classes.join(' ');
+    // Background based on state
+    let bg = '#0d0a06';
+    if (maxed)   bg = '#1f1d08';
+    else if (lv > 0) bg = '#0e180e';
+    else if (reach)  bg = '#110d0a';
+
+    const el = document.createElement('div');
+    el.className = [
+      'sk-node',
+      lv > 0    ? 'sk-node-allocated' : '',
+      maxed     ? 'sk-node-maxed'     : '',
+      !reach && lv === 0 ? 'sk-node-locked' : '',
+      canBuy    ? 'sk-node-available' : '',
+    ].join(' ').trim();
     el.dataset.id = id;
+
     el.style.cssText = [
-      `left:${x - NODE_W / 2}px`,
-      `top:${y - NODE_H / 2}px`,
-      `width:${NODE_W}px`,
-      `height:${NODE_H}px`,
-      `border-color:${lv > 0 ? color : reach ? color + '88' : '#333'}`,
+      `left:${pos.x - NODE_R}px`,
+      `top:${pos.y - NODE_R}px`,
+      `width:${NODE_R * 2}px`,
+      `height:${NODE_R * 2}px`,
+      `border-color:${borderColor}`,
+      `background:${bg}`,
     ].join(';');
 
-    const costLine = maxed
-      ? `<div class="sk-node-cost" style="color:#f0b028">MAXED</div>`
-      : reach
-        ? `<div class="sk-node-cost">${fmt(spGoldCost(spSpent()))} gp</div>`
-        : `<div class="sk-node-cost" style="color:#444">LOCKED</div>`;
-
+    // Inner text: number, name (short), level
+    const shortName = skill.name.length > 12 ? skill.name.slice(0, 11) + '\u2026' : skill.name;
     el.innerHTML = `
-      <div class="sk-node-top">
-        <span class="sk-node-num" style="color:${color}">#${id}</span>
-        <span class="sk-node-lv" style="color:${maxed ? '#f0b028' : '#888'}">${lv}/${skill.maxPoints}</span>
-      </div>
-      <div class="sk-node-name" style="color:${lv > 0 ? '#fff' : reach ? '#ccc' : '#555'}">${skill.name}</div>
-      ${costLine}
+      <span class="sk-nd-num" style="color:${color}">${id}</span>
+      <span class="sk-nd-name" style="color:${lv > 0 ? '#fff' : reach ? '#bbb' : '#555'}">${shortName}</span>
+      <span class="sk-nd-lv" style="color:${maxed ? '#f0b028' : lv > 0 ? '#aaa' : '#444'}">${lv}/${skill.maxPoints}</span>
     `;
-    el.title = `${skill.name} [${skill.category}]\n${skill.desc}\n\n${skill.detail}\n\nLevel: ${lv}/${skill.maxPoints}`;
 
+    // Tooltip on hover
+    el.addEventListener('mouseenter', e => _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color));
+    el.addEventListener('mousemove',  e => _moveTooltip(e));
+    el.addEventListener('mouseleave', () => _hideTooltip());
+
+    // Allocate on click
     el.addEventListener('click', e => {
       e.stopPropagation();
       if (addPoint(id)) { rebuildSkillTree(); saveNow(true); }
     });
+
+    // Remove on right-click
     el.addEventListener('contextmenu', e => {
       e.preventDefault();
       e.stopPropagation();
       if (unallocatePoint(id)) { rebuildSkillTree(); saveNow(true); }
     });
 
-    canvas.appendChild(el);
+    host.appendChild(el);
   });
 }
 
-function _rebuildEdges() {
-  const svg = document.getElementById('sk-svg');
-  if (!svg) return;
-  svg.innerHTML = '';
+// â”€â”€ Tooltip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
+  const tip = document.getElementById('sk-tooltip');
+  if (!tip) return;
 
-  Object.entries(SKILL_GRAPH).forEach(([srcStr, dsts]) => {
-    const srcId  = Number(srcStr);
-    const { x: sx, y: sy } = _nodeCenter(srcId);
-    const srcLv  = srcId === 0 ? 1 : (getLevel(String(srcId)) ?? 0);
+  const goldCost   = fmt(spGoldCost(spSpent()));
+  const spLeft     = spAvailable();
+  let   actionLine = '';
+  if (maxed) {
+    actionLine = `<div class="sk-tip-maxed">MAXED OUT</div>`;
+  } else if (!reach) {
+    actionLine = `<div class="sk-tip-locked">LOCKED &mdash; allocate a connected skill first</div>`;
+  } else if (spLeft <= 0) {
+    actionLine = `<div class="sk-tip-locked">No SP available (earn more by leveling up)</div>`;
+  } else if (!canBuy) {
+    actionLine = `<div class="sk-tip-locked">Need ${goldCost} gp to allocate</div>`;
+  } else {
+    actionLine = `<div class="sk-tip-cost">Cost: ${goldCost} gp &nbsp;|&nbsp; ${spLeft} SP remaining</div>`;
+  }
 
-    dsts.forEach(dst => {
-      const { x: dx, y: dy } = _nodeCenter(dst);
-      const dstLv = getLevel(String(dst)) ?? 0;
-
-      const active = srcLv >= 1 && dstLv >= 1;
-      const reach  = srcLv >= 1;
-      const color  = active ? _catColor(String(dst)) : reach ? '#444' : '#222';
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', sx);
-      line.setAttribute('y1', sy);
-      line.setAttribute('x2', dx);
-      line.setAttribute('y2', dy);
-      line.setAttribute('stroke', color);
-      line.setAttribute('stroke-width', active ? '2' : '1');
-      line.setAttribute('opacity',      active ? '0.85' : '0.3');
-      svg.appendChild(line);
-    });
-  });
+  tip.innerHTML = `
+    <div class="sk-tip-header" style="color:${color}">${skill.name}
+      <span class="sk-tip-lv">${lv} / ${skill.maxPoints}</span>
+    </div>
+    <div class="sk-tip-cat">${skill.category}</div>
+    <div class="sk-tip-desc">${skill.desc}</div>
+    <div class="sk-tip-detail">${skill.detail}</div>
+    ${actionLine}
+  `;
+  tip.style.display = '';
+  _moveTooltip(e);
 }
 
+function _moveTooltip(e) {
+  const tip = document.getElementById('sk-tooltip');
+  if (!tip || tip.style.display === 'none') return;
+  const panel  = document.getElementById('skill-tree');
+  const pr     = panel?.getBoundingClientRect() ?? { left: 0, top: 0, width: 600, height: 800 };
+  const tw     = tip.offsetWidth  || 240;
+  const th     = tip.offsetHeight || 120;
+  let   tx     = e.clientX - pr.left + 12;
+  let   ty     = e.clientY - pr.top  + 12;
+  if (tx + tw > pr.width  - 8) tx = e.clientX - pr.left - tw - 12;
+  if (ty + th > pr.height - 8) ty = e.clientY - pr.top  - th - 12;
+  tip.style.left = `${tx}px`;
+  tip.style.top  = `${ty}px`;
+}
+
+function _hideTooltip() {
+  const tip = document.getElementById('sk-tooltip');
+  if (tip) tip.style.display = 'none';
+}
+
+// â”€â”€ Header SP line â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function _updateHeader() {
   const el = document.getElementById('sk-sp-info');
   if (!el) return;
   const avail = spAvailable();
   const spent = spSpent();
   const total = spTotal();
-  el.textContent = `SP: ${avail} free Â· ${spent}/${total} Â· ${fmt(player.gold)} gp`;
+  el.textContent = `SP: ${avail} free  \u00b7  ${spent}/${total}  \u00b7  ${fmt(player.gold)} gp`;
   el.style.color = avail > 0 ? '#4caf50' : '#888';
 }
 
-/**
- * Toggle the skill tree panel.
- * @param {boolean|undefined} force  true=open, false=close, undefined=toggle
- */
+// â”€â”€ Toggle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function toggleSkillTree(force) {
   const panel = document.getElementById('skill-tree');
   if (!panel) return false;
@@ -183,5 +279,3 @@ export function toggleSkillTree(force) {
   if (open) rebuildSkillTree();
   return open;
 }
-
-
