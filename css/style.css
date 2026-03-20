@@ -52,6 +52,8 @@ body {
   position: absolute;
   width: 48px;
   cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><line x1='16' y1='2' x2='16' y2='12' stroke='%23ff3333' stroke-width='2.5'/><line x1='16' y1='20' x2='16' y2='30' stroke='%23ff3333' stroke-width='2.5'/><line x1='2' y1='16' x2='12' y2='16' stroke='%23ff3333' stroke-width='2.5'/><line x1='20' y1='16' x2='30' y2='16' stroke='%23ff3333' stroke-width='2.5'/><circle cx='16' cy='16' r='2' fill='%23ff3333'/></svg>") 16 16, crosshair;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .monster-name {
@@ -88,6 +90,9 @@ body {
   height: 48px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 .monster-sprite:hover { filter: brightness(1.4); }
