@@ -63,6 +63,14 @@ MAX_OFFLINE_S = 8 * 60 * 60  # 8 hours cap
 _POTION_DURATION_MS     = 5 * 60 * 1000   # 300 000 ms
 _POTION_CLOCK_TOLERANCE =      90_000      # 90 000 ms
 
+# Server click/auto-attack model misses several high-skill interactions:
+# K9 instakill (1 click → 10× boss), K11 purge (free mass kills on boss die),
+# K3 AoE, double-damage buff (S11/S12).  GAIN_TOLERANCE gives a generous
+# multiplier above the server-computed estimate: client-reported gold/exp
+# is accepted if it falls within this band, so legitimate gains are written
+# to DB correctly and survive page reloads.
+GAIN_TOLERANCE = 8
+
 _WEAPONS = [
     {'level': 1,   'cost': 0,          'minDmg': 3,   'maxDmg': 8   },
     {'level': 2,   'cost': 50,         'minDmg': 5,   'maxDmg': 10  },
@@ -391,6 +399,10 @@ def save():
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
 
+    # Capture pre-gain state for client-claim validation later
+    prev_gold_for_tolerance    = gold
+    prev_total_exp_for_tolerance = _total_exp_for(level) + exp
+
     # ── Compute time elapsed and click delta ──────────────────────────
     elapsed = min(MAX_OFFLINE_S, max(1, now - last_saved))
 
@@ -486,6 +498,7 @@ def save():
     uber_cores    = validated_uber_cores
 
     # ── Process queued actions in order ──────────────────────────────
+    purchase_cost = 0   # track total gold spent so tolerance bound can exclude it
     for raw_action in actions:
         if not isinstance(raw_action, dict):
             continue
@@ -500,6 +513,7 @@ def save():
                 w = _WEAPONS[idx]
                 if level >= w['level'] and gold >= w['cost']:
                     gold -= w['cost']
+                    purchase_cost += w['cost']
                     unlocked_set.add(idx)
 
         elif atype == 'buyArea':
@@ -511,6 +525,7 @@ def save():
                 area_info = _AREAS[idx]
                 if level >= area_info['minLevel'] and gold >= area_info['cost']:
                     gold -= area_info['cost']
+                    purchase_cost += area_info['cost']
                     max_area_index = idx
                     area_index     = idx
 
@@ -525,6 +540,7 @@ def save():
                     cost = _skill_upgrade_cost(sid, cur_lvl, cur_lvl + 1)
                     if gold >= cost:
                         gold -= cost
+                        purchase_cost += cost
                         skill_levels[sid] = cur_lvl + 1
 
     # ── Accept client's claimed weapon/area index (validate against state) ──
@@ -532,6 +548,37 @@ def save():
         weapon_index = weapon_index_claimed
     if 0 <= area_index_claimed <= max_area_index:
         area_index = area_index_claimed
+
+    # ── Accept client-reported gold / exp if within tolerance ────────────
+    # The server model omits K9 instakill, K11 purge, K3 AoE, and the
+    # double-damage buff — so it can underestimate by 3–7× for skilled
+    # builds.  We accept the client's higher value if it doesn't exceed
+    # GAIN_TOLERANCE × the server's computed net gain, writing it to the
+    # DB so page reloads don't wipe legitimate session progress.
+    _server_gold_gain = max(0, time_gold + click_gold)
+    _server_exp_gain  = max(0, time_exp  + click_exp)
+
+    _claimed_gold      = max(0, int(data.get('gold', gold)))
+    _claimed_level     = max(1, int(data.get('level', level)))
+    _claimed_exp       = max(0, int(data.get('exp', exp)))
+    _claimed_exp_total = _total_exp_for(_claimed_level) + _claimed_exp
+
+    _gold_ceiling      = prev_gold_for_tolerance + int(_server_gold_gain * GAIN_TOLERANCE) - purchase_cost
+    _exp_total_ceiling = prev_total_exp_for_tolerance + int(_server_exp_gain * GAIN_TOLERANCE)
+    _server_exp_total  = _total_exp_for(level) + exp
+
+    # Gold: use whichever is larger (server or client) within the ceiling
+    if gold <= _claimed_gold <= _gold_ceiling:
+        gold = _claimed_gold
+
+    # Exp: use client value if above server estimate but below ceiling
+    if _server_exp_total <= _claimed_exp_total <= _exp_total_ceiling:
+        remaining = _claimed_exp_total
+        level = 1
+        while remaining >= _exp_for_level(level):
+            remaining -= _exp_for_level(level)
+            level += 1
+        exp = remaining
 
     # ── Normalise level-ups ───────────────────────────────────────────
     while exp >= _exp_for_level(level):

@@ -45,13 +45,15 @@ export async function saveNow(priority = false) {
       const res = await apiSave(state);
       if (res && res.skipped) return 'skipped';
       if (res && res.ok && res.state) {
-        // Anti-rollback guard: if the server returns a lower level than the client
-        // currently holds, refuse the snap. This protects players from server-side
-        // computation bugs or stale DB state (e.g. saves that failed while potions
-        // were active). The action queue is always cleared so purchases stay in sync.
-        if (res.state.level < player.level) {
+        // Anti-rollback guard: server now writes client-reported values when within
+        // tolerance, so this should rarely trigger.  Kept as belt-and-suspenders
+        // protection against server bugs or stale DB (e.g. saves during potions).
+        const levelRollback = res.state.level < player.level;
+        const goldRollback  = res.state.gold  < player.gold;
+        if (levelRollback || goldRollback) {
           console.warn(
-            `[Save] Server returned level ${res.state.level} but client is level ${player.level} — refusing level rollback, keeping client state.`
+            `[Save] Refusing rollback — server level ${res.state.level} gold ${res.state.gold} ` +
+            `vs client level ${player.level} gold ${player.gold}`
           );
           clearSaveState();
         } else {
