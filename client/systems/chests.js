@@ -10,6 +10,9 @@ import { player, gainExp, gainGold, gainEssence, gainHellToken } from './player.
 import { CHEST_DROP_DATA, CHEST_LOOT_ITEMS, CHEST_ROLL_TABLES } from '../data/loot.js';
 import { BOARD_W, BOARD_H } from '../data/config.js';
 
+// ── TEST MULTIPLIER — remove before release ───────────────────────────────────
+const TEST_CHEST_MULT = 5;
+
 // ── Roll chest drop on kill ───────────────────────────────────────────────────
 /**
  * @param {number} areaIndex   0-17
@@ -21,7 +24,7 @@ export function rollChestDrop(areaIndex, monsterType) {
   if (!data || !data[1]) return null;
   const [baseChance, chestType] = data;
   const mult = monsterType === 'uber' ? 2.0 : monsterType === 'boss' ? 1.25 : 1.0;
-  if (Math.random() >= baseChance * mult) return null;
+  if (Math.random() >= baseChance * mult * TEST_CHEST_MULT) return null;
   return chestType;
 }
 

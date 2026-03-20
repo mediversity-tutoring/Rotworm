@@ -1197,6 +1197,8 @@ body {
   color: #e8d090;
   line-height: 1.65;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   z-index: 20;
   text-align: right;
   min-width: 110px;
@@ -1235,6 +1237,83 @@ body {
   border-radius: 1px;
   transition: width 0.08s;
 }
+
+/* ── Loot Panel (right of game board) ───────────────────────────── */
+#loot-panel {
+  width: 170px;
+  height: 704px;
+  flex-shrink: 0;
+  background: #0e0a04;
+  border-left: 2px solid var(--hud-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.loot-panel-title {
+  padding: 8px 10px 6px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--accent);
+  border-bottom: 1px solid var(--hud-border);
+  text-align: center;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+#loot-panel-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 4px;
+}
+#loot-panel-items::-webkit-scrollbar { width: 4px; }
+#loot-panel-items::-webkit-scrollbar-track { background: #0a0703; }
+#loot-panel-items::-webkit-scrollbar-thumb { background: var(--hud-border); border-radius: 2px; }
+.loot-empty {
+  color: #555;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  text-align: center;
+  padding: 12px 0;
+}
+.loot-item-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-bottom: 1px solid #1a1206;
+}
+.loot-item-row:last-child { border-bottom: none; }
+.loot-item-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  width: 22px;
+  text-align: center;
+}
+.loot-item-info {
+  flex: 1;
+  font-family: 'Courier New', monospace;
+  font-size: 9px;
+  color: #d4b870;
+  line-height: 1.3;
+}
+.loot-item-count {
+  color: #888;
+  font-size: 9px;
+}
+.loot-use-btn {
+  background: #2a1a06;
+  border: 1px solid var(--hud-border);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 8px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.loot-use-btn:hover { background: #3a2a0a; color: #ffe090; }
+.loot-use-btn:active { background: #1a0e02; }
 
 /* ── Offline Toast ──────────────────────────────────────────────── */
 .offline-toast {

@@ -123,6 +123,112 @@ async function init() {
   // ── Rate overlay (top-right of game board) ────────────────────
   buildRateOverlay(board);
 
+  // ── Loot panel (right of game board) ─────────────────────────
+  const _lootInventory = [];
+  const _LOOT_ICONS = {
+    exp_gem: '💎', gold_pouch: '💰', lg_exp: '💠', lg_gold: '🪙',
+    ult_exp: '🔷', ult_gold: '💛', lmm: '🔵', hmm1: '💥', hmm3: '💥',
+    sd1: '☠', sd3: '☠', ult_expl: '🌟', ess_green5: '💚', ess_blue5: '💙',
+    ess_red5: '❤️', ess_yel3: '💛', hell_token: '🔑',
+  };
+
+  function buildLootPanel() {
+    const panel = document.createElement('div');
+    panel.id = 'loot-panel';
+    const title = document.createElement('div');
+    title.className = 'loot-panel-title';
+    title.textContent = '📦 Loot';
+    const items = document.createElement('div');
+    items.id = 'loot-panel-items';
+    panel.appendChild(title);
+    panel.appendChild(items);
+    document.getElementById('app').appendChild(panel);
+    refreshLootPanel();
+  }
+
+  function refreshLootPanel() {
+    const el = document.getElementById('loot-panel-items');
+    if (!el) return;
+    el.innerHTML = '';
+    if (_lootInventory.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'loot-empty';
+      empty.textContent = 'Empty';
+      el.appendChild(empty);
+      return;
+    }
+    _lootInventory.forEach(slot => {
+      const row  = document.createElement('div');
+      row.className = 'loot-item-row';
+      const icon = document.createElement('span');
+      icon.className   = 'loot-item-icon';
+      icon.textContent = _LOOT_ICONS[slot.item.id] || '📦';
+      const info = document.createElement('span');
+      info.className = 'loot-item-info';
+      info.textContent = slot.item.label;
+      if (slot.count > 1) {
+        const cnt = document.createElement('span');
+        cnt.className   = 'loot-item-count';
+        cnt.textContent = ` ×${slot.count}`;
+        info.appendChild(cnt);
+      }
+      const btn = document.createElement('button');
+      btn.className   = 'loot-use-btn';
+      btn.textContent = 'USE';
+      btn.addEventListener('click', () => _useLootItem(slot.item.id));
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(btn);
+      el.appendChild(row);
+    });
+  }
+
+  function _addLootItem(item) {
+    const existing = _lootInventory.find(e => e.item.id === item.id);
+    if (existing) existing.count++;
+    else          _lootInventory.push({ item, count: 1 });
+    refreshLootPanel();
+  }
+
+  function _useLootItem(id) {
+    const slotIdx = _lootInventory.findIndex(e => e.item.id === id);
+    if (slotIdx < 0) return;
+    const slot   = _lootInventory[slotIdx];
+    const action = applyChestLoot(slot.item.id);
+    spawnFloater(BOARD_W / 2, BOARD_H / 3, `✨ ${slot.item.label}`, '#ffd700');
+    if (action) {
+      const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
+      const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
+      const regular = alive.filter(m => m.type === 'regular');
+      if (action.rune === 'lmm' && alive.length > 0) {
+        const tgt = alive[Math.floor(Math.random() * alive.length)];
+        tgt.takeDamage(tgt.hp);
+        spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
+      } else if (action.rune === 'hmm') {
+        for (let r = 0; r < action.count; r++) {
+          const targets = alive.filter(m => m.alive).slice();
+          for (let h = 0; h < 3 && targets.length > 0; h++) {
+            const idx = Math.floor(Math.random() * targets.length);
+            const tgt = targets.splice(idx, 1)[0];
+            tgt.takeDamage(tgt.hp);
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
+          }
+        }
+      } else if (action.rune === 'explosion') {
+        spawnExplosionOverlay();
+        regular.forEach(m => {
+          m.takeDamage(m.hp);
+          spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
+        });
+      }
+    }
+    slot.count--;
+    if (slot.count <= 0) _lootInventory.splice(slotIdx, 1);
+    refreshLootPanel();
+  }
+
+  buildLootPanel();
+
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
     () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
@@ -241,8 +347,8 @@ async function init() {
   let   _lastCount = 0;
   let   _lastAreaIndex = player.areaIndex;
 
-  // ── Active chests on board ────────────────────────────────────
-  const _chests = [];
+  // ── Active chest on board (only one at a time) ────────────────
+  let _activeChest = null;
 
   function applyMonsterVisuals(entry) {
     const { m, wrap, hpOuter, nameLabel, img } = entry;
@@ -329,55 +435,30 @@ async function init() {
   };
 
   function _spawnChest(chestType, cx, cy) {
+    // Only one chest on screen at a time
+    if (_activeChest !== null) return;
+
     const chest = new Chest(chestType, cx, cy);
     const el    = chest.buildEl();
     board.appendChild(el);
-    _chests.push(chest);
+    _activeChest = chest;
 
     const label = CHEST_TYPE_LABELS[chestType] || chestType;
     const color = CHEST_TYPE_COLORS[chestType]  || '#fff';
     spawnFloater(cx, cy - 20, `📦 ${label}!`, color);
 
-    // Each click decrements chest HP; at 0 open and apply loot
+    // Clicking decrements chest HP; at 0 the loot goes to the loot panel
     el.addEventListener('click', e => {
       e.stopPropagation();
       if (!chest.alive) return;
       chest.click();
       chest.updateEl();
       if (!chest.alive) {
-        const item   = rollChestLoot(chestType);
-        const action = applyChestLoot(item.id);
+        const item = rollChestLoot(chestType);
         chest.removeEl();
-        _chests.splice(_chests.indexOf(chest), 1);
-        spawnFloater(chest.x + 24, chest.y, `${item.label}!`, color);
-
-        // Rune actions that need monster-list access
-        if (action) {
-          const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
-          const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
-          const regular = alive.filter(m => m.type === 'regular');
-          if (action.rune === 'lmm' && alive.length > 0) {
-            const tgt = alive[Math.floor(Math.random() * alive.length)];
-            tgt.takeDamage(tgt.hp);
-            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '☃ LMM!', '#88ccff');
-          } else if (action.rune === 'hmm') {
-            for (let r = 0; r < action.count; r++) {
-              const targets = alive.filter(m => m.alive).slice();
-              for (let h = 0; h < 3 && targets.length > 0; h++) {
-                const idx = Math.floor(Math.random() * targets.length);
-                const tgt = targets.splice(idx, 1)[0];
-                tgt.takeDamage(tgt.hp);
-                spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
-              }
-            }
-          } else if (action.rune === 'explosion') {
-            spawnExplosionOverlay();
-            regular.forEach(m => {
-              m.takeDamage(m.hp);
-              spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
-            });
-          }
-        }
+        _activeChest = null;
+        _addLootItem(item);
+        spawnFloater(cx, cy, `🎁 ${item.label}`, color);
       }
     });
   }
