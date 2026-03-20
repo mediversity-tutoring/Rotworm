@@ -194,6 +194,18 @@ def init_db():
     except Exception as e:
         print(f'[init_db] settings column already exists: {e}', flush=True)
 
+    # ── v2 skill system: Hell Forge fields ─────────────────────────────
+    for col, defval in [
+        ("hell_tokens",       "INTEGER NOT NULL DEFAULT 0"),
+        ("hell_key_unlocked", "INTEGER NOT NULL DEFAULT 0"),
+        ("hell_forge_sp",     "INTEGER NOT NULL DEFAULT 0"),
+    ]:
+        try:
+            execute(f"ALTER TABLE player_state ADD COLUMN {col} {defval}")
+            print(f'[init_db] Added {col} column', flush=True)
+        except Exception as e:
+            print(f'[init_db] {col} already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -4,6 +4,7 @@ import { apiLogout }         from '../systems/auth.js';
 import { saveNow }           from '../systems/save.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
+import { getArcherFrac }     from '../systems/archer.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
 import { buildRegisterModal } from './auth.js';
 
@@ -19,6 +20,9 @@ export function buildHud(username, isGuest = false) {
       <div class="hud-row"><span class="hud-label">EXP</span><span id="hud-exp-val">0 / 100</span></div>
       <div class="hud-bar-wrap"><div id="hud-exp-fill" class="hud-exp-fill"></div></div>
       <div class="hud-row"><span class="hud-label">Gold</span><span id="hud-gold-val">0</span></div>
+      <div class="hud-row hud-token-row" id="hud-token-row" style="display:none">
+        <span class="hud-label">Hell Tokens</span><span id="hud-token-val" style="color:#f0b028">0 🔑</span>
+      </div>
       <div class="hud-row"><span class="hud-label">Location</span><span id="hud-location-val" class="hud-location">Rookgaard</span></div>
     </div>
 
@@ -46,28 +50,17 @@ export function buildHud(username, isGuest = false) {
     <div class="hud-divider" id="hud-spells-divider" style="display:none"></div>
 
     <div class="hud-section" id="hud-spells" style="display:none">
-      <div class="hud-title">Auto &amp; Spells</div>
-      <div id="hud-auto-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">⚡</span>
-        <div class="spell-bar-outer"><div id="hud-auto-fill" class="spell-bar-inner bar-auto"></div></div>
-        <span class="spell-bar-label" id="hud-auto-lbl">—</span>
+      <div class="hud-title">Spells &amp; Archer</div>
+      <div id="hud-archer-wrap" class="spell-bar-wrap" style="display:none">
+        <span class="spell-bar-icon">🎯</span>
+        <div class="spell-bar-outer"><div id="hud-archer-fill" class="spell-bar-inner bar-auto"></div></div>
+        <span class="spell-bar-label" id="hud-archer-lbl">—</span>
       </div>
       <div id="hud-fb-wrap" class="spell-bar-wrap" style="display:none">
         <span class="spell-bar-icon">🔥</span>
         <div class="spell-bar-outer"><div id="hud-fb-fill" class="spell-bar-inner bar-fireball"></div></div>
         <span class="spell-bar-label" id="hud-fb-lbl">—</span>
       </div>
-      <div id="hud-mm-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">💫</span>
-        <div class="spell-bar-outer"><div id="hud-mm-fill" class="spell-bar-inner bar-missile"></div></div>
-        <span class="spell-bar-label" id="hud-mm-lbl">—</span>
-      </div>
-      <div id="hud-sd-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">💀</span>
-        <div class="spell-bar-outer"><div id="hud-sd-fill" class="spell-bar-inner bar-sd"></div></div>
-        <span class="spell-bar-label" id="hud-sd-lbl">—</span>
-      </div>
-      <div id="hud-double-dmg" class="double-dmg-indicator" style="display:none">⚡ DOUBLE DMG</div>
     </div>
 
     <div class="hud-divider" id="hud-potions-divider" style="display:none"></div>
@@ -194,23 +187,24 @@ export function refreshHud() {
     statusEl.className   = 'hud-atk-status';
   }
 
-  // ── Spell cooldown bars ─────────────────────────────────────────
-  const hasAuto = sk.autoAttackEnabled();
-  const hasFB   = sk.fireballEnabled();
-  const hasMM   = sk.missileEnabled();
-  const hasSD   = sk.suddenDeathEnabled();
-  const hasAny  = hasAuto || hasFB || hasMM || hasSD;
+  const hasArcher = sk.archerEnabled();
+  const hasFB      = sk.fireballEnabled();
+  const hasAny     = hasArcher || hasFB;
 
   document.getElementById('hud-spells-divider').style.display = hasAny ? '' : 'none';
   document.getElementById('hud-spells').style.display         = hasAny ? '' : 'none';
 
-  _updateSpellBar('hud-auto-wrap', 'hud-auto-fill', 'hud-auto-lbl', hasAuto, spells.getAutoFrac());
-  _updateSpellBar('hud-fb-wrap',   'hud-fb-fill',   'hud-fb-lbl',   hasFB,   spells.getFBFrac());
-  _updateSpellBar('hud-mm-wrap',   'hud-mm-fill',   'hud-mm-lbl',   hasMM,   spells.getMissileFrac());
-  _updateSpellBar('hud-sd-wrap',   'hud-sd-fill',   'hud-sd-lbl',   hasSD,   spells.getSDFrac());
+  _updateSpellBar('hud-archer-wrap', 'hud-archer-fill', 'hud-archer-lbl', hasArcher, getArcherFrac());
+  _updateSpellBar('hud-fb-wrap',     'hud-fb-fill',     'hud-fb-lbl',     hasFB,     spells.getFBFrac());
 
-  const ddEl = document.getElementById('hud-double-dmg');
-  if (ddEl) ddEl.style.display = spells.isDoubleDmgActive() ? '' : 'none';
+  // Hell Token display
+  const tokenRow = document.getElementById('hud-token-row');
+  const tokenVal = document.getElementById('hud-token-val');
+  if (tokenRow && tokenVal) {
+    const tokens = player.hellTokens ?? 0;
+    tokenRow.style.display = (tokens > 0 || sk.hellTokenDropEnabled()) ? '' : 'none';
+    tokenVal.textContent   = `${tokens} 🔑`;
+  }
 
   // ── Active potions (update ~1/sec, not every frame) ────────
   const active      = getActivePotions();

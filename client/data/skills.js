@@ -1,78 +1,168 @@
 /**
- * Rotworm Killer 3.0 — Skill Tree Definitions
- * Three columns: 0 = Auto/Physical, 1 = Spells/Magic, 2 = Economy
+ * Rotworm Killer 3.0 — Skill Tree Definitions v2
+ * Node-graph system — 18 skills (IDs "1"–"18") across 3 categories.
+ * Node 0 = Entry Point (always accessible, never purchasable).
  *
- * Cost formula (row-based):
- *   base = (row + 1) * 100   per column (display row = position in SKILL_COLS)
- *   cost[n] = floor(base * 1.5^n)   for n = 0..9
+ * SP formula (levels 1-300 only):
+ *   Levels   1–100 : 1 SP per level         (total 100)
+ *   Levels 101–200 : 1 SP per 2 levels      (total  50)
+ *   Levels 201–300 : 1 SP per 4 levels      (total  25)
+ *   Max earned from levels: 175. Last 5 SP purchasable via Hell Forge.
  *
- * Row costs (base = row*100+100):
- *   Row 0  (100): [100,150,225,338,507,760,1139,1708,2562,3843]
- *   Row 1  (200): [200,300,450,675,1012,1518,2277,3415,5123,7684]
- *   Row 2  (300): [300,450,675,1012,1518,2277,3415,5123,7684,11526]
- *   Row 3  (400): [400,600,900,1350,2025,3037,4556,6834,10251,15376]
- *   Row 4  (500): [500,750,1125,1688,2531,3797,5695,8543,12814,19221]
- *   Row 5  (600): [600,900,1350,2025,3037,4556,6834,10251,15376,23064]
- *   Row 6  (700): [700,1050,1575,2363,3544,5316,7974,11961,17941,26912]
- *   Row 7  (800): [800,1200,1800,2700,4050,6075,9112,13668,20502,30753]
- *   Row 8  (900): [900,1350,2025,3037,4556,6834,10251,15376,23064,34596]
- *   Row 9  (1000):[1000,1500,2250,3375,5062,7593,11390,17085,25627,38440]
- *   Row 10 (1100):[1100,1650,2475,3712,5568,8352,12528,18792,28188,42282]
- *   Row 11 (1200):[1200,1800,2700,4050,6075,9112,13668,20502,30753,46129]
- *   Row 12 (1300):[1300,1950,2925,4387,6581,9871,14807,22210,33315,49973]
- *   Row 13 (1400):[1400,2100,3150,4725,7087,10631,15946,23919,35878,53817]
- *   Row 14 (1500):[1500,2250,3375,5062,7593,11390,17085,25627,38440,57660]
- *   Row 15 (1600):[1600,2400,3600,5400,8100,12150,18225,27337,41006,61509]
- */
+ * Gold cost per SP allocation (n = total SPs already spent):
+ *   cost(n) = round(500 × 1.045^n)
+ *
+ * Unallocate fee (per point removed):
+ *   level ≤  50 → level × 500
+ *   level ≤ 100 → level × 1,000
+ *   level > 100 → level × 2,000
+ *
+ * Prerequisites: graph reachability from edges_and_nodes.json
+ *   A skill is unlockable if at least one allocated skill (or node 0)
+ *   has a directed edge to it in SKILL_GRAPH.
 
-export const SKILLS = {
-  // ── Column 0 — Auto-Attack & Physical DPS ─────────────────────────
-  A1:  { id:'A1',  col:0, row:0,  name:'Auto-Attack Unlock',      maxLevel:10, requires:null,        desc:'−0.05s auto-attack cooldown/lvl (0.70s→0.20s)',          costs:[100,150,225,338,507,760,1139,1708,2562,3843] },
-  A2:  { id:'A2',  col:0, row:1,  name:'Auto-Attack Damage',       maxLevel:10, requires:{A1:1},      desc:'+10% auto-attack damage/lvl (+100% total)',              costs:[200,300,450,675,1012,1518,2277,3415,5123,7684] },
-  A3:  { id:'A3',  col:0, row:2,  name:'Multi-Target Automation',  maxLevel:10, requires:{A2:1},      desc:'+10% chance to hit +1 extra monster/lvl (100% max)',    costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
-  A4:  { id:'A4',  col:0, row:3,  name:'Hyper Automation',         maxLevel:10, requires:{A3:1},      desc:'+10% auto dmg & +10% 3rd target chance/lvl',            costs:[400,600,900,1350,2025,3037,4556,6834,10251,15376] },
-
-  K1:  { id:'K1',  col:0, row:4,  name:'Strike Training',          maxLevel:10, requires:{A4:1},      desc:'+20% click damage/lvl (+200% total)',                    costs:[500,750,1125,1688,2531,3797,5695,8543,12814,19221] },
-  K2:  { id:'K2',  col:0, row:5,  name:'Precision Execution',      maxLevel:10, requires:{K1:1},      desc:'+1% monster max HP as bonus click dmg/lvl',              costs:[600,900,1350,2025,3037,4556,6834,10251,15376,23064] },
-  K3:  { id:'K3',  col:0, row:6,  name:'Cleaving Blows',           maxLevel:10, requires:{K2:1},      desc:'+0.25% max HP AoE click dmg to non-bosses/lvl (max 2.5%)', costs:[700,1050,1575,2363,3544,5316,7974,11961,17941,26912] },
-  K4:  { id:'K4',  col:0, row:7,  name:'Double Strike Instinct',   maxLevel:10, requires:{K3:1},      desc:'+3% double-strike chance on click/lvl',                 costs:[800,1200,1800,2700,4050,6075,9112,13668,20502,30753] },
-  K5:  { id:'K5',  col:0, row:8,  name:'Combo Meter',              maxLevel:10, requires:{K4:1},      desc:'−0.02s manual attack cooldown/lvl (0.30s→0.10s)',       costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
-  K6:  { id:'K6',  col:0, row:9,  name:'Adrenaline Reset',         maxLevel:10, requires:{K5:1},      desc:'+2% chance to reset manual cd on kill/lvl',             costs:[1000,1500,2250,3375,5062,7593,11390,17085,25627,38440] },
-  K7:  { id:'K7',  col:0, row:10, name:'Sweeping Strikes',         maxLevel:10, requires:{K6:1},      desc:'+3% chance to splash +1 extra target on click/lvl',     costs:[1100,1650,2475,3712,5568,8352,12528,18792,28188,42282] },
-  K8:  { id:'K8',  col:0, row:11, name:'Whirlwind Extension',      maxLevel:10, requires:{K7:1},      desc:'+2% chance to splash +2 more targets on click/lvl',     costs:[1200,1800,2700,4050,6075,9112,13668,20502,30753,46129] },
-  K9:  { id:'K9',  col:0, row:12, name:'Decapitation Chance',      maxLevel:10, requires:{K8:1},      desc:'+0.5% instant-kill boss chance on click/lvl',           costs:[1300,1950,2925,4387,6581,9871,14807,22210,33315,49973] },
-  K10: { id:'K10', col:0, row:13, name:'Endless Challenge',        maxLevel:10, requires:{K9:1},      desc:'+1% chance to force uber boss on next respawn/lvl',     costs:[1400,2100,3150,4725,7087,10631,15946,23919,35878,53817] },
-  K11: { id:'K11', col:0, row:14, name:'Battlefield Purge',        maxLevel:10, requires:{K10:1},     desc:'+5% chance for boss kills to wipe all non-bosses/lvl',  costs:[1500,2250,3375,5062,7593,11390,17085,25627,38440,57660] },
-  K12: { id:'K12', col:0, row:15, name:'Momentum Overdrive',       maxLevel:10, requires:{K11:1},     desc:'+0.0001% permanent weapon dmg per click/lvl',           costs:[1600,2400,3600,5400,8100,12150,18225,27337,41006,61509] },
-
-  // ── Column 1 — Spells & Magic DPS ──────────────────────────────────
-  C1:  { id:'C1',  col:1, row:0,  name:'Fireball Mastery',         maxLevel:10, requires:null,        desc:'+5% max HP fireball dmg/lvl — unlocks Fireball (10%→60%)', costs:[100,150,225,338,507,760,1139,1708,2562,3843] },
-  C2:  { id:'C2',  col:1, row:1,  name:'Fireball Cooldown',        maxLevel:10, requires:{C1:1},      desc:'−1s fireball cooldown/lvl (20s→10s)',                   costs:[200,300,450,675,1012,1518,2277,3415,5123,7684] },
-  C3:  { id:'C3',  col:1, row:2,  name:'Fireball Annihilation',    maxLevel:10, requires:{C2:1},      desc:'+2% instakill non-boss enemies on fireball/lvl',         costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
-  C4:  { id:'C4',  col:1, row:3,  name:'Ember of Renewal',         maxLevel:10, requires:{C3:1},      desc:'+2% chance to instantly reset Fireball cd/lvl',          costs:[400,600,900,1350,2025,3037,4556,6834,10251,15376] },
-
-  S1:  { id:'S1',  col:1, row:4,  name:'Magic Missile',            maxLevel:10, requires:{C4:1},      desc:'+7% max HP dmg & −0.5s cooldown/lvl — unlocks Missile',  costs:[500,750,1125,1688,2531,3797,5695,8543,12814,19221] },
-  S2:  { id:'S2',  col:1, row:5,  name:'Heavy Magic Missile',      maxLevel:10, requires:{S1:1},      desc:'−0.5s cd & +0.5 targets/lvl',                           costs:[600,900,1350,2025,3037,4556,6834,10251,15376,23064] },
-  S3:  { id:'S3',  col:1, row:6,  name:'Triple Missile Chance',    maxLevel:10, requires:{S2:1},      desc:'+5% chance to fire 3 extra missiles on cast/lvl',       costs:[700,1050,1575,2363,3544,5316,7974,11961,17941,26912] },
-  S4:  { id:'S4',  col:1, row:7,  name:'Ultimate Explosion',       maxLevel:10, requires:{S3:1},      desc:'+3% chance to wipe all non-bosses per missile cast/lvl', costs:[800,1200,1800,2700,4050,6075,9112,13668,20502,30753] },
-
-  S8:  { id:'S8',  col:2, row:4,  name:'Grand Alchemist',          maxLevel:10, requires:{B4:1},      desc:'+2% chance on boss kill to trigger random potion/lvl',   costs:[500,750,1125,1688,2531,3797,5695,8543,12814,19221] },
-
-  S9:  { id:'S9',  col:1, row:8,  name:'Bane of Titans',           maxLevel:10, requires:{S4:1},      desc:'+2% bonus damage vs bosses/lvl (+20% total)',            costs:[900,1350,2025,3037,4556,6834,10251,15376,23064,34596] },
-  S10: { id:'S10', col:1, row:9,  name:'Arcane Weakening',         maxLevel:10, requires:{S9:1},      desc:'+2% increased boss damage taken/lvl (+20% total)',       costs:[1000,1500,2250,3375,5062,7593,11390,17085,25627,38440] },
-  S11: { id:'S11', col:1, row:10, name:'Sudden Death',             maxLevel:10, requires:{S10:1},     desc:'−45s cooldown/lvl (600s→150s) — unlocks Sudden Death',  costs:[1100,1650,2475,3712,5568,8352,12528,18792,28188,42282] },
-  S12: { id:'S12', col:1, row:11, name:'Essence Gathering',        maxLevel:10, requires:{S11:1},     desc:'Double damage after slaying a boss. 30 seconds +3s per level.', costs:[1200,1800,2700,4050,6075,9112,13668,20502,30753,46129] },
-
-  // ── Column 2 — Economy & Utility ───────────────────────────────────
-  B1:  { id:'B1',  col:2, row:0,  name:'Wealth Training',          maxLevel:10, requires:null,        desc:'+5% gold from all kills/lvl (+50% total)',               costs:[100,150,225,338,507,760,1139,1708,2562,3843] },
-  B2:  { id:'B2',  col:2, row:1,  name:'Experience Mastery',       maxLevel:10, requires:{B1:1},      desc:'+5% exp from all kills/lvl (+50% total)',                costs:[200,300,450,675,1012,1518,2277,3415,5123,7684] },
-  B3:  { id:'B3',  col:2, row:2,  name:'Material Harvesting',      maxLevel:10, requires:{B2:1},      desc:'+5% material drop chance/lvl',                           costs:[300,450,675,1012,1518,2277,3415,5123,7684,11526] },
-  B4:  { id:'B4',  col:2, row:3,  name:'Boss Attraction',          maxLevel:10, requires:{B3:1},      desc:'+2% boss spawn & +1% uber spawn chance/lvl',             costs:[400,600,900,1350,2025,3037,4556,6834,10251,15376] },
+// ── Directed graph (from edges_and_nodes.json) ───────────────────────
+// Key = source node ID (number), value = array of destination node IDs.
+// Node 0 is the entry point (always accessible).
+export const SKILL_GRAPH = {
+  0:  [1, 7, 13],
+  1:  [2, 7],
+  2:  [3, 6],
+  3:  [4, 9, 15, 14],
+  4:  [5, 13],
+  5:  [6, 15],
+  6:  [12, 18],
+  7:  [8, 9],
+  8:  [9, 4],
+  9:  [10, 3, 11, 17],
+  10: [11, 4],
+  11: [12, 6],
+  12: [6, 18],
+  13: [14, 17],
+  14: [15, 8],
+  15: [16, 3],
+  16: [17],
+  17: [18],
+  18: [6, 12],
 };
 
-/** Skill IDs in UI display order per column */
-export const SKILL_COLS = [
-  ['A1','A2','A3','A4','K1','K2','K3','K4','K5','K6','K7','K8','K9','K10','K11','K12'],
-  ['C1','C2','C3','C4','S1','S2','S3','S4','S9','S10','S11','S12'],
-  ['B1','B2','B3','B4','S8'],
+// Reverse graph: for each node, which nodes have a directed edge TO it?
+// Used by orphan-check when unallocating a skill point.
+export const REVERSE_GRAPH = {
+  1:  [0],
+  2:  [1],
+  3:  [2, 9, 15],
+  4:  [3, 8, 10],
+  5:  [4],
+  6:  [2, 5, 11, 12, 18],
+  7:  [0, 1],
+  8:  [7, 14],
+  9:  [7, 8, 3],
+  10: [9],
+  11: [9, 10],
+  12: [6, 11, 18],
+  13: [0, 4],
+  14: [3, 13],
+  15: [3, 5, 14],
+  16: [15],
+  17: [9, 13, 16],
+  18: [6, 12, 17],
+};
+
+export const SKILLS = {
+  // ── MELEE (1–6) ────────────────────────────────────────────────────
+  '1':  { id: '1',  category: 'Melee',          name: 'Fast Attack',
+    desc: 'Reduces manual click cooldown. Lv1: 0.3s, Lv10: 0.1s.',
+    detail: 'Each level beyond 1 reduces click CD by 0.022s. Min 0.1s.',
+    maxPoints: 10 },
+  '2':  { id: '2',  category: 'Melee',          name: 'Crushing Blows',
+    desc: 'Manual click damage +10% per level (+100% at max).',
+    detail: 'Lv1: +10%. Lv10: +100%.',
+    maxPoints: 10 },
+  '3':  { id: '3',  category: 'Melee',          name: 'Front Sweep',
+    desc: 'Chance to hit 1 extra monster on manual clicks. +10% per level.',
+    detail: 'Lv1: 10% chance. Lv10: 100% (always hits extra).',
+    maxPoints: 10 },
+  '4':  { id: '4',  category: 'Melee',          name: 'Deadly Precision',
+    desc: 'On boss kill with click: 10%+1%/lv chance → 50% DMG boost for 5s+0.5s/lv.',
+    detail: 'Lv1: 10% chance, 5s. Lv10: 19% chance, 9.5s.',
+    maxPoints: 10 },
+  '5':  { id: '5',  category: 'Melee',          name: 'Growing Rage',
+    desc: 'Click DMG +0.1%/lv per 10K clicks. Caps at +100% at Lv10 / 1M clicks.',
+    detail: 'Bonus = level×0.1% × floor(totalClicks/10000). Cap = level×10%.',
+    maxPoints: 10 },
+  '6':  { id: '6',  category: 'Melee',          name: 'Groundshaker',
+    desc: 'Manual clicks: 1%/lv chance to deal full DMG to ALL non-boss monsters.',
+    detail: 'Lv10: 10% chance every click hits all non-bosses.',
+    maxPoints: 10 },
+
+  // ── SUMMON & MAGIC (7–12) ──────────────────────────────────────────
+  '7':  { id: '7',  category: 'Summon & Magic', name: 'Summon Archer',
+    desc: 'Spawns a Minotaur Archer that attacks every ~0.8s for 50% weapon DMG.',
+    detail: 'Archer prioritizes bosses. Each level reduces attack CD (min 0.3s).',
+    maxPoints: 10 },
+  '8':  { id: '8',  category: 'Summon & Magic', name: 'Empower Archer',
+    desc: 'Archer DMG +5%/lv (55%→100% weapon DMG). At max: becomes Minotaur Hunter!',
+    detail: 'Lv1: 55% weapon DMG. Lv10: 100%. Sprite upgrades at lv 10.',
+    maxPoints: 10 },
+  '9':  { id: '9',  category: 'Summon & Magic', name: 'Great Fireball',
+    desc: 'Casts Fireball every 10s: 27.5%+2.5%/lv max HP to nearby enemies (no bosses).',
+    detail: 'Lv1: 27.5% HP DMG. Lv10: 50% HP DMG.',
+    maxPoints: 10 },
+  '10': { id: '10', category: 'Summon & Magic', name: 'Fireball Mastery',
+    desc: 'Reduces Fireball cooldown by 0.5s per level (10s → 5s at max).',
+    detail: 'Lv10: Fireball fires every 5s.',
+    maxPoints: 10 },
+  '11': { id: '11', category: 'Summon & Magic', name: "Hell's Core",
+    desc: "Each Fireball has 1%/lv chance to become Hell's Core: 25% HP + 250% wpn DMG to ALL.",
+    detail: "Hell's Core hits bosses too! Lv10: 10% chance per Fireball cast.",
+    maxPoints: 10 },
+  '12': { id: '12', category: 'Summon & Magic', name: 'Sudden Death',
+    desc: 'When a Boss spawns: 0.5%+0.5%/lv chance it instantly dies (max ~5.5%).',
+    detail: 'Passive — triggers on boss spawn. Boss still drops loot. Lv10: 5.5%.',
+    maxPoints: 10 },
+
+  // ── ECONOMY (13–18) ────────────────────────────────────────────────
+  '13': { id: '13', category: 'Economy',        name: 'Gold Mastery',
+    desc: 'All gold income +11% at Lv1, +20% at Lv10 (+1% per extra level).',
+    detail: 'Lv1: +11%. Lv10: +20%. No bonus at level 0.',
+    maxPoints: 10 },
+  '14': { id: '14', category: 'Economy',        name: 'EXP Mastery',
+    desc: 'All EXP income +11% at Lv1, +20% at Lv10 (+1% per extra level).',
+    detail: 'Lv1: +11%. Lv10: +20%.',
+    maxPoints: 10 },
+  '15': { id: '15', category: 'Economy',        name: 'Harvest',
+    desc: 'Material drop chance +6% at Lv1, +15% at Lv10 (+1% per extra level).',
+    detail: 'Lv1: +6%. Lv10: +15%.',
+    maxPoints: 10 },
+  '16': { id: '16', category: 'Economy',        name: 'Potion Mastery',
+    desc: 'Potion duration +6% at Lv1, +15% at Lv10 (+1% per extra level).',
+    detail: 'Lv1: +6%. Lv10: +15%.',
+    maxPoints: 10 },
+  '17': { id: '17', category: 'Economy',        name: 'Boss Hunter',
+    desc: 'Boss spawn chance +1 percentage point/lv (0.5pp per level; 1pp at Lv1).',
+    detail: '+0.5pp per level. Lv10: +5.5pp total boss spawn chance.',
+    maxPoints: 10 },
+  '18': { id: '18', category: 'Economy',        name: 'Hell Token Drop',
+    desc: 'Bosses: 1%+0.1%/lv drop chance (max 2%). Ubers: 2%+0.1%/lv (max 3%).',
+    detail: 'Unlocks the Hell Forge! Lv1: Boss 1%, Uber 2%. Lv10: ~2% / ~3%.',
+    maxPoints: 10 },
+};
+
+// Category display config (for skill tree visual)
+export const SKILL_CATEGORIES = [
+  { name: '⚔ Melee',          ids: ['1','2','3','4','5','6'],      color: '#e85230' },
+  { name: '🔥 Summon & Magic', ids: ['7','8','9','10','11','12'],   color: '#c44ef0' },
+  { name: '💰 Economy',        ids: ['13','14','15','16','17','18'], color: '#f0b028' },
 ];
+
+// Node positions for the graph canvas (px, in a 500×660 container)
+export const NODE_POSITIONS = {
+  0:  { x: 195, y: 10  },  // Entry
+  1:  { x:  25, y: 100 },  2:  { x:  25, y: 190 },  3:  { x:  25, y: 280 },
+  4:  { x:  25, y: 370 },  5:  { x:  25, y: 460 },  6:  { x:  25, y: 550 },
+  7:  { x: 195, y: 100 },  8:  { x: 195, y: 190 },  9:  { x: 195, y: 280 },
+  10: { x: 195, y: 370 },  11: { x: 195, y: 460 },  12: { x: 195, y: 550 },
+  13: { x: 365, y: 100 },  14: { x: 365, y: 190 },  15: { x: 365, y: 280 },
+  16: { x: 365, y: 370 },  17: { x: 365, y: 460 },  18: { x: 365, y: 550 },
+};

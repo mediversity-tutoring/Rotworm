@@ -36,9 +36,20 @@ _TOLERANCE         = 5.0   # generous margin to avoid false positives
 _MAX_EXP_PER_SEC  = 1_500_000  # end-game cap
 _MAX_GOLD_PER_SEC =    50_000  # end-game cap
 
-# Skill row mapping (mirrors client skills.js) — used to compute upgrade costs
-# Cost formula: floor((row+1)*100 * 1.5^n) for level n = 0..9
-_SKILL_ROWS = {
+# Skill system v2 — 18-skill directed graph with SP economy
+_NEW_SKILLS = {str(i) for i in range(1, 19)}
+
+# Reverse predecessor lists (node 0 = root, always reachable)
+_REVERSE_GRAPH = {
+    1:[0],        2:[1],           3:[2,9,15],     4:[3,8,10],
+    5:[4],        6:[2,5,11,12,18],7:[0,1],         8:[7,14],
+    9:[7,8,3],    10:[9],          11:[9,10],        12:[6,11,18],
+    13:[0,4],     14:[3,13],       15:[3,5,14],      16:[15],
+    17:[9,13,16], 18:[6,12,17],
+}
+
+# Old skill rows — kept only for one-time migration gold refund
+_OLD_SKILL_ROWS = {
     'A1':0,'A2':1,'A3':2,'A4':3,
     'K1':4,'K2':5,'K3':6,'K4':7,'K5':8,'K6':9,'K7':10,'K8':11,
     'K9':12,'K10':13,'K11':14,'K12':15,
@@ -48,13 +59,58 @@ _SKILL_ROWS = {
     'B1':0,'B2':1,'B3':2,'B4':3,
 }
 
-def _skill_upgrade_cost(skill_id, from_lvl, to_lvl):
-    """Total gold spent upgrading a skill from from_lvl to to_lvl."""
-    row = _SKILL_ROWS.get(skill_id)
-    if row is None:
-        return 0
-    base = (row + 1) * 100
-    return sum(int(base * 1.5 ** n) for n in range(from_lvl, min(to_lvl, 10)))
+def _sp_earned(level: int) -> int:
+    """Total SP earned from leveling alone (max 175 at level 300)."""
+    l = level
+    return (min(l, 100)
+            + max(0, min(l, 200) - 100) // 2
+            + max(0, min(l, 300) - 200) // 4)
+
+def _sp_gold_cost(n: int) -> int:
+    """Gold cost to spend the nth SP point (n = total points already spent)."""
+    return round(500 * (1.045 ** n))
+
+def _graph_reachable(skill_levels: dict, sid: str) -> bool:
+    """Return True if skill sid can receive a point (has a satisfied predecessor)."""
+    for src in (_REVERSE_GRAPH.get(int(sid)) or []):
+        if src == 0:
+            return True
+        if int(skill_levels.get(str(src), 0)) >= 1:
+            return True
+    return False
+
+def _can_unallocate(skill_levels: dict, sid: str) -> bool:
+    """Return True if removing one point from sid won't orphan any allocated skill."""
+    n = int(sid)
+    if int(skill_levels.get(sid, 0)) > 1:
+        return True  # skill stays allocated, no orphaning possible
+    for y_str, y_lv in skill_levels.items():
+        if int(y_lv) <= 0 or y_str == sid:
+            continue
+        y = int(y_str) if y_str.isdigit() else None
+        if y is None:
+            continue
+        preds = _REVERSE_GRAPH.get(y) or []
+        still_ok = any(
+            src == 0 or (src != n and int(skill_levels.get(str(src), 0)) >= 1)
+            for src in preds
+        )
+        if not still_ok:
+            return False
+    return True
+
+def _old_skill_refund(skill_levels: dict) -> int:
+    """Compute total gold to refund when migrating v1 skill keys to v2."""
+    total = 0
+    for k, v in skill_levels.items():
+        if not any(c.isalpha() for c in str(k)):
+            continue
+        row = _OLD_SKILL_ROWS.get(str(k))
+        if row is None or int(v) <= 0:
+            continue
+        base = (row + 1) * 100
+        total += sum(int(base * 1.5 ** i) for i in range(min(int(v), 10)))
+    return total
 
 MAX_OFFLINE_S = 8 * 60 * 60  # 8 hours cap
 
@@ -160,34 +216,13 @@ def _total_exp_at(level, exp):
     return _total_exp_for(level) + exp
 
 
-# Skill prerequisite map (mirrors client data/skills.js SKILLS[id].requires)
-_SKILL_REQUIRES = {
-    'A1': {},       'A2': {'A1':1},  'A3': {'A2':1},  'A4': {'A3':1},
-    'K1': {'A4':1}, 'K2': {'K1':1}, 'K3': {'K2':1},  'K4': {'K3':1},
-    'K5': {'K4':1}, 'K6': {'K5':1}, 'K7': {'K6':1},  'K8': {'K7':1},
-    'K9': {'K8':1}, 'K10':{'K9':1}, 'K11':{'K10':1}, 'K12':{'K11':1},
-    'C1': {},       'C2': {'C1':1}, 'C3': {'C2':1},  'C4': {'C3':1},
-    'S1': {'C4':1}, 'S2': {'S1':1}, 'S3': {'S2':1},  'S4': {'S3':1},
-    'S8': {'B4':1}, 'S9': {'S4':1}, 'S10':{'S9':1},  'S11':{'S10':1},
-    'S12':{'S11':1},
-    'B1': {},       'B2': {'B1':1}, 'B3': {'B2':1},  'B4': {'B3':1},
-}
-
-
-def _skill_requirements_met(skill_levels: dict, skill_id: str) -> bool:
-    reqs = _SKILL_REQUIRES.get(skill_id)
-    if not reqs:
-        return True
-    return all(int(skill_levels.get(req, 0)) >= min_lvl
-               for req, min_lvl in reqs.items())
-
-
 def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
                          effective_clicks: int, momentum_mult: float = 0.0,
                          wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
     Returns (gold, exp, kills_float) from manual click attacks.
-    Mirrors client combat.js tryAttack logic in aggregate form.
+    Uses v2 skill IDs: skill 2 (Crushing Blows), 3 (Front Sweep),
+    13 (Gold Mastery), 14 (EXP Mastery).
     """
     if effective_clicks <= 0:
         return 0, 0, 0.0
@@ -198,30 +233,26 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
     w    = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
     area = _AREAS[min(area_index,    len(_AREAS)   - 1)]
 
-    avg_dmg = (w['minDmg'] + w['maxDmg']) / 2
+    avg_dmg = (w['minDmg'] + w['maxDmg']) / 2.0
 
-    # K1: +20% click damage per level
-    # K12: momentum multiplier (permanent, accumulated from prior clicks)
-    click_dmg  = avg_dmg * (1 + 0.2 * lv('K1')) * (1 + momentum_mult)
-    # K2: +1% monster max HP as bonus damage per level
-    click_dmg += area['maxHp'] * 0.01 * lv('K2')
-    # K4: double-strike expected value (+3% chance per level)
-    click_dmg *= (1 + 0.03 * lv('K4'))
+    # Skill 2: Crushing Blows — +10% click damage per level
+    click_dmg_mult = 1.0 + 0.1 * lv('2')
+    # Skill 3: Front Sweep — chance to deal a full extra hit
+    front_sweep_chance = min(1.0, 0.1 * lv('3'))
 
-    kills_per_click = click_dmg / area['maxHp']
+    effective_dmg      = avg_dmg * click_dmg_mult * (1.0 + front_sweep_chance)
+    kills_per_click    = effective_dmg / area['maxHp']
 
-    # K7/K8: extra hits per click (swept attack + whirlwind double)
-    # K7 adds a 3%/level chance to hit a second monster; K8 can double that hit
-    k7_extra = 0.03 * lv('K7') * (1 + 0.02 * lv('K8'))
-    kills_per_click *= (1 + k7_extra)
+    # Skill 13: Gold Mastery
+    n13       = lv('13')
+    gold_mult = 1.0 + (((10 + n13) / 100.0) if n13 > 0 else 0) + wealth_bonus
+    # Skill 14: EXP Mastery
+    n14      = lv('14')
+    exp_mult = 1.0 + (((10 + n14) / 100.0) if n14 > 0 else 0) + wisdom_bonus
 
-    # Gold/exp multipliers — additive formula matching client skills.js goldMult/expMult
-    gold_mult = 1 + 0.05 * lv('B1') + wealth_bonus
-    exp_mult  = 1 + 0.05 * lv('B2') + wisdom_bonus
-    avg_gold  = (area['goldMin'] + area['goldMax']) / 2
-
+    avg_gold    = (area['goldMin'] + area['goldMax']) / 2.0
     total_kills = kills_per_click * effective_clicks
-    return (int(total_kills * avg_gold  * gold_mult),
+    return (int(total_kills * avg_gold    * gold_mult),
             int(total_kills * area['exp'] * exp_mult),
             total_kills)
 
@@ -230,71 +261,41 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
                           swiftness_cdr: float = 0.0, madness_active: bool = False,
                           wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
-    Returns (gold_per_sec, exp_per_sec) based on the player's frozen state.
-    All from server-authoritative data — no client input trusted here.
-
-    Logic:
-      - Auto-attack: avg_dmg * attacks_per_sec * avg_targets / monster_hp = kills/sec
-      - Fireball: dmg_pct * casts_per_sec * avg_monsters_hit = effective kills/sec
-      - Magic Missile: dmg_pct * casts_per_sec * targets = effective kills/sec
-      - Multiply kills/sec by monster gold/exp, apply B1/B2 multipliers
-      - swiftness_cdr: reduces all cooldowns (Potion of Swiftness)
-      - madness_active: adds 5 more monsters on screen (Potion of Madness)
+    Returns (gold_per_sec, exp_per_sec) from passive sources while offline.
+    v2: auto-attack removed.  Archer (skill 7) and Fireball (skill 9) are
+    the only offline kill engines.
     """
     def lv(skill_id):
         return int(skill_levels.get(skill_id, 0))
 
-    # Auto-attack must be unlocked
-    a1 = lv('A1')
-    if a1 == 0:
-        return 0.0, 0.0
-
     area   = _AREAS[min(area_index, len(_AREAS) - 1)]
-    w_idx  = min(weapon_index, len(_WEAPONS) - 1)
-    weapon = _WEAPONS[w_idx]
+    weapon = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
+    avg_dmg = (weapon['minDmg'] + weapon['maxDmg']) / 2.0
 
-    avg_dmg      = (weapon['minDmg'] + weapon['maxDmg']) / 2
-    # Swiftness CDR reduces the cooldown, so attacks fire faster
-    auto_cd_s    = max(0.2, (700 - 50 * a1) / 1000 * (1 - swiftness_cdr))
-    atk_dmg_mult = (1 + 0.1 * lv('A2')) * (1 + 0.1 * lv('A4'))
-    effective_dmg = avg_dmg * atk_dmg_mult
+    # Skill 7: Summon Archer
+    archer_kills_per_s = 0.0
+    if lv('7') > 0:
+        archer_cd_s = max(0.3, (800 - 50 * lv('7')) * (1.0 - swiftness_cdr) / 1000.0)
+        archer_dmg  = (50 + 5 * lv('8')) / 100.0 * avg_dmg
+        archer_kills_per_s = archer_dmg / (area['maxHp'] * archer_cd_s)
 
-    # Expected targets per auto swing (A3 = chance for 2nd target, A4 = 3rd)
-    a3_chance   = min(1.0, 0.1 * lv('A3'))
-    a4_chance   = min(1.0, 0.1 * lv('A4'))
-    avg_targets = 1 + a3_chance + (a3_chance * a4_chance)
-
-    # Auto kills/sec = (dmg * attacks/s * targets) / hp_per_monster
-    auto_kills_per_s = (effective_dmg / auto_cd_s * avg_targets) / area['maxHp']
-
-    # Fireball contribution (C1 unlocks it)
+    # Skill 9: Great Fireball
     fb_kills_per_s = 0.0
-    if lv('C1') > 0:
-        fb_cd_s    = max(10.0, (20000 - 1000 * lv('C2')) / 1000 * (1 - swiftness_cdr))
-        fb_dmg_pct = (5 + 5 * lv('C1')) / 100
-        # Madness adds 5 extra monsters on screen — more fireball targets
-        fb_monsters = 3 + (5 if madness_active else 0)
-        fb_kills_per_s = (fb_dmg_pct * fb_monsters) / fb_cd_s
+    if lv('9') > 0:
+        fb_cd_s    = max(5.0, (10000 - 500 * lv('10')) / 1000.0)
+        fb_dmg_pct = (25 + 2.5 * lv('9')) / 100.0
+        fb_kills_per_s = fb_dmg_pct / fb_cd_s
 
-    # Magic Missile contribution (S1 unlocks it)
-    mm_kills_per_s = 0.0
-    if lv('S1') > 0:
-        mm_cd_s    = max(2.0, (15000 - 500 * lv('S1') - 500 * lv('S2')) / 1000 * (1 - swiftness_cdr))
-        mm_dmg_pct = 0.07 * lv('S1')
-        mm_targets = 1 + math.floor(0.5 * lv('S2'))
-        mm_kills_per_s = (mm_dmg_pct * mm_targets) / mm_cd_s
+    total_kills_per_s = archer_kills_per_s + fb_kills_per_s
 
-    total_kills_per_s = auto_kills_per_s + fb_kills_per_s + mm_kills_per_s
+    # Skill 13: Gold Mastery, Skill 14: EXP Mastery
+    n13       = lv('13')
+    n14       = lv('14')
+    gold_mult = 1.0 + (((10 + n13) / 100.0) if n13 > 0 else 0) + wealth_bonus
+    exp_mult  = 1.0 + (((10 + n14) / 100.0) if n14 > 0 else 0) + wisdom_bonus
+    avg_gold  = (area['goldMin'] + area['goldMax']) / 2.0
 
-    # Gold/exp multipliers — additive formula matching client skills.js goldMult/expMult
-    gold_mult   = 1 + 0.05 * lv('B1') + wealth_bonus
-    exp_mult    = 1 + 0.05 * lv('B2') + wisdom_bonus
-    avg_gold    = (area['goldMin'] + area['goldMax']) / 2
-
-    gold_per_s = total_kills_per_s * avg_gold * gold_mult
-    exp_per_s  = total_kills_per_s * area['exp'] * exp_mult
-
-    return gold_per_s, exp_per_s
+    return total_kills_per_s * avg_gold * gold_mult, total_kills_per_s * area['exp'] * exp_mult
 
 
 
@@ -386,7 +387,8 @@ def save():
             'SELECT level, exp, gold, unlocked_weapons, last_saved, '
             'area_index, max_area_index, weapon_index, '
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
-            'essences, boss_cores, uber_cores '
+            'essences, boss_cores, uber_cores, '
+            'hell_tokens, hell_key_unlocked, hell_forge_sp '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -416,6 +418,9 @@ def save():
         db_essences    = json.loads(prev_row.get('essences') or '{}')
         db_boss_cores  = int(prev_row.get('boss_cores', 0) or 0)
         db_uber_cores  = int(prev_row.get('uber_cores', 0) or 0)
+        db_hell_tokens       = int(prev_row.get('hell_tokens', 0) or 0)
+        db_hell_key_unlocked = bool(int(prev_row.get('hell_key_unlocked', 0) or 0))
+        db_hell_forge_sp     = int(prev_row.get('hell_forge_sp', 0) or 0)
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -425,6 +430,7 @@ def save():
         total_kills = 0; total_gold_db = 0; total_clicks_db = 0
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
+        db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0
 
     # Capture pre-gain state for client-claim validation later
     prev_gold_for_tolerance    = gold
@@ -484,9 +490,8 @@ def save():
     total_kills   += int(time_kills + click_kills)
     new_total_clicks = total_clicks_db + effective_clicks
 
-    # Momentum: K12 permanent damage multiplier
-    k12 = int(skill_levels.get('K12', 0))
-    momentum_mult += 0.000001 * k12 * effective_clicks
+    # momentum_mult is deprecated in v2 (auto-attack removed)
+    momentum_mult = 0.0
 
     # ── Validate essence & core claims server-side ────────────────────
     # Increases are capped at what's earnable from this save's kills.
@@ -524,6 +529,17 @@ def save():
     boss_cores    = validated_boss_cores
     uber_cores    = validated_uber_cores
 
+    # Hell tokens: earned from boss/uber kills via skill 18
+    hell_tokens_claimed = max(0, int(data.get('hellTokens', 0)))
+    _MAX_HELL_TOKEN_RATIO = 0.04   # peak ~3% uber drop; 0.04 gives headroom
+    if hell_tokens_claimed > db_hell_tokens:
+        max_ht_delta = int(kills_this_save * _MAX_HELL_TOKEN_RATIO) + 1
+        hell_tokens = db_hell_tokens + min(hell_tokens_claimed - db_hell_tokens, max_ht_delta)
+    else:
+        hell_tokens = hell_tokens_claimed
+    hell_key_unlocked = db_hell_key_unlocked
+    hell_forge_sp     = db_hell_forge_sp
+
     # ── Process queued actions in order ──────────────────────────────
     purchase_cost = 0   # track total gold spent so tolerance bound can exclude it
     for raw_action in actions:
@@ -550,6 +566,9 @@ def save():
                 continue
             if idx == max_area_index + 1 and 0 <= idx < len(_AREAS):
                 area_info = _AREAS[idx]
+                # Other Dimension (index 17) requires the Hell Key
+                if idx == 17 and not hell_key_unlocked:
+                    continue
                 if level >= area_info['minLevel'] and gold >= area_info['cost']:
                     gold -= area_info['cost']
                     purchase_cost += area_info['cost']
@@ -561,14 +580,68 @@ def save():
                 sid = str(raw_action['id'])
             except (KeyError, ValueError, TypeError):
                 continue
-            if sid in _SKILL_ROWS and _skill_requirements_met(skill_levels, sid):
-                cur_lvl = int(skill_levels.get(sid, 0))
-                if cur_lvl < 10:
-                    cost = _skill_upgrade_cost(sid, cur_lvl, cur_lvl + 1)
-                    if gold >= cost:
-                        gold -= cost
-                        purchase_cost += cost
-                        skill_levels[sid] = cur_lvl + 1
+            if sid not in _NEW_SKILLS:
+                continue
+            if not _graph_reachable(skill_levels, sid):
+                continue
+            cur_lvl = int(skill_levels.get(sid, 0))
+            if cur_lvl >= 10:
+                continue
+            total_sp_spent = sum(
+                int(v) for k, v in skill_levels.items() if k in _NEW_SKILLS
+            )
+            sp_avail = _sp_earned(level) + hell_forge_sp - total_sp_spent
+            if sp_avail <= 0:
+                continue
+            cost = _sp_gold_cost(total_sp_spent)
+            if gold >= cost:
+                gold -= cost
+                purchase_cost += cost
+                skill_levels[sid] = cur_lvl + 1
+
+        elif atype == 'unallocateSkill':
+            try:
+                sid = str(raw_action['id'])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if sid not in _NEW_SKILLS:
+                continue
+            cur_lvl = int(skill_levels.get(sid, 0))
+            if cur_lvl <= 0:
+                continue
+            if not _can_unallocate(skill_levels, sid):
+                continue
+            fee = level * (500 if level <= 50 else (1000 if level <= 100 else 2000))
+            if gold < fee:
+                continue
+            gold -= fee
+            purchase_cost += fee
+            skill_levels[sid] = cur_lvl - 1
+
+        elif atype == 'forgeHellKey':
+            if hell_key_unlocked:
+                continue  # already forged
+            if hell_tokens < 3:
+                continue
+            hell_tokens -= 3
+            hell_key_unlocked = True
+
+        elif atype == 'buyHellForgeSp':
+            if hell_forge_sp >= 5:
+                continue  # maxed
+            token_cost = hell_forge_sp + 1  # costs 1,2,3,4,5 tokens for SP 1-5
+            if hell_tokens < token_cost:
+                continue
+            total_sp_spent = sum(
+                int(v) for k, v in skill_levels.items() if k in _NEW_SKILLS
+            )
+            gold_cost = _sp_gold_cost(total_sp_spent + hell_forge_sp)
+            if gold < gold_cost:
+                continue
+            hell_tokens -= token_cost
+            gold -= gold_cost
+            purchase_cost += gold_cost
+            hell_forge_sp += 1
 
     # ── Accept client's claimed weapon/area index (validate against state) ──
     if weapon_index_claimed in unlocked_set:
@@ -633,8 +706,9 @@ def save():
                 (user_id, level, exp, gold, weapon_index, unlocked_weapons,
                  area_index, max_area_index, skill_levels, essences, settings,
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
-                 potions, momentum_mult, last_saved)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 potions, momentum_mult, last_saved,
+                 hell_tokens, hell_key_unlocked, hell_forge_sp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -653,12 +727,16 @@ def save():
                 total_clicks     = excluded.total_clicks,
                 potions          = excluded.potions,
                 momentum_mult    = excluded.momentum_mult,
-                last_saved       = excluded.last_saved
+                last_saved       = excluded.last_saved,
+                hell_tokens      = excluded.hell_tokens,
+                hell_key_unlocked= excluded.hell_key_unlocked,
+                hell_forge_sp    = excluded.hell_forge_sp
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
-             potions_json, momentum_mult, now],
+             potions_json, momentum_mult, now,
+             hell_tokens, int(hell_key_unlocked), hell_forge_sp],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -691,6 +769,9 @@ def save():
             'totalKills':      total_kills,
             'totalGold':       total_gold_db,
             'totalClicks':     new_total_clicks,
+            'hellTokens':      hell_tokens,
+            'hellKeyUnlocked': hell_key_unlocked,
+            'hellForgeSp':     hell_forge_sp,
         },
     })
 
@@ -813,6 +894,13 @@ def load():
     w_index      = int(row.get('weapon_index', 0) or 0)
     area_index   = int(row.get('area_index',   0) or 0)
 
+    # Migration: if skill_levels has old v1 letter keys, refund gold and reset
+    needs_migration = any(any(c.isalpha() for c in str(k)) for k in skill_levels)
+    migration_refund = 0
+    if needs_migration:
+        migration_refund = _old_skill_refund(skill_levels)
+        skill_levels = {}
+
     # Compute offline gains server-side using the server's trusted clock
     offline_gold = 0
     offline_exp  = 0
@@ -823,8 +911,9 @@ def load():
 
     # Apply offline gains directly to the DB now so the next save()
     # sees the updated prev_state and doesn't re-validate them as fresh gains.
-    if offline_gold > 0 or offline_exp > 0:
-        new_gold = int(row['gold']) + offline_gold
+    if offline_gold > 0 or offline_exp > 0 or needs_migration:
+        new_gold = int(row['gold']) + offline_gold + migration_refund
+        sk_json  = json.dumps(skill_levels)
         # Compute new level+exp after offline exp
         new_level = int(row['level'])
         new_exp   = int(row['exp']) + offline_exp
@@ -832,8 +921,8 @@ def load():
             new_exp   -= _exp_for_level(new_level)
             new_level += 1
         execute(
-            'UPDATE player_state SET gold=?, level=?, exp=?, last_saved=? WHERE user_id=?',
-            [new_gold, new_level, new_exp, now, session['user_id']],
+            'UPDATE player_state SET gold=?, level=?, exp=?, skill_levels=?, last_saved=? WHERE user_id=?',
+            [new_gold, new_level, new_exp, sk_json, now, session['user_id']],
         )
     else:
         # No gains (no auto-attack or very short gap) — still reset last_saved so
@@ -864,6 +953,9 @@ def load():
         'totalGold':       int(row.get('total_gold',   0) or 0),
         'totalClicks':     int(row.get('total_clicks', 0) or 0),
         'potions':         json.loads(row.get('potions') or '{}'),
+        'hellTokens':      int(row.get('hell_tokens', 0) or 0),
+        'hellKeyUnlocked': bool(int(row.get('hell_key_unlocked', 0) or 0)),
+        'hellForgeSp':     int(row.get('hell_forge_sp', 0) or 0),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

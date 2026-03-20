@@ -18,8 +18,12 @@ import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
 import { buildAuthModal, buildResetModal }                   from './ui/auth.js';
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
+import { initArcher, tickArcher }                            from './systems/archer.js';
+import { buildHellForge, toggleHellForge, refreshHellForge } from './ui/hellforge.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
 import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
+import { setPotionDurationMultFn }                          from './systems/potions.js';
+import { potionDurationMult, suddenDeathEnabled, suddenDeathChance } from './systems/skills.js';
 import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,
@@ -54,6 +58,9 @@ async function init() {
   }
 
   const isGuest = username === null;
+
+  // ── Wire potion duration multiplier (skill 16) ────────────────────────
+  setPotionDurationMultFn(potionDurationMult);
 
   // ── Load saved state (with server-computed offline gains) ────────────────────────
   let _offlineGains = null;
@@ -96,6 +103,9 @@ async function init() {
   board.style.width  = `${BOARD_W}px`;
   board.style.height = `${BOARD_H}px`;
 
+  // ── Archer ────────────────────────────────────────────────────
+  initArcher(board);
+
   function updateBoardBg() {
     board.style.backgroundImage = `url('${AREAS[player.areaIndex].floor}')`;
   }
@@ -106,20 +116,29 @@ async function init() {
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
-    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
+    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
             document.getElementById('nav-skills')?.classList.remove('active');
             document.getElementById('nav-backpack')?.classList.remove('active');
+            document.getElementById('nav-hellforge')?.classList.remove('active');
             refreshShop(); },
-    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
+    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
             document.getElementById('nav-skills')?.classList.remove('active');
-            document.getElementById('nav-backpack')?.classList.remove('active'); },
+            document.getElementById('nav-backpack')?.classList.remove('active');
+            document.getElementById('nav-hellforge')?.classList.remove('active'); },
     () => { const open = toggleSkillTree();
-            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
-                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
+            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false); toggleHellForge(false);
+                        document.getElementById('nav-backpack')?.classList.remove('active');
+                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
     () => { const open = toggleBackpack();
-            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
-                        document.getElementById('nav-skills')?.classList.remove('active'); } },
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleHellForge(false);
+                        document.getElementById('nav-skills')?.classList.remove('active');
+                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
     () => { const open = toggleScoreboard();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
+                        document.getElementById('nav-skills')?.classList.remove('active');
+                        document.getElementById('nav-backpack')?.classList.remove('active');
+                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
+    () => { const open = toggleHellForge();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
                         document.getElementById('nav-skills')?.classList.remove('active');
                         document.getElementById('nav-backpack')?.classList.remove('active'); } },
@@ -127,13 +146,15 @@ async function init() {
 
   document.getElementById('nav-announce').addEventListener('click', showAllAnnouncements);
 
-  // ── Skill tree panel ──────────────────────────────────────
+  // ── Skill tree panel ───────────────────────────────────────
   buildSkillTree();
-  // Close button wired internally; also close when clicking the nav btn again
   document.getElementById('sk-close')?.addEventListener('click', () => {
     toggleSkillTree(false);
     document.getElementById('nav-skills')?.classList.remove('active');
   });
+
+  // ── Hell Forge panel ─────────────────────────────────────
+  buildHellForge();
 
   // ── Backpack / Crafting panel ─────────────────────────────
   buildBackpack();
@@ -151,18 +172,20 @@ async function init() {
     toggleSkillTree(false);
     toggleBackpack(false);
     toggleScoreboard(false);
+    toggleHellForge(false);
     document.getElementById('nav-weapons')?.classList.remove('active');
     document.getElementById('nav-travel')?.classList.remove('active');
     document.getElementById('nav-skills')?.classList.remove('active');
     document.getElementById('nav-backpack')?.classList.remove('active');
     document.getElementById('nav-score')?.classList.remove('active');
+    document.getElementById('nav-hellforge')?.classList.remove('active');
   }
 
   // Stop clicks inside panels from reaching the document listener.
   // Must be done AFTER buildWeaponShop/buildTravelPanel etc. are called.
   // We defer this to after all panels are built at the end of init.
   function wirePanelClickGuards() {
-    ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel']
+    ['weapon-shop', 'travel-panel', 'skill-tree', 'backpack-panel', 'scoreboard-panel', 'hellforge-panel']
       .forEach(id => document.getElementById(id)
         ?.addEventListener('click', e => e.stopPropagation()));
   }
@@ -258,11 +281,12 @@ async function init() {
         if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${result.reward.essence}`, '#c8c8c8');
         if (result.reward.core === 'bossCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',      '#cc88ff');
         if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
-        if (result.reward.alchemistPotion) spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
       }
+      if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
+      if (result.deadlyPrecision)  spawnFloater(m.x + m.size / 2, m.y - 88, '⚡ DEADLY PRECISION!', '#ffcc00');
 
-      // Splash / cleave extras (K7/K8/K3)
-      result.extras?.forEach(({ monster: em, dmg: ed, reward: er }) => {
+      // Extras (Front Sweep / Groundshaker)
+      result.extras?.forEach(({ monster: em, dmg: ed, reward: er, hellToken: eHT }) => {
         spawnFloater(em.x + em.size / 2, em.y - 4, `-${ed}`, '#ffaa44');
         if (er) {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
@@ -271,17 +295,7 @@ async function init() {
           if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
           if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
-      });
-
-      // K11 purge floaters
-      result.purge?.forEach(({ monster: pm, reward: pr }) => {
-        if (pr) {
-          spawnFloater(pm.x + pm.size / 2, pm.y - 4, `☠ PURGE`, '#ff4444');
-          spawnFloater(pm.x + pm.size / 2, pm.y - 18, `+${pr.exp} exp`, 'var(--exp-color)');
-          if (pr.essence) spawnFloater(pm.x + pm.size / 2, pm.y - 32, `+1 ${pr.essence}`, '#c8c8c8');
-          if (pr.core === 'bossCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 🔮 Core', '#cc88ff');
-          if (pr.core === 'uberCore') spawnFloater(pm.x + pm.size / 2, pm.y - 46, '+1 💜 Uber Core', '#ff88ff');
-        }
+        if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
     }
     img.addEventListener('click',  handleAttack);
@@ -319,7 +333,14 @@ async function init() {
       const { m, wrap, hpOuter, hpInner, nameLabel, img } = entry;
       if (i >= needed) return;
       const respawned = m.checkRespawn(bossAlive);
-      if (respawned && m.type !== 'regular') bossAlive = true;
+      if (respawned && m.type !== 'regular') {
+        bossAlive = true;
+        // Skill 12 — Sudden Death: passive proc on boss spawn
+        if (suddenDeathEnabled() && Math.random() < suddenDeathChance()) {
+          m.takeDamage(m.hp);  // instant kill
+          spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
+        }
+      }
       if (!m.alive) { wrap.style.display = 'none'; return; }
       if (respawned) applyMonsterVisuals(entry);
 
@@ -409,20 +430,21 @@ async function init() {
     const alive  = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
     if (alive.length === 0) return;
 
-    // ─ Auto-attack ─
-    const autoHits = spells.tickAutoAttack(alive);
-    if (autoHits) {
-      autoHits.forEach(({ m, dmg, reward }) => {
+    // ─ Archer ─
+    const now       = Date.now();
+    const archerHits = tickArcher(now, alive);
+    if (archerHits) {
+      archerHits.forEach(({ m, dmg, reward, hellToken }) => {
         flashMonster(m, 'auto-hit-flash', 180);
-        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ffaa44');
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,              '#ffaa44');
         if (reward) {
-          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
-          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence)          spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
-          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
-          if (reward.alchemistPotion)  spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
         }
+        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
     }
 
@@ -430,65 +452,18 @@ async function init() {
     const fb = spells.tickFireball(alive);
     if (fb) {
       spawnFireballDiamond(fb.cx, fb.cy);
-      fb.hits.forEach(({ m, dmg, reward }) => {
-        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               '#ff6600');
+      fb.hits.forEach(({ m, dmg, reward, hellsCore, hellToken }) => {
+        const color = hellsCore ? '#aa00ff' : '#ff6600';
+        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               color);
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
           if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
-          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
-          if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
         }
+        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
-    }
-
-    // ─ Magic Missile / Ultimate Explosion ─
-    const mm = spells.tickMissile(alive);
-    if (mm) {
-      if (mm.explosion) {
-        spawnExplosionOverlay();
-        mm.hits.forEach(({ m, reward }) => {
-          if (reward) {
-            spawnFloater(m.x + m.size / 2, m.y - 4,  '★ KO!',             '#ffff44');
-            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
-            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 32, `+1 ${reward.essence}`, '#c8c8c8');
-            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 🔮 Core',     '#cc88ff');
-            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 46, '+1 💜 Uber Core', '#ff88ff');
-          }
-        });
-      } else {
-        mm.hits.forEach(({ m, dmg, reward }) => {
-          spawnMissileProjectile(m);
-          spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,              '#44aaff');
-          if (reward) {
-            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
-            spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
-            if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
-            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',     '#cc88ff');
-            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
-            if (reward.alchemistPotion)   spawnFloater(m.x + m.size / 2, m.y - 74, '⚗ Alchemist!', '#ffffaa');
-          }
-        });
-      }
-    }
-
-    // ─ Sudden Death ─
-    const sd = spells.tickSuddenDeath(alive);
-    if (sd) {
-      flashMonster(sd.m, 'sd-hit-flash', 500);
-      spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 4,  `-${sd.dmg}`,              '#ff0044');
-      if (sd.reward) {
-        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 18, `+${sd.reward.exp} exp`, 'var(--exp-color)');
-        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 32, `+${sd.reward.gold} gp`, 'var(--gold-color)');
-        if (sd.reward.essence)                spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 46, `+1 ${sd.reward.essence}`, '#c8c8c8');
-        if (sd.reward.core === 'bossCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 🔮 Core',     '#cc88ff');
-        if (sd.reward.core === 'uberCore')    spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 60, '+1 💜 Uber Core', '#ff88ff');
-        if (sd.reward.alchemistPotion)        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 74, '⚗ Alchemist!', '#ffffaa');
-      }
-      if (spells.isDoubleDmgActive()) {
-        spawnFloater(sd.m.x + sd.m.size / 2, sd.m.y - 88, '⚡ DOUBLE DMG!', '#ff6622');
-      }
     }
   }
 
@@ -505,6 +480,7 @@ async function init() {
       refreshNavCol();
       refreshTravel();
       refreshBackpack();
+      refreshHellForge();
     } catch (err) {
       console.error('[gameLoop] error:', err);
     }

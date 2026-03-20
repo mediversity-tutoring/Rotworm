@@ -1,0 +1,98 @@
+Instead of 3 linear columns that allow progression down the 3 road simultaneously, we will have a "skill nods" system similar to PoE.
+So the player starts in entrance and then follows a chosen path - there are main "lines" (melee, magic, economy) but the players are able to mix them to some extent.
+
+The important parth is unlocking the skills. Unlocking skills require SKILL POINTS and GOLD.
+
+There are 18 skills in total, therefore the player needs 18 skill points to unlock the entire tree. However each skill have max 10 points so it's 180 points in total to max out skills.
+
+The game is designed so the full build should be achieved around level 300. 
+
+Levels 1–100
+Gain 1 SP per level
+
+Total SP gained: 100
+
+Levels 101–200
+Gain 1 SP per 2 levels
+
+Total SP gained: 50
+
+Levels 201–300
+Gain 1 SP per 4 levels
+
+Total SP gained: 25
+
+So we are 5 points short from 180 points. These last 5 points will can be purchased in Hell Forge (mentioned elsewhere already) for Hell Tokens (mentioned elsewhere already) that will have scaling cost first Hell Forge point = 1 token, second = 2 tokens, third = 3 tokens etc. so in total you have to pay 1 + 2 + 3 + 4 + 5 = 15 tokens for the last 5 missing points.
+
+Gold cost should be Cost(n) = 500 × (1.045 ^ n) per point.
+
+So the player, before they can allocate the point, must 'unlock' it for X gold (based on the formula - meaning previously unlocked points number) 
+
+Also, the skill points should be something that player can retrieve to change their route. The fee for unallocating the point and allocating it elsewhere should be calculated based on the formula level * 500 until level 50, level * 1000 between 51 and 100, level * 2000 at level 101 and higher
+
+Skill Tree Structure
+The skill tree is a directed graph.
+
+Nodes represent skills.
+
+Edges represent allowed travel directions between skills.
+
+Some edges are one‑way, some are two‑way (represented as two directed edges).
+
+A player may only move along directed edges.
+
+Unlocking Rules
+A skill can be unlocked only if:
+
+All prerequisite skills (from the CSV) are already unlocked.
+
+The player has a directed path from any unlocked skill to the target skill.
+
+The player has enough resources to pay the cost (you may reference the cost table).
+
+The skill is not already unlocked.
+
+Pathfinding
+When asked “How do I reach skill X?”, compute the shortest directed path from any unlocked node to X.
+
+When multiple paths exist, prefer:
+
+Paths that stay within the same category (Melee, Summon, Economy)
+
+Paths that use fewer cross‑tree links
+
+Paths that respect the player’s build identity (if known)
+
+Build Identity
+Melee build: prioritize nodes 1–6
+
+Summon build: prioritize nodes 7–12
+
+Economy build: prioritize nodes 13–18
+
+Hybrid builds: use cross‑links to mix categories
+
+High‑Tier Skills
+Skills 5–6, 11–12, 17–18 are late‑game.
+Do not recommend them early unless the player explicitly asks for a shortcut.
+
+Behavior Guidelines
+When asked “What should I unlock next?”, suggest skills that:
+
+Are reachable via directed edges
+
+Have prerequisites satisfied
+
+Fit the player’s build
+
+When asked “Can I unlock X now?”, check:
+
+Prerequisites
+
+Directed reachability
+
+Unlock cost
+
+Output Format
+When giving a path, output it as a list of skill IDs in order.
+When giving advice, reference skill names and categories.

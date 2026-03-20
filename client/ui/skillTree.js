@@ -1,125 +1,179 @@
-/**
- * Rotworm Killer 3.0 — Skill Tree Panel
+﻿/**
+ * Rotworm Killer 3.0 â€” Skill Tree Panel v2
+ * Node-graph UI with SVG edges.
  */
 
-import { SKILLS, SKILL_COLS } from '../data/skills.js';
-import { buySkill, getLevel, canBuyNext, requirementsMet } from '../systems/skills.js';
+import { SKILLS, SKILL_GRAPH, SKILL_CATEGORIES, NODE_POSITIONS } from '../data/skills.js';
+import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint,
+         getLevel, isReachable,
+         spAvailable, spSpent, spTotal, spGoldCost } from '../systems/skills.js';
 import { player, fmt } from '../systems/player.js';
-import { saveNow } from '../systems/save.js';
+import { saveNow }     from '../systems/save.js';
 
-const COL_TITLES = ['⚔ Auto / Physical', '🔥 Spells / Magic', '💰 Economy'];
+const CANVAS_W = 500;
+const CANVAS_H = 660;
+const NODE_W   = 88;
+const NODE_H   = 68;
 
-/** Build the panel DOM once and attach it to document.body. */
+// Category color lookup by skill id
+function _catColor(id) {
+  const skill = SKILLS[id];
+  if (!skill) return '#888';
+  const cat = SKILL_CATEGORIES.find(c => c.ids.includes(id));
+  return cat ? cat.color : '#888';
+}
+
+/** Build the panel DOM once. */
 export function buildSkillTree() {
   if (document.getElementById('skill-tree')) return;
 
   const panel = document.createElement('div');
   panel.id = 'skill-tree';
-
-  // Header
-  const hdr = document.createElement('div');
-  hdr.className = 'sk-header';
-  hdr.innerHTML = `
-    <span class="sk-title">⚡ SKILL TREE</span>
-    <span id="sk-gold" class="sk-gold"></span>
-    <button id="sk-close" class="sk-close-btn">✕</button>
+  panel.innerHTML = `
+    <div class="sk-header">
+      <span class="sk-title">âš¡ SKILLS</span>
+      <span id="sk-sp-info" class="sk-sp-info"></span>
+      <button id="sk-close" class="sk-close-btn">âœ•</button>
+    </div>
+    <div id="sk-canvas" class="sk-canvas" style="position:relative;width:${CANVAS_W}px;height:${CANVAS_H}px;overflow:hidden;">
+      <svg id="sk-svg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"
+           xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="sk-footer">
+      <span class="sk-hint">Left-click to add point Â· Right-click to remove</span>
+    </div>
   `;
-  panel.appendChild(hdr);
-
-  // Three scrollable columns
-  const cols = document.createElement('div');
-  cols.className = 'sk-cols';
-  SKILL_COLS.forEach((_, ci) => {
-    const col = document.createElement('div');
-    col.className = 'sk-col';
-    col.innerHTML = `<div class="sk-col-head">${COL_TITLES[ci]}</div>`;
-    const body = document.createElement('div');
-    body.className = 'sk-col-body';
-    body.id = `sk-col-body-${ci}`;
-    col.appendChild(body);
-    cols.appendChild(col);
-  });
-  panel.appendChild(cols);
-
   document.body.appendChild(panel);
 }
 
-/** Rebuild all skill cards (call on open and after every purchase). */
+/** Rebuild nodes and edges. Call on open and after every purchase. */
 export function rebuildSkillTree() {
-  const goldEl = document.getElementById('sk-gold');
-  if (goldEl) goldEl.textContent = `${fmt(player.gold)} gp`;
+  _rebuildEdges();
+  _rebuildNodes();
+  _updateHeader();
+}
 
-  SKILL_COLS.forEach((ids, ci) => {
-    const body = document.getElementById(`sk-col-body-${ci}`);
-    if (!body) return;
-    body.innerHTML = '';
+function _nodeCenter(id) {
+  const pos = NODE_POSITIONS[Number(id)];
+  return pos ? { x: pos.x, y: pos.y } : { x: 0, y: 0 };
+}
 
-    ids.forEach(id => {
-      const skill  = SKILLS[id];
-      const lvl    = getLevel(id);
-      const maxed  = lvl >= skill.maxLevel;
-      const met    = requirementsMet(id);
-      const canBuy = canBuyNext(id);
-      const cost   = maxed ? 0 : skill.costs[lvl];
-      const reqDesc = skill.requires
-        ? Object.entries(skill.requires).map(([r, l]) => `${SKILLS[r]?.name ?? r} (×${l})`).join(', ')
-        : '';
+function _rebuildNodes() {
+  const canvas = document.getElementById('sk-canvas');
+  if (!canvas) return;
+  canvas.querySelectorAll('.sk-node').forEach(n => n.remove());
 
-      const card = document.createElement('div');
-      card.className = [
-        'sk-card',
-        !met   ? 'sk-locked' : '',
-        maxed  ? 'sk-maxed'  : '',
-      ].filter(Boolean).join(' ');
-      // Prevent any click from reaching a locked card's children
-      if (!met) card.style.pointerEvents = 'none';
+  // Entry node (id 0)
+  const { x: ex, y: ey } = _nodeCenter(0);
+  const entry = document.createElement('div');
+  entry.className = 'sk-node sk-node-entry';
+  entry.style.cssText = [
+    `left:${ex - NODE_W / 2}px`,
+    `top:${ey - 14}px`,
+    `width:${NODE_W}px`,
+  ].join(';');
+  entry.innerHTML = `<div class="sk-entry-label">â–¼ START â–¼</div>`;
+  canvas.appendChild(entry);
 
-      let btnHtml;
-      if (maxed) {
-        btnHtml = `<button class="sk-buy-btn" disabled>MAX</button>`;
-      } else if (!met) {
-        btnHtml = `<button class="sk-buy-btn" disabled>🔒 LOCKED</button>`;
-      } else {
-        btnHtml = `<button class="sk-buy-btn ${canBuy ? 'sk-available' : ''}" data-id="${id}" ${canBuy ? '' : 'disabled'}>BUY</button>`;
-      }
+  // Skill nodes
+  Object.entries(SKILLS).forEach(([id, skill]) => {
+    const { x, y } = _nodeCenter(Number(id));
+    const lv       = getLevel(id);
+    const maxed    = lv >= skill.maxPoints;
+    const reach    = isReachable(id);
+    const color    = _catColor(id);
 
-      const reqLine = skill.requires
-        ? (met
-            ? `<div class="sk-req-met">✔ Requires: ${reqDesc}</div>`
-            : `<div class="sk-req">🔒 Requires: ${reqDesc}</div>`)
-        : '';
+    const classes = ['sk-node'];
+    if (lv > 0)             classes.push('sk-node-allocated');
+    if (maxed)              classes.push('sk-node-maxed');
+    if (!maxed && reach && lv === 0) classes.push('sk-node-reachable');
+    if (!reach && lv === 0) classes.push('sk-node-locked');
 
-      card.innerHTML = `
-        <div class="sk-card-top">
-          <span class="sk-card-name">${skill.name}</span>
-          <span class="sk-card-lvl">${lvl}/${skill.maxLevel}</span>
-        </div>
-        <div class="sk-card-desc">${skill.desc}</div>
-        ${reqLine}
-        <div class="sk-card-bot">
-          ${maxed
-            ? `<span class="sk-card-cost" style="color:#446622">✓ MASTERED</span>`
-            : `<span class="sk-card-cost ${canBuy ? 'canafford' : ''}">${fmt(cost)} gp</span>`}
-          ${btnHtml}
-        </div>
-      `;
+    const el      = document.createElement('div');
+    el.className  = classes.join(' ');
+    el.dataset.id = id;
+    el.style.cssText = [
+      `left:${x - NODE_W / 2}px`,
+      `top:${y - NODE_H / 2}px`,
+      `width:${NODE_W}px`,
+      `height:${NODE_H}px`,
+      `border-color:${lv > 0 ? color : reach ? color + '88' : '#333'}`,
+    ].join(';');
 
-      body.appendChild(card);
+    const costLine = maxed
+      ? `<div class="sk-node-cost" style="color:#f0b028">MAXED</div>`
+      : reach
+        ? `<div class="sk-node-cost">${fmt(spGoldCost(spSpent()))} gp</div>`
+        : `<div class="sk-node-cost" style="color:#444">LOCKED</div>`;
+
+    el.innerHTML = `
+      <div class="sk-node-top">
+        <span class="sk-node-num" style="color:${color}">#${id}</span>
+        <span class="sk-node-lv" style="color:${maxed ? '#f0b028' : '#888'}">${lv}/${skill.maxPoints}</span>
+      </div>
+      <div class="sk-node-name" style="color:${lv > 0 ? '#fff' : reach ? '#ccc' : '#555'}">${skill.name}</div>
+      ${costLine}
+    `;
+    el.title = `${skill.name} [${skill.category}]\n${skill.desc}\n\n${skill.detail}\n\nLevel: ${lv}/${skill.maxPoints}`;
+
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (addPoint(id)) { rebuildSkillTree(); saveNow(true); }
+    });
+    el.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (unallocatePoint(id)) { rebuildSkillTree(); saveNow(true); }
     });
 
-    // Wire buy buttons for this column
-    body.querySelectorAll('[data-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (buySkill(btn.dataset.id)) { rebuildSkillTree(); saveNow(true); }
-      });
+    canvas.appendChild(el);
+  });
+}
+
+function _rebuildEdges() {
+  const svg = document.getElementById('sk-svg');
+  if (!svg) return;
+  svg.innerHTML = '';
+
+  Object.entries(SKILL_GRAPH).forEach(([srcStr, dsts]) => {
+    const srcId  = Number(srcStr);
+    const { x: sx, y: sy } = _nodeCenter(srcId);
+    const srcLv  = srcId === 0 ? 1 : (getLevel(String(srcId)) ?? 0);
+
+    dsts.forEach(dst => {
+      const { x: dx, y: dy } = _nodeCenter(dst);
+      const dstLv = getLevel(String(dst)) ?? 0;
+
+      const active = srcLv >= 1 && dstLv >= 1;
+      const reach  = srcLv >= 1;
+      const color  = active ? _catColor(String(dst)) : reach ? '#444' : '#222';
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', sx);
+      line.setAttribute('y1', sy);
+      line.setAttribute('x2', dx);
+      line.setAttribute('y2', dy);
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', active ? '2' : '1');
+      line.setAttribute('opacity',      active ? '0.85' : '0.3');
+      svg.appendChild(line);
     });
   });
 }
 
+function _updateHeader() {
+  const el = document.getElementById('sk-sp-info');
+  if (!el) return;
+  const avail = spAvailable();
+  const spent = spSpent();
+  const total = spTotal();
+  el.textContent = `SP: ${avail} free Â· ${spent}/${total} Â· ${fmt(player.gold)} gp`;
+  el.style.color = avail > 0 ? '#4caf50' : '#888';
+}
+
 /**
- * Toggle the skill tree panel open/closed.
- * @param {boolean|undefined} force  true = open, false = close, undefined = toggle
- * @returns {boolean} new open state
+ * Toggle the skill tree panel.
+ * @param {boolean|undefined} force  true=open, false=close, undefined=toggle
  */
 export function toggleSkillTree(force) {
   const panel = document.getElementById('skill-tree');
@@ -129,3 +183,5 @@ export function toggleSkillTree(force) {
   if (open) rebuildSkillTree();
   return open;
 }
+
+

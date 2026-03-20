@@ -42,14 +42,19 @@ export const player = {
   lastAttackTime:  0,
   areaIndex:       0,
   maxAreaIndex:    0,
-  skillLevels:     {},   // { A1: 3, C1: 2, ... }
-  momentumMult:    0,    // K12: accumulated permanent damage multiplier
+  skillLevels:     {},   // { '1': 3, '9': 2, ... }
+  momentumMult:    0,    // K12 legacy: accumulated permanent damage multiplier
   essences:        { green: 0, blue: 0, yellow: 0, red: 0 },
-  bossCores:       0,    // crafting material: Boss Core
-  uberCores:       0,    // crafting material: Uber Core
-  totalKills:      0,    // lifetime monster kills
-  totalGold:       0,    // lifetime gold earned
-  totalClicks:     0,    // lifetime manual attack clicks
+  bossCores:       0,
+  uberCores:       0,
+  totalKills:      0,
+  totalGold:       0,
+  totalClicks:     0,
+  // Hell Forge fields (v2)
+  hellTokens:           0,
+  hellKeyUnlocked:      false,
+  hellForgeSp:          0,
+  deadlyPrecisionUntil: 0,
 };
 
 export function getWeapon() {
@@ -101,6 +106,10 @@ export function gainCore(type) {
   else if (type === 'uberCore') player.uberCores = (player.uberCores ?? 0) + 1;
 }
 
+export function gainHellToken() {
+  player.hellTokens = (player.hellTokens ?? 0) + 1;
+}
+
 export function loadState(state) {
   player.level           = state.level;
   player.exp             = state.exp;
@@ -117,7 +126,7 @@ export function loadState(state) {
   player.areaIndex       = state.areaIndex    ?? 0;
   player.maxAreaIndex    = state.maxAreaIndex ?? 0;
   player.skillLevels     = state.skillLevels  ?? {};
-  player.momentumMult    = state.momentumMult ?? 0;
+  player.momentumMult    = 0;  // legacy; not used in v2
   if (state.settings)  Object.assign(settings, state.settings);
   if (state.essences)  Object.assign(player.essences, state.essences);
   player.bossCores     = state.bossCores ?? 0;
@@ -125,6 +134,10 @@ export function loadState(state) {
   player.totalKills    = state.totalKills  ?? 0;
   player.totalGold     = state.totalGold   ?? 0;
   player.totalClicks   = state.totalClicks ?? 0;
+  player.hellTokens           = state.hellTokens          ?? 0;
+  player.hellKeyUnlocked      = state.hellKeyUnlocked     ?? false;
+  player.hellForgeSp          = state.hellForgeSp         ?? 0;
+  player.deadlyPrecisionUntil = 0;  // never persisted
 }
 
 export function getSerializable() {
@@ -145,6 +158,9 @@ export function getSerializable() {
     level:        player.level,
     exp:          player.exp,
     expTotal:     totalExpAt(player.level) + player.exp,
+    hellTokens:      player.hellTokens      ?? 0,
+    hellKeyUnlocked: player.hellKeyUnlocked ?? false,
+    hellForgeSp:     player.hellForgeSp     ?? 0,
   };
 }
 

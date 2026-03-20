@@ -1,16 +1,19 @@
+﻿/**
+ * Rotworm Killer 3.0 â€” Combat System v2
+ * Manual click attacks using new skills 1â€“6.
+ * All old K/A skill references removed.
+ */
+
 import { player, gainExp, gainGold, gainEssence, gainCore, getWeapon, recordKill, recordClick } from './player.js';
 import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
-import { activatePotion } from './potions.js';
-import { CRAFTING_RECIPES } from '../data/crafting.js';
 
 /**
- * Attempt a manual click attack on a monster.
- *
- * @param {Monster}   monster      Primary click target.
- * @param {Monster[]} allMonsters  All active monsters (for K7/K8/K3 splash).
- * @returns {{dmg, killed, reward, extras, purge, forcedUber}|null}
+ * Handle a manual click on a monster.
+ * @param {Monster}   monster      Clicked monster.
+ * @param {Monster[]} allMonsters  All currently active monsters (for skill effects).
+ * @returns {{ dmg, killed, reward, extras, deadlyPrecision, hellToken }|null}
  */
 export function tryAttack(monster, allMonsters = []) {
   const now = Date.now();
@@ -21,96 +24,76 @@ export function tryAttack(monster, allMonsters = []) {
   recordClick();
 
   const w    = getWeapon();
-  const dbl  = isDoubleDmgActive() ? 2 : 1;
+  const dbl  = isDoubleDmgActive() ? 1.5 : 1;  // Deadly Precision boost
 
-  // ── Base damage with K1 + K2 + K12 momentum + double-buff ────────
+  // â”€â”€ Base damage (skills 2 & 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   let baseDmg = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
-  baseDmg = Math.round(baseDmg * sk.clickDmgMult() * (1 + player.momentumMult) * dbl);
-  baseDmg += Math.floor(monster.maxHp * sk.clickMaxHpBonus());
-
-  // Boss damage multipliers (S9, S10)
-  if (monster.type !== 'regular') {
-    baseDmg = Math.round(baseDmg * sk.bossDmgBonus() * sk.bossDefReduction());
-  }
-
-  // K9: instakill boss on click
-  if (monster.type !== 'regular' && Math.random() < sk.decapChance()) {
-    baseDmg = monster.hp;
-  }
-
-  // K4: double-strike
-  if (Math.random() < sk.doubleStrikeChance()) baseDmg *= 2;
+  baseDmg = Math.round(baseDmg * sk.clickDmgMult() * (1 + sk.growingRageBonus()) * dbl);
 
   monster.takeDamage(baseDmg);
 
   const killed   = !monster.alive;
   let   reward   = null;
-  let   forcedUber = false;
-  let   purge    = [];
+  let   deadlyPrecision = false;
+  let   hellToken       = false;
 
   if (killed) {
     reward = _killReward(monster);
+    hellToken = reward._hellToken;
+    delete reward._hellToken;
 
-    // K6: adrenaline reset on kill
-    if (Math.random() < sk.adrenalineResetChance()) player.lastAttackTime = 0;
-
-    // K10: force uber boss on next respawn
-    if (monster.type !== 'uber' && Math.random() < sk.forcedUberChance()) {
-      monster._forceUber = true;
-      forcedUber = true;
-    }
-
-    // K11: battlefield purge on boss kill
-    if (monster.type !== 'regular' && Math.random() < sk.battlefieldPurgeChance()) {
-      purge = allMonsters
-        .filter(m => m !== monster && m.alive && m.type === 'regular')
-        .map(m => { m.takeDamage(m.hp); return { monster: m, reward: _killReward(m) }; });
+    // Skill 4 â€” Deadly Precision: on boss kill, chance to activate DMG boost
+    if (monster.type !== 'regular' && Math.random() < sk.deadlyPrecisionChance()) {
+      player.deadlyPrecisionUntil = Date.now() + sk.deadlyPrecisionDuration();
+      deadlyPrecision = true;
     }
   }
 
-  // K12: momentum accumulator
-  player.momentumMult += sk.momentumDmgPerClick();
-
-  // ── Splash hits (K7 / K8) ────────────────────────────────────────
-  const extras = [];
+  // â”€â”€ Skill 3 â€” Front Sweep: chance to hit 1 extra monster â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const extras     = [];
   const liveOthers = allMonsters.filter(m => m !== monster && m.alive);
 
-  if (liveOthers.length > 0) {
-    // K7: +1 extra target at 70% damage
-    if (Math.random() < sk.sweptExtraChance()) {
-      const em  = liveOthers[Math.floor(Math.random() * liveOthers.length)];
-      const eDmg = Math.max(1, Math.floor(baseDmg * 0.7));
-      em.takeDamage(eDmg);
-      extras.push({ monster: em, dmg: eDmg, killed: !em.alive, reward: em.alive ? null : _killReward(em) });
+  if (liveOthers.length > 0 && Math.random() < sk.frontSweepChance()) {
+    const em   = liveOthers[Math.floor(Math.random() * liveOthers.length)];
+    const eDmg = Math.max(1, baseDmg);  // full damage â€” Front Sweep
+    em.takeDamage(eDmg);
+    let eReward = null;
+    let eHellToken = false;
+    if (!em.alive) {
+      eReward    = _killReward(em);
+      eHellToken = eReward._hellToken;
+      delete eReward._hellToken;
     }
-
-    // K8: +2 additional targets at 50% damage
-    if (Math.random() < sk.whirlwindDoubleChance()) {
-      const usedInExtras = new Set(extras.map(e => e.monster));
-      const pool2  = liveOthers.filter(m => !usedInExtras.has(m) && m.alive).slice(0, 2);
-      pool2.forEach(m => {
-        const mDmg = Math.max(1, Math.floor(baseDmg * 0.5));
-        m.takeDamage(mDmg);
-        extras.push({ monster: m, dmg: mDmg, killed: !m.alive, reward: m.alive ? null : _killReward(m) });
-      });
-    }
+    extras.push({ monster: em, dmg: eDmg, killed: !em.alive, reward: eReward, hellToken: eHellToken });
   }
 
-  // K3: AoE cleave — %maxHp damage to all non-boss alive monsters
-  if (sk.clickAoEPct() > 0) {
+  // â”€â”€ Skill 6 â€” Groundshaker: chance to deal full DMG to ALL non-bosses â”€
+  const groundshakeHits = [];
+  if (Math.random() < sk.groundshakerChance()) {
     const usedSet = new Set([monster, ...extras.map(e => e.monster)]);
     allMonsters
       .filter(m => !usedSet.has(m) && m.alive && m.type === 'regular')
       .forEach(m => {
-        const cDmg = Math.max(1, Math.floor(m.maxHp * sk.clickAoEPct()));
-        m.takeDamage(cDmg);
-        extras.push({ monster: m, dmg: cDmg, killed: !m.alive, reward: m.alive ? null : _killReward(m) });
+        const gDmg = Math.max(1, baseDmg);  // full damage
+        m.takeDamage(gDmg);
+        let gReward = null;
+        let gHellToken = false;
+        if (!m.alive) {
+          gReward    = _killReward(m);
+          gHellToken = gReward._hellToken;
+          delete gReward._hellToken;
+        }
+        groundshakeHits.push({ monster: m, dmg: gDmg, killed: !m.alive, reward: gReward, hellToken: gHellToken });
       });
   }
 
-  return { dmg: baseDmg, killed, reward, extras, purge, forcedUber };
+  return { dmg: baseDmg, killed, reward, extras: [...extras, ...groundshakeHits], deadlyPrecision, hellToken };
 }
 
+/**
+ * Compute kill reward for a monster.
+ * Returns the reward object with an internal `_hellToken` flag.
+ */
 function _killReward(m) {
   const mult    = sk.materialDropMult();
   const gold    = Math.round(m.getGoldDrop() * sk.goldMult());
@@ -123,17 +106,25 @@ function _killReward(m) {
   if (core) gainCore(core);
   recordKill();
 
-  // S8 – Grand Alchemist: chance for boss kills to trigger a random potion
-  let alchemistPotion = null;
-  if (m.type !== 'regular' && Math.random() < sk.grandAlchemistChance()) {
-    const eligible = Object.keys(CRAFTING_RECIPES).filter(
-      type => player.level >= CRAFTING_RECIPES[type].levelReq
-    );
-    if (eligible.length > 0) {
-      alchemistPotion = eligible[Math.floor(Math.random() * eligible.length)];
-      activatePotion(alchemistPotion);
+  // Hell Token drop (skill 18) on boss/uber kill
+  let _hellToken = false;
+  if (sk.hellTokenDropEnabled() && m.type !== 'regular') {
+    const chances = sk.hellTokenDropChances();
+    const ch      = m.type === 'uber' ? chances.uber : chances.boss;
+    if (Math.random() < ch) {
+      player.hellTokens  = (player.hellTokens ?? 0) + 1;
+      _hellToken = true;
     }
   }
 
-  return { gold, exp, essence, core, alchemistPotion };
+  return { gold, exp, essence, core, _hellToken };
 }
+
+
+/**
+ * Attempt a manual click attack on a monster.
+ *
+ * @param {Monster}   monster      Primary click target.
+ * @param {Monster[]} allMonsters  All active monsters (for K7/K8/K3 splash).
+ * @returns {{dmg, killed, reward, extras, purge, forcedUber}|null}
+ */

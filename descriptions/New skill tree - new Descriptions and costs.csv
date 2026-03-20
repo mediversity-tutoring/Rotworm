@@ -1,0 +1,19 @@
+Skill ID,Requires skills ID as prerequisite (at least 1 point),Category,Skill Name,Description,Comment,Base Value (this is the value after adding 1 point),Max Points,Value per Point (value for all additional points),Value while maxed
+1,-,Melee,Fast Attack,Decrease cooldowns of manual clicks by by 0.02 s from the base 0.3 s to 0.1 s.,,0.3 s,10,0.022 s,0.1 s
+2,1,Melee,Crushing Blows,Increase damage of manual clicks.,,10%,10,10%,100%
+3,2,Melee,Front Sweep,Chance to attack an additional monsters with manual clicks.,,10%,10,10%,100%
+4,3,Melee,Deadly Precision,Killing a boss with a manual click has a 10% chance to trigger 50% manual clicks damage boost for 5 seconds (+1% and +0.5 s per level).,,10,10,1,20%
+5,4,Melee,Growing Rage,Manual clicks damage is increased by 0.1% per skill level for each 10000 manual clicks. Caps at 100% while maxed after 1 000 000 manual clicks.,So when the player has 1 point in this skill and 10000 manual clicks. their manual click damage is increased by 0.1%. If that would be 10 points and 10000 clicks. that would be - 1%. 10 points and 1 000 000 clicks = +100% damage.  And then it doesn't scale anymore.,0.10%,10,0.10%,1.10%
+6,5,Melee,Groundshaker,Manual clicks have 1% chance per level to damage all monsters on the screen (excluding Bosses).,,1.00%,10,1.00%,10%
+7,-,Summon & Magic,Summon Minotaur Archer,Summons Minotaur Archer that automatically shoots bolts at enemies (prioritizing bosses) every 0.8 s and deals 50% of your weapon's damage (-0.05 s cd per level).,It requires creating appropriate creature that will appear (minotaur_archer.gif sprite in /monsters) - it would be the best if it slowly walked over the field and shoot a bolt at the chosen monster when the cooldown is down),0.8 s,10,0.05 s,0.3 s
+8,7,Summon & Magic,Empower Minotaur Archer,Minotaur Archer becomes stronger and deals additional +5% of your weapon's damage per level.,After it's 10 points. change the Minotaur Archer sprite to Minotaur_Hunter.gif).,55%,10,5%,100%
+9,8,Summon & Magic,Great Fireball,Deals 27.5% of monsters's max hp damage to several enemies (excluding Bosses) every 10 seconds. +2.5% damage per level.,,27.5%,10,2.5%,50%
+10,9,Summon & Magic,Fireball Cooldown,Reduces cooldown of Fireball by 0.5 s per level.,,10 s,10,0.5 s,5 s
+11,10,Summon & Magic,Hell's Core,Each casted Fireball has a 1% chance (10% chance at level 10) to become a Hell's Core spell that deals 25% max hp and 250% of max weapon damage to all enemies on the screen (excluding Bosses).,,1%,10,1%,10%
+12,11,Summon & Magic,Sudden Death,"Whenever a Boss appears on the screen, there is a 1% (5% at level 10) that it will instantly die due to Sudden Death.",,1%,10,0.50%,6%
+13,-,Economy,Increase Gold Gain,Increase all gold income by 11% at level 1 and 20% at level 10.,,11%,10,1%,20%
+14,13,Economy,Increase Exp Gain,Increase all exp income by 11% at level 1 and 20% at level 10.,,11%,10,1%,20%
+15,14,Economy,Increase Materials Drop Chance,Increase chance for a monsters / boss to drop a material by 5% at level 1 and 15% at level 10.,,6%,10,1%,15%
+16,15,Economy,Increase Potions Duration,Increases duration of the potions by 5% at level 1 an 15% at level 10.,,6%,10,1%,15%
+17,16,Economy,Increase Bosses Respawn Chance,Increases the chance of spawning boss after a kill by 1 pp. at level 1 and 5 pp. at level 10.,It's important to note that it's a percentage point increase. not a percentage increase.,1 pp.,10,0.5 pp,6 pp.
+18,17,Economy,Allow Hells Token Drop from Bosses & Increase chance,"After unlocking this, Bosses and Uber boss have a respective 1% and 2% chance to drop a Hell Token instead of normal loot. This chance is increased by 0.1% per level up to 2%/3% max.","Requires introducing new type of loot but it will not be for crafting - please place it in the ""Hellforge"" menu that will be precisely developed later.",1 or 2%,10,0.10%,2 or 3%

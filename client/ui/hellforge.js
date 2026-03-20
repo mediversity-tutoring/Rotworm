@@ -1,0 +1,105 @@
+/**
+ * Rotworm Killer 3.0 — Hell Forge Panel
+ * Lets the player forge the Hell Key (3 tokens) and buy extra SP (up to 5).
+ */
+
+import { player, fmt }         from '../systems/player.js';
+import { canForgeHellKey, forgeHellKey,
+         canBuyHellForgeSp, buyHellForgeSp,
+         hellForgeSp, nextHellForgeSpCost, nextHellForgeSpGold,
+         spSpent }               from '../systems/skills.js';
+import { saveNow }              from '../systems/save.js';
+
+let _open = false;
+
+export function buildHellForge() {
+  if (document.getElementById('hellforge-panel')) return;
+
+  const panel = document.createElement('div');
+  panel.id        = 'hellforge-panel';
+  panel.className = 'hellforge-panel';
+  panel.style.display = 'none';
+  panel.innerHTML = `
+    <div class="hf-header">
+      <span class="hf-title">🔥 HELL FORGE</span>
+      <button id="hf-close" class="sk-close-btn">✕</button>
+    </div>
+    <div class="hf-body" id="hf-body"></div>
+  `;
+  document.body.appendChild(panel);
+
+  document.getElementById('hf-close').addEventListener('click', () => toggleHellForge(false));
+  panel.addEventListener('click', e => e.stopPropagation());
+}
+
+export function refreshHellForge() {
+  if (!_open) return;
+  const body = document.getElementById('hf-body');
+  if (!body) return;
+
+  const tokens     = player.hellTokens    ?? 0;
+  const hasKey     = player.hellKeyUnlocked ?? false;
+  const forgeSp    = hellForgeSp();
+  const canKey     = canForgeHellKey();
+  const canSp      = canBuyHellForgeSp();
+  const nextTokens = nextHellForgeSpCost();
+  const nextGold   = nextHellForgeSpGold();
+
+  const keySection = hasKey
+    ? `<div class="hf-row hf-row-done">✅ <b>Hell Key</b> — already forged! Other Dimension unlocked.</div>`
+    : `<div class="hf-row">
+        <div class="hf-row-info">
+          <span class="hf-icon">🗝</span>
+          <div>
+            <div class="hf-name">Forge Hell Key</div>
+            <div class="hf-desc">Permanently unlocks the Other Dimension (lvl 400 + 1B gold required to enter).</div>
+            <div class="hf-cost">Costs: <span class="token-cost">3 🔑 tokens</span></div>
+          </div>
+        </div>
+        <button id="hf-btn-key" class="hf-btn ${canKey ? 'hf-btn-ready' : 'hf-btn-disabled'}" ${canKey ? '' : 'disabled'}>FORGE</button>
+      </div>`;
+
+  const spRows = forgeSp >= 5
+    ? `<div class="hf-row hf-row-done">✅ All 5 bonus SP purchased!</div>`
+    : `<div class="hf-row">
+        <div class="hf-row-info">
+          <span class="hf-icon">⚡</span>
+          <div>
+            <div class="hf-name">Buy Bonus Skill Point (${forgeSp}/5)</div>
+            <div class="hf-desc">Purchase one extra SP beyond the level cap. Cost increases each time.</div>
+            <div class="hf-cost">
+              Costs: <span class="token-cost">${nextTokens} 🔑 token${nextTokens > 1 ? 's' : ''}</span>
+              + <span class="gold-cost">${fmt(nextGold)} gp</span>
+            </div>
+          </div>
+        </div>
+        <button id="hf-btn-sp" class="hf-btn ${canSp ? 'hf-btn-ready' : 'hf-btn-disabled'}" ${canSp ? '' : 'disabled'}>BUY SP</button>
+      </div>`;
+
+  body.innerHTML = `
+    <div class="hf-tokens">
+      <span>🔑 Your Hell Tokens: </span><strong>${tokens}</strong>
+    </div>
+    <div class="hf-divider"></div>
+    ${keySection}
+    <div class="hf-divider"></div>
+    ${spRows}
+  `;
+
+  document.getElementById('hf-btn-key')?.addEventListener('click', () => {
+    if (forgeHellKey()) { refreshHellForge(); saveNow(true); }
+  });
+  document.getElementById('hf-btn-sp')?.addEventListener('click', () => {
+    if (buyHellForgeSp()) { refreshHellForge(); saveNow(true); }
+  });
+}
+
+export function toggleHellForge(force) {
+  const panel = document.getElementById('hellforge-panel');
+  if (!panel) return false;
+  _open = force !== undefined ? force : !_open;
+  panel.style.display = _open ? '' : 'none';
+  if (_open) refreshHellForge();
+  document.getElementById('nav-hellforge')?.classList.toggle('active', _open);
+  return _open;
+}

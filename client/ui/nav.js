@@ -1,8 +1,7 @@
 import { getNextSaveAt, saveNow } from '../systems/save.js';
 import { player } from '../systems/player.js';
 import { WEAPONS, AREAS } from '../data/config.js';
-import { canBuyNext } from '../systems/skills.js';
-import { SKILLS } from '../data/skills.js';
+import { spAvailable } from '../systems/skills.js';
 
 let _glowTick = 0;
 // Tracks the highest weapon index the player could buy when they last opened the panel.
@@ -30,7 +29,7 @@ export function markWeaponsSeen() {
   localStorage.setItem(_LS_KEY, String(_lastSeenBestBuyableIdx));
 }
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onHellForgeToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -44,6 +43,10 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     <button class="nav-btn" id="nav-skills">
       <span class="nav-icon">⚡</span>
       <span class="nav-label">Skills</span>
+    </button>
+    <button class="nav-btn" id="nav-hellforge" title="Hell Forge">
+      <span class="nav-icon">🔥</span>
+      <span class="nav-label">Hell Forge</span>
     </button>
     <button class="nav-btn" id="nav-backpack">
       <span class="nav-icon">⚗</span>
@@ -101,6 +104,13 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     document.getElementById('nav-score').addEventListener('click', () => {
       document.getElementById('nav-score').classList.toggle('active');
       onScoreToggle();
+    });
+  }
+
+  if (onHellForgeToggle) {
+    document.getElementById('nav-hellforge').addEventListener('click', () => {
+      document.getElementById('nav-hellforge').classList.toggle('active');
+      onHellForgeToggle();
     });
   }
 
@@ -172,7 +182,6 @@ export function refreshNavCol() {
   }
 
   if (skillsBtn && !skillsBtn.classList.contains('active')) {
-    const canSkill = Object.keys(SKILLS).some(id => canBuyNext(id));
-    skillsBtn.classList.toggle('nav-glow', canSkill);
+    skillsBtn.classList.toggle('nav-glow', spAvailable() > 0);
   }
 }

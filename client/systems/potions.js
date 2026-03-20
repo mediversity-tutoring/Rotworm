@@ -55,8 +55,12 @@ let _active = {};
 
 // ── Activation ───────────────────────────────────────────────────────
 
-/**
- * Activate a potion. Replaces any active potion in the same category.
+// ── Potion Duration Multiplier (skill 16 — Potion Mastery) ───────────
+// Wired at startup via main.js to avoid circular import.
+let _potionDurMultFn = () => 1;
+export function setPotionDurationMultFn(fn) { _potionDurMultFn = fn; }
+
+/** Activate a potion. Replaces any active potion in the same category.
  * @param {string} type  potion type key
  * @returns {boolean}  true if activated
  */
@@ -65,7 +69,7 @@ export function activatePotion(type) {
   if (!cat) return false;
   // Prevent crafting a potion if one in the same category is already active
   if (_get(cat)) return false;
-  _active[cat] = { type, expiresAt: Date.now() + POTION_DURATION_MS };
+  _active[cat] = { type, expiresAt: Date.now() + POTION_DURATION_MS * _potionDurMultFn() };
   return true;
 }
 
