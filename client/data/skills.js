@@ -20,6 +20,7 @@
  * Prerequisites: graph reachability from edges_and_nodes.json
  *   A skill is unlockable if at least one allocated skill (or node 0)
  *   has a directed edge to it in SKILL_GRAPH.
+ */
 
 // ── Directed graph (from edges_and_nodes.json) ───────────────────────
 // Key = source node ID (number), value = array of destination node IDs.
