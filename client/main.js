@@ -52,6 +52,7 @@ function showOfflineToast(gold, exp, seconds) {
 }
 
 async function init() {
+  console.log('[Rotworm v3.1] init() starting');
   // ── Auth ─────────────────────────────────────────────────────
   // Handle password-reset links (/?reset=TOKEN) before the normal auth check
   const _urlParams  = new URLSearchParams(window.location.search);
@@ -76,6 +77,7 @@ async function init() {
   if (!isGuest) {
     try {
       const state = await apiLoad();
+      console.log('[Rotworm v3.1] apiLoad result:', state ? `level=${state.level} gold=${state.gold} err=${state.error}` : 'null');
       if (state && !state.error) {
         const offlineGold = state.offlineGold || 0;
         const offlineExp  = state.offlineExp  || 0;

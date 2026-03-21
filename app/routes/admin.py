@@ -15,6 +15,13 @@ from app.routes.game import ban_user, get_cheat_log, _compute_offline_rate
 
 admin_bp = Blueprint('admin', __name__)
 
+# Bumped on each deploy — confirms Railway is running the latest code
+_DEPLOY_VERSION = 'DEV-20260321-fix2'
+
+@admin_bp.route('/api/version')
+def version():
+    return jsonify({'version': _DEPLOY_VERSION})
+
 
 def _authed():
     token = os.environ.get('ADMIN_TOKEN', '')

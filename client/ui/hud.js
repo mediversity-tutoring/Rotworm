@@ -14,7 +14,7 @@ let _lastPotionKey   = '';  // cache key to avoid per-frame potion innerHTML reb
 export function buildHud(username, isGuest = false) {
   document.getElementById('hud').innerHTML = `
     <div class="hud-section">
-      <div class="hud-title">Character</div>
+      <div class="hud-title">Character <span style="font-size:0.65em;color:#555;font-weight:normal" title="deploy version">v3.1</span></div>
       <div class="hud-username">${isGuest ? '<span class="hud-guest-badge">GUEST</span>' : username}</div>
       <div class="hud-row"><span class="hud-label">Level</span><span id="hud-level-val">1</span></div>
       <div class="hud-row"><span class="hud-label">EXP</span><span id="hud-exp-val">0 / 100</span></div>
