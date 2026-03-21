@@ -127,16 +127,23 @@ def login():
     password = data.get('password') or ''
 
     result = execute(
-        'SELECT id, password, ladder FROM users WHERE username = ?', [username]
+        'SELECT id, password FROM users WHERE username = ?', [username]
     )
     rows = rows_as_dicts(result)
     if not rows or not check_password_hash(rows[0]['password'], password):
         return jsonify({'error': 'Invalid username or password'}), 401
 
+    # Fetch ladder flag from users table (column may not exist on older deployments)
+    try:
+        lr = execute('SELECT COALESCE(ladder, 1) as ladder FROM users WHERE id = ?', [int(rows[0]['id'])])
+        ladder_val = int((rows_as_dicts(lr)[0].get('ladder') or 1))
+    except Exception:
+        ladder_val = 1
+
     session.permanent   = True
     session['user_id']  = int(rows[0]['id'])
     session['username'] = username
-    session['ladder']   = int(rows[0].get('ladder') or 1)
+    session['ladder']   = ladder_val
     return jsonify({'ok': True, 'username': username, 'ladder': session['ladder']})
 
 

@@ -44,6 +44,7 @@ export async function saveNow(priority = false) {
     try {
       const res = await apiSave(state);
       if (res && res.skipped) return 'skipped';
+      if (res && res.error) return 'error';  // server returned explicit error (e.g. 401/503)
       if (res && res.ok && res.state) {
         // Anti-rollback guard: never let the server reduce the player's level or gold.
         // Exception: if the server is correcting the level UPWARD (admin restore / bug fix),
@@ -76,6 +77,7 @@ export async function saveNow(priority = false) {
         await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
       } else {
         console.warn('[Save] Failed after retries:', err);
+        return 'error';
       }
     }
   }

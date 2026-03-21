@@ -127,6 +127,13 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     if (result === 'skipped') {
       btn.textContent = '⚠ Try again';
       _manualSaveAvailableAt = 0; // release cooldown immediately so they can retry
+    } else if (result === 'error') {
+      btn.textContent = '✘ Error';
+      _manualSaveAvailableAt = 0;
+      setTimeout(() => {
+        const b = document.getElementById('nav-save-btn');
+        if (b && b.textContent === '✘ Error') b.textContent = '💾 Save';
+      }, 3000);
     } else {
       btn.textContent = '✔ Saved!';
       // After 1.5s the countdown text takes over via refreshNavCol
