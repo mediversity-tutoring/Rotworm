@@ -75,6 +75,7 @@ def register():
     username = (data.get('username') or '').strip()
     password = data.get('password') or ''
     email    = (data.get('email') or '').strip().lower()
+    ladder   = 0 if str(data.get('ladder', '1')).strip() == '0' else 1  # 1=ladder, 0=non-ladder
 
     if not username or not password:
         return jsonify({'error': 'Username and password required'}), 400
@@ -100,8 +101,8 @@ def register():
     pw_hash = generate_password_hash(password)
     try:
         result  = execute(
-            'INSERT INTO users (username, password, email, created_at) VALUES (?, ?, ?, ?)',
-            [username, pw_hash, email or None, int(time.time())],
+            'INSERT INTO users (username, password, email, ladder, created_at) VALUES (?, ?, ?, ?, ?)',
+            [username, pw_hash, email or None, ladder, int(time.time())],
         )
         user_id = int(result['last_insert_rowid'])
         execute(
@@ -114,8 +115,9 @@ def register():
     session.permanent  = True
     session['user_id'] = user_id
     session['username'] = username
+    session['ladder']   = ladder
     _send_welcome_email(email, username)
-    return jsonify({'ok': True, 'username': username})
+    return jsonify({'ok': True, 'username': username, 'ladder': ladder})
 
 
 @auth_bp.route('/api/login', methods=['POST'])
@@ -125,7 +127,7 @@ def login():
     password = data.get('password') or ''
 
     result = execute(
-        'SELECT id, password FROM users WHERE username = ?', [username]
+        'SELECT id, password, ladder FROM users WHERE username = ?', [username]
     )
     rows = rows_as_dicts(result)
     if not rows or not check_password_hash(rows[0]['password'], password):
@@ -134,7 +136,8 @@ def login():
     session.permanent   = True
     session['user_id']  = int(rows[0]['id'])
     session['username'] = username
-    return jsonify({'ok': True, 'username': username})
+    session['ladder']   = int(rows[0].get('ladder') or 1)
+    return jsonify({'ok': True, 'username': username, 'ladder': session['ladder']})
 
 
 @auth_bp.route('/api/logout', methods=['POST'])
@@ -147,7 +150,7 @@ def logout():
 def me():
     if 'user_id' not in session:
         return jsonify({'loggedIn': False})
-    return jsonify({'loggedIn': True, 'username': session['username']})
+    return jsonify({'loggedIn': True, 'username': session['username'], 'ladder': session.get('ladder', 1)})
 
 
 @auth_bp.route('/api/forgot-password', methods=['POST'])

@@ -857,7 +857,7 @@ def reset():
 
 @game_bp.route('/api/scoreboard')
 def scoreboard():
-    """Return top-50 players sorted by level, total_gold, total_kills, or total_clicks."""
+    """Return top-50 ladder players sorted by level, total_gold, total_kills, or total_clicks."""
     allowed = {'level', 'total_gold', 'total_kills', 'total_clicks'}
     sort_by = request.args.get('sort', 'level')
     if sort_by not in allowed:
@@ -868,6 +868,7 @@ def scoreboard():
         SELECT u.username, ps.level, ps.total_gold, ps.total_kills, ps.total_clicks
         FROM player_state ps
         JOIN users u ON u.id = ps.user_id
+        WHERE COALESCE(u.ladder, 1) = 1
         ORDER BY ps.{sort_by} DESC
         LIMIT 50
         """
@@ -935,7 +936,8 @@ def load():
         return jsonify({'error': 'Not authenticated'}), 401
 
     result = execute(
-        'SELECT * FROM player_state WHERE user_id = ?', [session['user_id']]
+        'SELECT ps.*, u.ladder FROM player_state ps JOIN users u ON u.id = ps.user_id WHERE ps.user_id = ?',
+        [session['user_id']]
     )
     rows = rows_as_dicts(result)
     if not rows:
@@ -1021,6 +1023,7 @@ def load():
         'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),
         'totalUberKills':  int(row.get('total_uber_kills', 0) or 0),
         'lootInventory':   json.loads(row.get('loot_inventory') or '[]'),
+        'ladder':          int(row.get('ladder') or 1),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,

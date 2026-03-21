@@ -10,7 +10,8 @@ import { getWealthBonus, getWisdomBonus, getSwiftnessCDR,
 import {
   getKillsDmgBonus, getGoldAchievementBonus, getPotionDurationAchBonus,
   getFireballCooldownAch, getFireballDmgAch,
-  getHellsCoreChanceAch, getDPDurationAch, getDPChanceAch,
+  getHellsCoreChanceAch, getHellsCoreHpDmgAch, getMagicMaxWpnDmgBonus,
+  getDPDurationAch, getDPChanceAch,
   getGroundshakerChanceAch, getMaterialDropAch, getBossSpawnAch,
 } from './achievements.js';
 
@@ -210,9 +211,16 @@ export const archerDmgPct     = () => ((50 + 5 * lv('8')) / 100) * (1 + getKills
 export const archerMaxSprite  = () => lv('8') >= 10;
 
 export const fireballEnabled  = () => lv('9') > 0;
-export const fireballDmgPct   = () => (25 + 2.5 * lv('9')) / 100 + getFireballDmgAch();
+export const fireballDmgPct   = () => ((25 + 2.5 * lv('9')) / 100 + getFireballDmgAch()) * (1 + getKillsDmgBonus());
 export const fireballCooldown = () => Math.max(5000, 10000 - 500 * lv('10') - getFireballCooldownAch());
 export const hellsCoreChance  = () => 0.01 * lv('11') + getHellsCoreChanceAch();
+
+/** Hell's Core — percentage of target max HP used for base damage (includes magic_max bonus). */
+export const hellsCoreHpPct      = () => 0.25 + getHellsCoreHpDmgAch();
+/** Hell's Core — weapon damage multiplier (includes magic_max weapon bonus). */
+export const hellsCoreWeaponMult = () => 1 + getMagicMaxWpnDmgBonus();
+/** Global all-damage multiplier from kill/weapon achievement bonuses. */
+export const globalDmgMult       = () => 1 + getKillsDmgBonus();
 
 export const suddenDeathEnabled = () => lv('12') > 0;
 export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12'));

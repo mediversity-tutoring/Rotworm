@@ -4,6 +4,7 @@ import { saveNow }          from '../systems/save.js';
 
 let _panelOpen = false;
 let _onTravel  = null;
+let _lastGold  = -1;
 
 export function buildTravelPanel(onTravel) {
   _onTravel = onTravel;
@@ -29,11 +30,14 @@ export function toggleTravel(forceState) {
   if (_panelOpen) rebuildTravelList();
 }
 
-/** Called from game loop — only updates the meta bar, never destroys the list. */
+/** Called from game loop — updates meta and rebuildsTravelList on gold change. */
 export function refreshTravel() {
   if (!_panelOpen) return;
   const meta = document.getElementById('travel-meta');
   if (meta) meta.textContent = `Level ${player.level}  ·  ${fmt(player.gold)} gp`;
+  if (player.gold === _lastGold) return;
+  _lastGold = player.gold;
+  rebuildTravelList();
 }
 
 /** Full rebuild — called on open and after a successful travel. */

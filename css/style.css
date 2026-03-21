@@ -566,6 +566,27 @@ body {
   padding-left: 8px;
 }
 
+/* Ladder / Non-ladder choice in register form */
+.auth-ladder-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+.auth-ladder-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--hud-text);
+  cursor: pointer;
+}
+.auth-ladder-label input[type="radio"] {
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
 #auth-submit {
   background: var(--accent);
   border: none;
@@ -1857,6 +1878,16 @@ body {
   padding: 24px 0;
 }
 .sc-error { color: #e05050; }
+
+/* Non-ladder notice in scoreboard */
+.sc-nonladder {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--hud-muted);
+}
+.sc-nonladder-icon  { font-size: 32px; margin-bottom: 8px; }
+.sc-nonladder-title { font-size: 14px; font-weight: bold; color: var(--accent); margin-bottom: 8px; }
+.sc-nonladder-msg   { font-size: 12px; line-height: 1.5; }
 
 /* my stats */
 .sc-stats-section {

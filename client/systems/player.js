@@ -61,6 +61,7 @@ export const player = {
   lootInventory:        [],  // [{ id, label, sprite, count, desc }]
   achievements:         new Set(),  // Set of unlocked achievement IDs
   potionsCrafted:       0,   // lifetime potion craft count (for alchemy achievements)
+  ladder:               1,   // 1 = ladder, 0 = non-ladder (set at account creation)
 };
 
 export function getWeapon() {
@@ -192,6 +193,7 @@ export function loadState(state) {
   player.lootInventory = Array.isArray(state.lootInventory) ? state.lootInventory : [];
   player.achievements  = new Set(Array.isArray(state.achievements) ? state.achievements : []);
   player.potionsCrafted = state.potionsCrafted ?? 0;
+  player.ladder        = state.ladder ?? 1;
 }
 
 export function getSerializable() {

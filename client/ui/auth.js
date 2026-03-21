@@ -24,6 +24,18 @@ export function buildAuthModal() {
                  autocomplete="current-password" />
           <input id="auth-email" type="email" placeholder="Email (optional — for account recovery)"
                  maxlength="254" autocomplete="email" style="display:none" />
+          <div id="auth-ladder-wrap" style="display:none">
+            <div class="auth-ladder-row">
+              <label class="auth-ladder-label">
+                <input type="radio" name="auth-ladder" value="1" checked />
+                <span><b>Ladder</b> — compete on the Highscores board</span>
+              </label>
+              <label class="auth-ladder-label">
+                <input type="radio" name="auth-ladder" value="0" />
+                <span><b>Non-Ladder</b> — play privately, not shown on Highscores</span>
+              </label>
+            </div>
+          </div>
           <div id="auth-requirements" class="auth-requirements" style="display:none">
             Username: 3–20 chars, letters / numbers / underscore<br>
             Password: 6–128 chars
@@ -50,6 +62,7 @@ export function buildAuthModal() {
   const usernameEl      = el.querySelector('#auth-username');
   const passwordEl      = el.querySelector('#auth-password');
   const emailEl         = el.querySelector('#auth-email');
+  const ladderWrap      = el.querySelector('#auth-ladder-wrap');
   const requirementsEl  = el.querySelector('#auth-requirements');
   const submitBtn       = el.querySelector('#auth-submit');
   const forgotLinkBtn   = el.querySelector('#auth-forgot-link');
@@ -72,6 +85,7 @@ export function buildAuthModal() {
       tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
       submitBtn.textContent        = mode === 'login' ? 'Login' : 'Register';
       emailEl.style.display        = mode === 'register' ? '' : 'none';
+      ladderWrap.style.display     = mode === 'register' ? '' : 'none';
       requirementsEl.style.display = mode === 'register' ? '' : 'none';
       forgotLinkBtn.style.display  = mode === 'login'    ? '' : 'none';
       errorEl.textContent          = '';
@@ -135,6 +149,7 @@ export function buildAuthModal() {
       const username = usernameEl.value.trim();
       const password = passwordEl.value;
       const email    = emailEl.value.trim();
+      const ladder   = parseInt(el.querySelector('input[name="auth-ladder"]:checked')?.value ?? '1');
       errorEl.textContent = '';
 
       if (!username || !password) {
@@ -148,7 +163,7 @@ export function buildAuthModal() {
       const fn  = mode === 'login' ? apiLogin : apiRegister;
       const res = mode === 'login'
         ? await fn(username, password).catch(() => ({ error: 'Network error' }))
-        : await fn(username, password, email).catch(() => ({ error: 'Network error' }));
+        : await fn(username, password, email, ladder).catch(() => ({ error: 'Network error' }));
 
       submitBtn.disabled    = false;
       submitBtn.textContent = mode === 'login' ? 'Login' : 'Register';

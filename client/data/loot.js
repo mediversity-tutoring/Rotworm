@@ -56,14 +56,14 @@ export const CHEST_LOOT_ITEMS = [
   { id: 'lg_gold',    label: 'Large Gold Pouch',          sprite: 'sprites/loot/large_gold_pouch.gif',          desc: 'Grants a large pile of gold (scales with your level).' },
   { id: 'ult_exp',    label: 'Ultimate Experience Gem',   sprite: 'sprites/loot/ultimate_experience_shard.gif', desc: 'Grants a massive amount of experience (scales with your level).' },
   { id: 'ult_gold',   label: 'Ultimate Gold Pouch',       sprite: 'sprites/loot/ultimate_gold_pouch.gif',       desc: 'Grants a massive pile of gold (scales with your level).' },
-  { id: 'lmm',        label: 'Light Magic Missile Rune',  sprite: 'sprites/loot/lmm_rune.gif',                  desc: 'USE: Instantly kills one random monster on the board (including bosses).' },
-  { id: 'hmm1',       label: '1× Heavy Magic Missile',   sprite: 'sprites/loot/hmm_rune.gif',                  desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random monsters (including bosses).',
-    stackAs: 'hmm', stackCount: 1, stackLabel: 'Heavy Magic Missile', stackDesc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random monsters (including bosses).' },
+  { id: 'lmm',        label: 'Light Magic Missile Rune',  sprite: 'sprites/loot/lmm_rune.gif',                  desc: 'USE: Instantly kills one random regular monster on the board. Does not affect bosses.' },
+  { id: 'hmm1',       label: '1× Heavy Magic Missile',   sprite: 'sprites/loot/hmm_rune.gif',                  desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.',
+    stackAs: 'hmm', stackCount: 1, stackLabel: 'Heavy Magic Missile', stackDesc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.' },
   { id: 'sd1',        label: '1× Sudden Death Rune',      sprite: 'sprites/loot/sd_rune.gif',                   desc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!',
     stackAs: 'sd',  stackCount: 1, stackLabel: 'Sudden Death Rune',   stackDesc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!' },
   { id: 'ult_expl',   label: 'Ultimate Explosion Rune',   sprite: 'sprites/loot/ultimate_explosion.gif',        desc: 'USE: Destroys ALL regular monsters on the board in one explosion. Does not affect bosses.' },
-  { id: 'hmm3',       label: '3× Heavy Magic Missile',   sprite: 'sprites/loot/hmm_rune.gif',                  desc: 'USE: Fires 3 Heavy Magic Missiles — each kills up to 3 random monsters (including bosses).',
-    stackAs: 'hmm', stackCount: 3, stackLabel: 'Heavy Magic Missile', stackDesc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random monsters (including bosses).' },
+  { id: 'hmm3',       label: '3× Heavy Magic Missile',   sprite: 'sprites/loot/hmm_rune.gif',                  desc: 'USE: Fires 3 Heavy Magic Missiles — each kills up to 3 random regular monsters. Does not affect bosses.',
+    stackAs: 'hmm', stackCount: 3, stackLabel: 'Heavy Magic Missile', stackDesc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.' },
   { id: 'sd3',        label: '3× Sudden Death Rune',      sprite: 'sprites/loot/sd_rune.gif',                   desc: 'USE then click a boss/uber: gives 3 charges. Each click on a boss consumes 1 charge to instakill.',
     stackAs: 'sd',  stackCount: 3, stackLabel: 'Sudden Death Rune',   stackDesc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!' },
   { id: 'ess_green5', label: '5× Green Essence',          sprite: null,                                          desc: 'Added directly to your essence inventory.' },
@@ -85,7 +85,7 @@ export const ESSENCE_EMOJI = { green: '💚', blue: '💙', yellow: '💛', red:
 
 // Canonical inventory definitions for stacking runes (not in roll tables)
 export const LOOT_CANONICAL = {
-  hmm: { id: 'hmm', label: 'Heavy Magic Missile', sprite: 'sprites/loot/hmm_rune.gif', desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random monsters (including bosses).' },
+  hmm: { id: 'hmm', label: 'Heavy Magic Missile', sprite: 'sprites/loot/hmm_rune.gif', desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.' },
   sd:  { id: 'sd',  label: 'Sudden Death Rune',   sprite: 'sprites/loot/sd_rune.gif',  desc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!' },
 };
 

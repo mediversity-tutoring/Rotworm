@@ -210,6 +210,13 @@ def init_db():
         except Exception as e:
             print(f'[init_db] {col} already exists: {e}', flush=True)
 
+    # Ladder flag (1 = ladder, 0 = non-ladder). Default 1 for all existing accounts.
+    try:
+        execute("ALTER TABLE users ADD COLUMN ladder INTEGER NOT NULL DEFAULT 1")
+        print('[init_db] Added ladder column to users', flush=True)
+    except Exception as e:
+        print(f'[init_db] ladder column already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

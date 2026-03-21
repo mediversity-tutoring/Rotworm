@@ -13,14 +13,14 @@ import { loadState, player, resetProgress, gainExp,
 import { apiMe, apiLoad }                                    from './systems/auth.js';
 import { startAutoSave, saveNow }                            from './systems/save.js';
 import { buildHud, refreshHud }                              from './ui/hud.js';
-import { buildWeaponShop, toggleShop, refreshShop }          from './ui/weapons.js';
+import { buildWeaponShop, toggleShop, refreshShop, refreshShopGold } from './ui/weapons.js';
 import { buildTravelPanel, toggleTravel, refreshTravel,
          rebuildTravelList }                                  from './ui/areas.js';
 import { buildNavCol, refreshNavCol }                        from './ui/nav.js';
 import { buildAuthModal, buildResetModal }                   from './ui/auth.js';
 import { buildSkillTree, toggleSkillTree }                   from './ui/skillTree.js';
 import * as spells                                           from './systems/spells.js';
-import { initArcher, tickArcher }                            from './systems/archer.js';
+import { initArcher, tickArcher, getArcherLastAttack, consumeArcherAttack } from './systems/archer.js';
 import { buildHellForge, toggleHellForge, refreshHellForge } from './ui/hellforge.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
 import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
@@ -244,12 +244,20 @@ async function init() {
       const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
       const regular = alive.filter(m => m.type === 'regular');
       if (action.rune === 'lmm' && alive.length > 0) {
-        const tgt = alive[Math.floor(Math.random() * alive.length)];
-        tgt.takeDamage(tgt.hp);
-        _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
-        spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
+        const regulars = alive.filter(m => m.type === 'regular');
+        if (regulars.length === 0) {
+          spawnFloater(BOARD_W / 2, BOARD_H / 3, '❄ LMM: no targets!', '#884444');
+        } else {
+          const tgt = regulars[Math.floor(Math.random() * regulars.length)];
+          tgt.takeDamage(tgt.hp);
+          _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
+          spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
+        }
       } else if (action.rune === 'hmm') {
-        const targets = alive.filter(m => m.alive).slice();
+        const targets = alive.filter(m => m.alive && m.type === 'regular').slice();
+        if (targets.length === 0) {
+          spawnFloater(BOARD_W / 2, BOARD_H / 3, '💥 HMM: no targets!', '#884444');
+        }
         for (let h = 0; h < 3 && targets.length > 0; h++) {
           const idx = Math.floor(Math.random() * targets.length);
           const tgt = targets.splice(idx, 1)[0];
@@ -580,10 +588,17 @@ async function init() {
       if (respawned && m.type !== 'regular') {
         bossAlive = true;
         // Skill 12 — Sudden Death: passive proc on boss spawn
-        if (suddenDeathEnabled() && Math.random() < suddenDeathChance()) {
-          m.takeDamage(m.hp);  // instant kill
-          spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
-          logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
+        if (suddenDeathEnabled()) {
+          if (Math.random() < suddenDeathChance()) {
+            m.takeDamage(m.hp);  // instant kill
+            spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
+            logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
+          } else {
+            const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
+            const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
+            logEvent(`${bossLabel} <b>${m.name}</b> appeared!`, bossColor);
+            logEvent(`☠ Sudden Death rolled — <b>${m.name}</b> survived!`, '#884444');
+          }
         } else {
           const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
           const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
@@ -697,6 +712,33 @@ async function init() {
 
     // ─ Archer ─
     const now       = Date.now();
+
+    // Priority 1: auto-attack active chest (AFK-friendly chest breaking)
+    if (sk.archerEnabled() && _activeChest?.alive && now - getArcherLastAttack() >= sk.archerCooldown()) {
+      consumeArcherAttack(now);
+      _activeChest.click();
+      _activeChest.updateEl();
+      spawnFloater(_activeChest.x + 24, _activeChest.y, '🎯', '#ffaa44');
+      if (!_activeChest.alive) {
+        const chestType = _activeChest.type;
+        const chx = _activeChest.x + 24, chy = _activeChest.y;
+        _activeChest.removeEl();
+        _activeChest = null;
+        const item  = rollChestLoot(chestType);
+        const label = CHEST_TYPE_LABELS[chestType] || chestType;
+        const color = CHEST_TYPE_COLORS[chestType]  || '#fff';
+        const DIRECT_APPLY = ['ess_green5','ess_blue5','ess_red5','ess_yel3','hell_token'];
+        if (DIRECT_APPLY.includes(item.id)) {
+          applyChestLoot(item.id);
+          logEvent(`🎁 <b style="color:${color}">${label}</b> auto-opened → ${item.label} <i>(applied)</i>`, '#aaffcc');
+        } else {
+          _addLootItem(item);
+          logEvent(`🎁 <b style="color:${color}">${label}</b> auto-opened → ${item.label} added to loot`, '#ffd700');
+        }
+        spawnFloater(chx, chy, `🎁 ${item.label}`, color);
+      }
+    }
+
     const archerHits = tickArcher(now, alive);
     if (archerHits) {
       archerHits.forEach(({ m, dmg, reward, hellToken }) => {
@@ -754,6 +796,7 @@ async function init() {
       refreshHud();
       refreshNavCol();
       refreshTravel();
+      refreshShopGold();
       refreshBackpack();
       refreshHellForge();
       refreshRateOverlay();

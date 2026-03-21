@@ -108,7 +108,10 @@ export function tickFireball(aliveMonsters) {
   if (sk.hellsCoreChance() > 0 && Math.random() < sk.hellsCoreChance()) {
     const w       = getWeapon();
     const wDmg    = (w.minDmg + w.maxDmg) / 2;
-    const coreDmg = Math.round(center.maxHp * 0.25 + wDmg * 2.5);
+    const coreDmg = Math.round(
+      (center.maxHp * sk.hellsCoreHpPct() + wDmg * 2.5 * sk.hellsCoreWeaponMult())
+      * sk.globalDmgMult()
+    );
     aliveMonsters.forEach(m => {
       if (!m.alive) return;
       m.takeDamage(coreDmg);

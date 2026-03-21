@@ -157,6 +157,16 @@ async function _renderScoreboard() {
   const wrap = document.getElementById('sc-table-wrap');
   if (!wrap) return;
 
+  // Non-ladder players are not included in the scoreboard
+  if (player.ladder === 0) {
+    wrap.innerHTML = `<div class="sc-nonladder">
+      <div class="sc-nonladder-icon">🔒</div>
+      <div class="sc-nonladder-title">Non-Ladder Player</div>
+      <div class="sc-nonladder-msg">Non-Ladder Players do not participate in Highscores.<br>Your progress is private and will never appear here.</div>
+    </div>`;
+    return;
+  }
+
   if (_scoreData.length === 0) {
     wrap.innerHTML = '<div class="sc-empty">No entries yet. Be the first!</div>';
     return;

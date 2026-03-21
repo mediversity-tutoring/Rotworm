@@ -111,11 +111,13 @@ export function tickArcher(now, aliveMonsters) {
 
   _lastAtk = now;
 
-  // Target locking: boss always takes priority.
-  // Keep the locked target until it dies, then pick a new one.
-  const bosses = aliveMonsters.filter(m => m.type !== 'regular');
-  if (bosses.length > 0 && (!_lockedTarget || _lockedTarget.type === 'regular')) {
-    // Snap to a boss immediately
+  // Target priority: uber boss > boss > regular.
+  // Keep the locked target until it dies, then pick the next highest-priority target.
+  const ubers  = aliveMonsters.filter(m => m.type === 'uber');
+  const bosses = aliveMonsters.filter(m => m.type === 'boss');
+  if (ubers.length > 0 && (!_lockedTarget || _lockedTarget.type !== 'uber')) {
+    _lockedTarget = ubers[Math.floor(Math.random() * ubers.length)];
+  } else if (bosses.length > 0 && (!_lockedTarget || _lockedTarget.type === 'regular')) {
     _lockedTarget = bosses[Math.floor(Math.random() * bosses.length)];
   }
   if (!_lockedTarget || !_lockedTarget.alive || !aliveMonsters.includes(_lockedTarget)) {
@@ -175,3 +177,6 @@ export function getArcherFrac() {
 }
 
 export function getArcherLastAttack() { return _lastAtk; }
+
+/** Consume the archer's attack slot (sets timer) without attacking any monster. */
+export function consumeArcherAttack(now) { _lastAtk = now; }
