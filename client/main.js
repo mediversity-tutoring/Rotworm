@@ -25,7 +25,8 @@ import { buildHellForge, toggleHellForge, refreshHellForge } from './ui/hellforg
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
 import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
 import { setPotionDurationMultFn }                          from './systems/potions.js';
-import { potionDurationMult, suddenDeathEnabled, suddenDeathChance } from './systems/skills.js';
+import * as sk                                                        from './systems/skills.js';
+import { potionDurationMult, suddenDeathEnabled, suddenDeathChance }   from './systems/skills.js';
 import { buildScoreboardPanel, toggleScoreboard,
          setScoreboardUsername, initSessionStats,
          recordSessionKill, recordSessionExp,

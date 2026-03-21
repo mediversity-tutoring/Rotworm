@@ -94,8 +94,10 @@ export function refreshShop() {
   });
 
   list.querySelectorAll('.btn-buy').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const idx = parseInt(btn.dataset.i);
+      // Save current state first so a failed post-buy save can't lose pre-buy gold
+      await saveNow(true);
       const res = tryUnlockWeapon(idx);
       if (res.ok) {
         equipWeapon(idx);
@@ -109,6 +111,7 @@ export function refreshShop() {
     btn.addEventListener('click', () => {
       equipWeapon(parseInt(btn.dataset.i));
       refreshShop();
+      saveNow(true);
     });
   });
 }
