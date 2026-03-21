@@ -257,11 +257,51 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
             total_kills)
 
 
+_FORGE_LEVEL_COSTS = [
+    {'bossCores':  1, 'uberCores': 0, 'gold':            25_000},   # -> lv 1
+    {'bossCores':  2, 'uberCores': 0, 'gold':            50_000},   # -> lv 2
+    {'bossCores':  3, 'uberCores': 0, 'gold':           100_000},   # -> lv 3
+    {'bossCores':  4, 'uberCores': 0, 'gold':           150_000},   # -> lv 4
+    {'bossCores':  5, 'uberCores': 0, 'gold':           250_000},   # -> lv 5
+    {'bossCores':  6, 'uberCores': 1, 'gold':           500_000},   # -> lv 6
+    {'bossCores':  7, 'uberCores': 3, 'gold':         1_000_000},   # -> lv 7
+    {'bossCores':  8, 'uberCores': 4, 'gold':        10_000_000},   # -> lv 8
+    {'bossCores':  9, 'uberCores': 5, 'gold':       100_000_000},   # -> lv 9
+    {'bossCores': 10, 'uberCores': 6, 'gold':     1_000_000_000},   # -> lv 10
+]
+_FORGE_FLAT_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
+_FORGE_PCT_MAT_COSTS   = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
+_FORGE_ECON_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
+
+# Offline essence simulation — per-tier drop chance and per-color probability
+# Mirrors client/data/loot.js ESSENCE_TIERS (18 areas, index 0-17)
+_OFFLINE_ESSENCE_TIERS = [
+    (0.010, (0.90, 0.08, 0.02, 0.00)),  # tier 0
+    (0.016, (0.88, 0.08, 0.03, 0.01)),  # tier 1
+    (0.023, (0.85, 0.09, 0.04, 0.02)),  # tier 2
+    (0.029, (0.82, 0.10, 0.05, 0.03)),  # tier 3
+    (0.036, (0.78, 0.11, 0.07, 0.04)),  # tier 4
+    (0.042, (0.74, 0.12, 0.09, 0.05)),  # tier 5
+    (0.049, (0.70, 0.13, 0.11, 0.06)),  # tier 6
+    (0.055, (0.65, 0.15, 0.13, 0.07)),  # tier 7
+    (0.062, (0.60, 0.17, 0.14, 0.09)),  # tier 8
+    (0.068, (0.55, 0.18, 0.15, 0.12)),  # tier 9
+    (0.075, (0.50, 0.20, 0.15, 0.15)),  # tier 10
+    (0.081, (0.45, 0.22, 0.16, 0.17)),  # tier 11
+    (0.088, (0.40, 0.24, 0.17, 0.19)),  # tier 12
+    (0.094, (0.35, 0.26, 0.18, 0.21)),  # tier 13
+    (0.101, (0.30, 0.28, 0.19, 0.23)),  # tier 14
+    (0.107, (0.25, 0.30, 0.20, 0.25)),  # tier 15
+    (0.114, (0.20, 0.32, 0.21, 0.27)),  # tier 16
+    (0.120, (0.15, 0.34, 0.21, 0.30)),  # tier 17
+]
+
+
 def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int,
                           swiftness_cdr: float = 0.0, madness_active: bool = False,
                           wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
-    Returns (gold_per_sec, exp_per_sec) from passive sources while offline.
+    Returns (gold_per_sec, exp_per_sec, kills_per_sec) from passive sources while offline.
     v2: auto-attack removed.  Archer (skill 7) and Fireball (skill 9) are
     the only offline kill engines.
     """
@@ -295,7 +335,7 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     exp_mult  = 1.0 + (((10 + n14) / 100.0) if n14 > 0 else 0) + wisdom_bonus
     avg_gold  = (area['goldMin'] + area['goldMax']) / 2.0
 
-    return total_kills_per_s * avg_gold * gold_mult, total_kills_per_s * area['exp'] * exp_mult
+    return total_kills_per_s * avg_gold * gold_mult, total_kills_per_s * area['exp'] * exp_mult, total_kills_per_s
 
 
 
@@ -423,6 +463,12 @@ def save():
         db_hell_key_unlocked = bool(int(prev_row.get('hell_key_unlocked', 0) or 0))
         db_hell_forge_sp     = int(prev_row.get('hell_forge_sp', 0) or 0)
         db_respec_sp         = int(prev_row.get('respec_sp', 0) or 0)
+        db_forge_flat_level  = int(prev_row.get('forge_flat_level', 0) or 0)
+        db_forge_pct_level   = int(prev_row.get('forge_pct_level',  0) or 0)
+        db_forge_econ_level  = int(prev_row.get('forge_econ_level', 0) or 0)
+        db_iron_ore          = int(prev_row.get('iron_ore',         0) or 0)
+        db_soul_orb          = int(prev_row.get('soul_orb',         0) or 0)
+        db_magic_sulphur     = int(prev_row.get('magic_sulphur',    0) or 0)
         db_total_boss_kills  = int(prev_row.get('total_boss_kills', 0) or 0)
         db_total_uber_kills  = int(prev_row.get('total_uber_kills', 0) or 0)
         db_loot_inventory    = prev_row.get('loot_inventory') or '[]'
@@ -436,6 +482,8 @@ def save():
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
         db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0; db_respec_sp = 0
+        db_forge_flat_level = 0; db_forge_pct_level = 0; db_forge_econ_level = 0
+        db_iron_ore = 0; db_soul_orb = 0; db_magic_sulphur = 0
         db_total_boss_kills = 0; db_total_uber_kills = 0; db_loot_inventory = '[]'
 
     # Capture pre-gain state for client-claim validation later
@@ -470,7 +518,7 @@ def save():
             _cheat_log.pop(0)
 
     # ── Time-based gains (auto-attack + spells) ───────────────────────
-    gold_per_s, exp_per_s = _compute_offline_rate(
+    gold_per_s, exp_per_s, _kps = _compute_offline_rate(
         skill_levels, weapon_index, area_index,
         swiftness_cdr=swiftness_cdr, madness_active=madness_active,
         wealth_bonus=wealth_bonus, wisdom_bonus=wisdom_bonus,
@@ -530,6 +578,29 @@ def save():
                 delta     = claimed - db_val
                 max_delta = int(kills_this_save * _MAX_ESSENCE_PER_KILL) + 1
                 validated_essences[etype] = db_val + min(delta, max_delta)
+
+    # Forge material validation — only drop from boss/uber kills at low rates
+    _MAX_MAT_RATIO = 0.05
+    iron_ore_claimed      = max(0, int(data.get('ironOre',      0)))
+    soul_orb_claimed      = max(0, int(data.get('soulOrb',      0)))
+    magic_sulphur_claimed = max(0, int(data.get('magicSulphur', 0)))
+    if iron_ore_claimed > db_iron_ore:
+        iron_ore = db_iron_ore + min(iron_ore_claimed - db_iron_ore, max(1, int(kills_this_save * _MAX_MAT_RATIO)))
+    else:
+        iron_ore = iron_ore_claimed
+    if soul_orb_claimed > db_soul_orb:
+        soul_orb = db_soul_orb + min(soul_orb_claimed - db_soul_orb, max(1, int(kills_this_save * _MAX_MAT_RATIO)))
+    else:
+        soul_orb = soul_orb_claimed
+    if magic_sulphur_claimed > db_magic_sulphur:
+        magic_sulphur = db_magic_sulphur + min(magic_sulphur_claimed - db_magic_sulphur, max(1, int(kills_this_save * _MAX_MAT_RATIO)))
+    else:
+        magic_sulphur = magic_sulphur_claimed
+
+    # Forge levels — start from DB; can only advance via forgeSlot actions
+    forge_flat_level = db_forge_flat_level
+    forge_pct_level  = db_forge_pct_level
+    forge_econ_level = db_forge_econ_level
 
     validated_boss_cores = boss_cores
     if boss_cores > db_boss_cores:
@@ -675,6 +746,46 @@ def save():
             purchase_cost += gold_cost
             hell_forge_sp += 1
 
+        elif atype == 'forgeSlot':
+            slot  = str(a.get('slot', ''))
+            new_lv = int(a.get('level', 0))
+            if slot == 'flat':
+                cur = forge_flat_level
+                mat_costs = _FORGE_FLAT_MAT_COSTS
+            elif slot == 'pct':
+                cur = forge_pct_level
+                mat_costs = _FORGE_PCT_MAT_COSTS
+            elif slot == 'econ':
+                cur = forge_econ_level
+                mat_costs = _FORGE_ECON_MAT_COSTS
+            else:
+                continue
+            if new_lv != cur + 1 or cur >= 10:
+                continue
+            c = _FORGE_LEVEL_COSTS[cur]
+            mat_cost = mat_costs[cur]
+            # Validate costs
+            if slot == 'flat'  and iron_ore      < mat_cost: continue
+            if slot == 'pct'   and soul_orb      < mat_cost: continue
+            if slot == 'econ'  and magic_sulphur < mat_cost: continue
+            if boss_cores < c['bossCores']: continue
+            if c['uberCores'] > 0 and uber_cores < c['uberCores']: continue
+            if gold < c['gold']: continue
+            # Apply
+            if slot == 'flat':
+                iron_ore      -= mat_cost
+                forge_flat_level = new_lv
+            elif slot == 'pct':
+                soul_orb      -= mat_cost
+                forge_pct_level  = new_lv
+            else:
+                magic_sulphur -= mat_cost
+                forge_econ_level = new_lv
+            boss_cores -= c['bossCores']
+            uber_cores -= max(0, c['uberCores'])
+            gold       -= c['gold']
+
+
     # ── Accept client's claimed weapon/area index (validate against state) ──
     if weapon_index_claimed in unlocked_set:
         weapon_index = weapon_index_claimed
@@ -774,8 +885,10 @@ def save():
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved,
                  hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp,
-                 total_boss_kills, total_uber_kills, loot_inventory, achievements)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 total_boss_kills, total_uber_kills, loot_inventory, achievements,
+                 forge_flat_level, forge_pct_level, forge_econ_level,
+                 iron_ore, soul_orb, magic_sulphur)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -802,14 +915,22 @@ def save():
                 total_boss_kills  = excluded.total_boss_kills,
                 total_uber_kills  = excluded.total_uber_kills,
                 loot_inventory    = excluded.loot_inventory,
-                achievements      = excluded.achievements
+                achievements      = excluded.achievements,
+                forge_flat_level  = excluded.forge_flat_level,
+                forge_pct_level   = excluded.forge_pct_level,
+                forge_econ_level  = excluded.forge_econ_level,
+                iron_ore          = excluded.iron_ore,
+                soul_orb          = excluded.soul_orb,
+                magic_sulphur     = excluded.magic_sulphur
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
              hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
-             total_boss_kills, total_uber_kills, loot_inventory_json, achievements_json],
+             total_boss_kills, total_uber_kills, loot_inventory_json, achievements_json,
+             forge_flat_level, forge_pct_level, forge_econ_level,
+             iron_ore, soul_orb, magic_sulphur],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -850,6 +971,12 @@ def save():
             'totalUberKills':  total_uber_kills,
             'lootInventory':   json.loads(loot_inventory_json),
             'achievements':    json.loads(achievements_json),
+            'forgeFlatLevel':  forge_flat_level,
+            'forgePctLevel':   forge_pct_level,
+            'forgeEconLevel':  forge_econ_level,
+            'ironOre':         iron_ore,
+            'soulOrb':         soul_orb,
+            'magicSulphur':    magic_sulphur,
         },
     })
 
@@ -982,16 +1109,26 @@ def load():
         skill_levels = {}
 
     # Compute offline gains server-side using the server's trusted clock
-    offline_gold = 0
-    offline_exp  = 0
+    offline_gold     = 0
+    offline_exp      = 0
+    offline_essences = {}
     if elapsed_s > 10:
-        gps, eps   = _compute_offline_rate(skill_levels, w_index, area_index)
-        offline_gold = int(gps * elapsed_s)
-        offline_exp  = int(eps * elapsed_s)
+        gps, eps, kps = _compute_offline_rate(skill_levels, w_index, area_index)
+        offline_gold  = int(gps * elapsed_s)
+        offline_exp   = int(eps * elapsed_s)
+        offline_kills = kps * elapsed_s
+        if offline_kills > 0 and area_index < len(_OFFLINE_ESSENCE_TIERS):
+            tier = _OFFLINE_ESSENCE_TIERS[area_index]
+            expected_ess = offline_kills * tier[0]
+            offline_essences = {}
+            for key, prob in zip(('green', 'blue', 'yellow', 'red'), tier[1]):
+                val = int(expected_ess * prob)
+                if val > 0:
+                    offline_essences[key] = val
 
     # Apply offline gains directly to the DB now so the next save()
     # sees the updated prev_state and doesn't re-validate them as fresh gains.
-    if offline_gold > 0 or offline_exp > 0 or needs_migration:
+    if offline_gold > 0 or offline_exp > 0 or needs_migration or offline_essences:
         new_gold = int(row['gold']) + offline_gold + migration_refund
         sk_json  = json.dumps(skill_levels)
         # Compute new level+exp after offline exp
@@ -1000,9 +1137,14 @@ def load():
         while new_exp >= _exp_for_level(new_level):
             new_exp   -= _exp_for_level(new_level)
             new_level += 1
+        # Apply offline essence deltas
+        db_ess = json.loads(row.get('essences') or '{}')
+        for k, v in offline_essences.items():
+            db_ess[k] = int(db_ess.get(k, 0) or 0) + v
+        new_ess_json = json.dumps(db_ess)
         execute(
-            'UPDATE player_state SET gold=?, level=?, exp=?, skill_levels=?, last_saved=? WHERE user_id=?',
-            [new_gold, new_level, new_exp, sk_json, now, session['user_id']],
+            'UPDATE player_state SET gold=?, level=?, exp=?, skill_levels=?, essences=?, last_saved=? WHERE user_id=?',
+            [new_gold, new_level, new_exp, sk_json, new_ess_json, now, session['user_id']],
         )
     else:
         # No gains (no auto-attack or very short gap) — still reset last_saved so
@@ -1045,5 +1187,12 @@ def load():
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,
+        'offlineEssences': offline_essences,
+        'forgeFlatLevel':  int(row.get('forge_flat_level', 0) or 0),
+        'forgePctLevel':   int(row.get('forge_pct_level',  0) or 0),
+        'forgeEconLevel':  int(row.get('forge_econ_level', 0) or 0),
+        'ironOre':         int(row.get('iron_ore',         0) or 0),
+        'soulOrb':         int(row.get('soul_orb',         0) or 0),
+        'magicSulphur':    int(row.get('magic_sulphur',    0) or 0),
     })
 

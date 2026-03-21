@@ -9,6 +9,7 @@ import * as sk from './skills.js';
 import { isDoubleDmgActive } from './spells.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 import { rollChestDrop } from './chests.js';
+import { getFlatDmgBonus } from './forge.js';
 
 /**
  * Handle a manual click on a monster.
@@ -28,7 +29,8 @@ export function tryAttack(monster, allMonsters = []) {
   const dbl  = isDoubleDmgActive() ? 1.5 : 1;  // Deadly Precision boost
 
   // â”€â”€ Base damage (skills 2 & 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  let baseDmg = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
+  const { minBonus: _fMin, maxBonus: _fMax } = getFlatDmgBonus();
+  let baseDmg = (w.minDmg + _fMin) + Math.floor(Math.random() * ((w.maxDmg + _fMax) - (w.minDmg + _fMin) + 1));
   baseDmg = Math.round(baseDmg * sk.clickDmgMult() * (1 + sk.growingRageBonus()) * dbl);
 
   monster.takeDamage(baseDmg);
@@ -41,8 +43,9 @@ export function tryAttack(monster, allMonsters = []) {
   if (killed) {
     reward = _killReward(monster);
     hellToken = reward._hellToken;
-    delete reward._hellToken;
-
+    delete reward._hellToken;    const forgeMat = reward._forgeMaterial;
+    delete reward._forgeMaterial;
+    reward.forgeMaterial = forgeMat;
     // Skill 4 â€” Deadly Precision: on boss kill, chance to activate DMG boost
     if (monster.type !== 'regular' && Math.random() < sk.deadlyPrecisionChance()) {
       player.deadlyPrecisionUntil = Date.now() + sk.deadlyPrecisionDuration();
@@ -64,6 +67,9 @@ export function tryAttack(monster, allMonsters = []) {
       eReward    = _killReward(em);
       eHellToken = eReward._hellToken;
       delete eReward._hellToken;
+      const eForgeMat = eReward._forgeMaterial;
+      delete eReward._forgeMaterial;
+      eReward.forgeMaterial = eForgeMat;
     }
     extras.push({ monster: em, dmg: eDmg, killed: !em.alive, reward: eReward, hellToken: eHellToken });
   }
@@ -83,6 +89,9 @@ export function tryAttack(monster, allMonsters = []) {
           gReward    = _killReward(m);
           gHellToken = gReward._hellToken;
           delete gReward._hellToken;
+          const gForgeMat = gReward._forgeMaterial;
+          delete gReward._forgeMaterial;
+          gReward.forgeMaterial = gForgeMat;
         }
         groundshakeHits.push({ monster: m, dmg: gDmg, killed: !m.alive, reward: gReward, hellToken: gHellToken, groundshake: true });
       });
@@ -94,13 +103,15 @@ export function tryAttack(monster, allMonsters = []) {
 /**
  * Exported reward processor for rune-based instakills (LMM, HMM, explosion, passive SD).
  * Identical to _killReward — call AFTER takeDamage(m.hp) confirms the kill.
- * Returns { gold, exp, essence, core, chest, hellToken }.
+ * Returns { gold, exp, essence, core, chest, hellToken, forgeMaterial }.
  */
 export function processKillReward(m) {
   const r = _killReward(m);
-  const hellToken = r._hellToken;
+  const hellToken     = r._hellToken;
+  const forgeMaterial = r._forgeMaterial;
   delete r._hellToken;
-  return { ...r, hellToken };
+  delete r._forgeMaterial;
+  return { ...r, hellToken, forgeMaterial };
 }
 
 /**
@@ -112,9 +123,11 @@ export function applySuddenDeath(m) {
   m.takeDamage(m.hp);
   if (m.alive) return null; // shouldn't happen but guard
   const reward = _killReward(m);
-  const hellToken = reward._hellToken;
+  const hellToken     = reward._hellToken;
+  const forgeMaterial = reward._forgeMaterial;
   delete reward._hellToken;
-  return { ...reward, hellToken };
+  delete reward._forgeMaterial;
+  return { ...reward, hellToken, forgeMaterial };
 }
 
 /**
@@ -147,7 +160,26 @@ function _killReward(m) {
     }
   }
 
-  return { gold, exp, essence, core, chest, _hellToken };
+  // Forge material drop (boss/uber only, 3%/5% chance, equal chance per type)
+  let _forgeMaterial = null;
+  if (m.type !== 'regular') {
+    const matChance = m.type === 'uber' ? 0.05 : 0.03;
+    if (Math.random() < matChance) {
+      const roll = Math.random();
+      if (roll < 1 / 3) {
+        player.ironOre = (player.ironOre || 0) + 1;
+        _forgeMaterial = 'ironOre';
+      } else if (roll < 2 / 3) {
+        player.soulOrb = (player.soulOrb || 0) + 1;
+        _forgeMaterial = 'soulOrb';
+      } else {
+        player.magicSulphur = (player.magicSulphur || 0) + 1;
+        _forgeMaterial = 'magicSulphur';
+      }
+    }
+  }
+
+  return { gold, exp, essence, core, chest, _hellToken, _forgeMaterial };
 }
 
 

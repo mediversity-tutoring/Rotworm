@@ -41,15 +41,21 @@ import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from 
 import { checkAchievements }                                               from './systems/achievements.js';
 
 
-function showOfflineToast(gold, exp, seconds) {
+function showOfflineToast(gold, exp, seconds, essences) {
   const time = seconds >= 3600
     ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
     : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
   const el     = document.createElement('div');
   el.className = 'offline-toast';
-  el.innerHTML = `⏰ Away for ${time} — +${fmt(gold)} gp &nbsp;|&nbsp; +${fmt(exp)} exp`;
+  let html = `⏰ Away for ${time} — +${fmt(gold)} gp &nbsp;|&nbsp; +${fmt(exp)} exp`;
+  if (essences) {
+    const EMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
+    const essParts = Object.entries(essences).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${EMOJI[k] ?? k}`);
+    if (essParts.length > 0) html += `<br><small>${essParts.join(' &nbsp;')}</small>`;
+  }
+  el.innerHTML = html;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 4500);
+  setTimeout(() => el.remove(), 6000);
 }
 
 async function init() {
@@ -80,12 +86,17 @@ async function init() {
       const state = await apiLoad();
       console.log('[Rotworm v3.1] apiLoad result:', state ? `level=${state.level} gold=${state.gold} err=${state.error}` : 'null');
       if (state && !state.error) {
-        const offlineGold = state.offlineGold || 0;
-        const offlineExp  = state.offlineExp  || 0;
-        if (offlineGold > 0 || offlineExp > 0) {
+        const offlineGold     = state.offlineGold     || 0;
+        const offlineExp      = state.offlineExp      || 0;
+        const offlineEssences = state.offlineEssences || {};
+        if (offlineGold > 0 || offlineExp > 0 || Object.keys(offlineEssences).length > 0) {
           state.gold = (state.gold || 0) + offlineGold;
           state.exp  = (state.exp  || 0) + offlineExp;
-          _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0 };
+          if (!state.essences) state.essences = {};
+          for (const [k, v] of Object.entries(offlineEssences)) {
+            state.essences[k] = (state.essences[k] || 0) + v;
+          }
+          _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0, essences: offlineEssences };
         }
         if (state.potions) deserializePotions(state.potions);
         loadState(state);  // normalises level-ups from offline exp
@@ -401,7 +412,7 @@ async function init() {
 
   // ── Offline toast ──────────────────────────────────────────
   if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {
-    showOfflineToast(_offlineGains.gold, _offlineGains.exp, _offlineGains.seconds);
+    showOfflineToast(_offlineGains.gold, _offlineGains.exp, _offlineGains.seconds, _offlineGains.essences);
   }
 
   // ── Weapon shop ───────────────────────────────────────────────
@@ -505,6 +516,10 @@ async function init() {
       }
       if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
       if (result.hellToken)        logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+      if (result.reward?.forgeMaterial) {
+        const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
+        spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[result.reward.forgeMaterial] ?? result.reward.forgeMaterial}`, '#a0c4ff');
+      }
       if (result.deadlyPrecision)  spawnFloater(m.x + m.size / 2, m.y - 88, '⚡ DEADLY PRECISION!', '#ffcc00');
       if (result.deadlyPrecision)  logEvent('⚡ Deadly Precision activated!', '#ffcc00');
       if (result.reward?.chest)    _spawnChest(result.reward.chest, m.x + m.size / 2, m.y);
@@ -526,6 +541,10 @@ async function init() {
         }
         if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
         if (eHT) logEvent(`🔑 Hell Token dropped from <b>${em.name}</b>!`, '#f0b028');
+        if (er?.forgeMaterial) {
+          const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
+          spawnFloater(em.x + em.size / 2, em.y - 88, `+1 ${_matNames[er.forgeMaterial] ?? er.forgeMaterial}`, '#a0c4ff');
+        }
       });
       if (groundshakerKills > 0) {
         logEvent(`🌋 Groundshaker hit <b>${groundshakerKills}</b> monster${groundshakerKills > 1 ? 's' : ''}!`, '#e8a030');
@@ -791,6 +810,10 @@ async function init() {
         }
         if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
         if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+        if (reward?.forgeMaterial) {
+          const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
+          spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[reward.forgeMaterial] ?? reward.forgeMaterial}`, '#a0c4ff');
+        }
       });
     }
 

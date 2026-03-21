@@ -70,6 +70,13 @@ export const player = {
   achievements:         new Set(),  // Set of unlocked achievement IDs
   potionsCrafted:       0,   // lifetime potion craft count (for alchemy achievements)
   ladder:               1,   // 1 = ladder, 0 = non-ladder (set at account creation)
+  // Forge system (v3)
+  forgeFlatLevel:       0,
+  forgePctLevel:        0,
+  forgeEconLevel:       0,
+  ironOre:              0,
+  soulOrb:              0,
+  magicSulphur:         0,
 };
 
 export function getWeapon() {
@@ -202,6 +209,13 @@ export function loadState(state) {
   player.achievements  = new Set(Array.isArray(state.achievements) ? state.achievements : []);
   player.potionsCrafted = state.potionsCrafted ?? 0;
   player.ladder        = state.ladder ?? 1;
+  // Forge system (v3)
+  player.forgeFlatLevel  = state.forgeFlatLevel  ?? 0;
+  player.forgePctLevel   = state.forgePctLevel   ?? 0;
+  player.forgeEconLevel  = state.forgeEconLevel  ?? 0;
+  player.ironOre         = state.ironOre         ?? 0;
+  player.soulOrb         = state.soulOrb         ?? 0;
+  player.magicSulphur    = state.magicSulphur    ?? 0;
 }
 
 export function getSerializable() {
@@ -232,6 +246,13 @@ export function getSerializable() {
     potionsCrafted:   player.potionsCrafted   ?? 0,
     lootGoldGained:   _lootGoldGained,
     lootExpGained:    _lootExpGained,
+    // Forge system (v3)
+    forgeFlatLevel:   player.forgeFlatLevel   ?? 0,
+    forgePctLevel:    player.forgePctLevel    ?? 0,
+    forgeEconLevel:   player.forgeEconLevel   ?? 0,
+    ironOre:          player.ironOre          ?? 0,
+    soulOrb:          player.soulOrb          ?? 0,
+    magicSulphur:     player.magicSulphur     ?? 0,
   };
 }
 

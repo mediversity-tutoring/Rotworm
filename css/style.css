@@ -1992,6 +1992,85 @@ body {
 .hf-btn-ready:hover { background: #d966ff; }
 .hf-btn-disabled { background: #222; color: #555; cursor: not-allowed; }
 
+/* ── Forge Panel ────────────────────────────────────────────── */
+.forge-materials {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 16px 6px;
+  font-size: 12px;
+  color: var(--hud-text);
+  border-bottom: 1px solid var(--hud-border);
+}
+.forge-hint {
+  font-size: 10px;
+  color: var(--hud-muted);
+  padding: 4px 16px 8px;
+  font-style: italic;
+}
+.forge-slot {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hud-border);
+}
+.forge-slot:last-child { border-bottom: none; }
+.forge-slot-header {
+  font-size: 11px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.forge-lv {
+  color: #f0b028;
+  font-size: 11px;
+  font-weight: normal;
+  float: right;
+}
+.forge-effect {
+  font-size: 11px;
+  color: var(--hud-text);
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.forge-unforged { color: var(--hud-muted); font-style: italic; }
+.forge-next {
+  font-size: 10px;
+  color: var(--hud-muted);
+  margin-bottom: 5px;
+  line-height: 1.4;
+}
+.forge-cost {
+  font-size: 11px;
+  color: var(--hud-text);
+  margin-bottom: 5px;
+}
+.forge-plus { color: var(--hud-muted); margin: 0 2px; }
+.forge-need { color: #e04040; font-weight: bold; }
+.forge-maxed {
+  font-size: 11px;
+  color: #f0b028;
+  letter-spacing: 1px;
+  font-style: italic;
+  padding: 2px 0;
+}
+.forge-btn {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: background 0.15s;
+}
+.forge-btn-ready    { background: #8b5e1a; color: #f0d080; }
+.forge-btn-ready:hover { background: #b07822; }
+.forge-btn-disabled { background: #1c1c1c; color: #555; cursor: not-allowed; }
+
 /* ── HUD Hell Token row ───────────────────────────────────────────── */
 .hud-token-row { border-top: 1px dashed rgba(240,176,40,0.25); margin-top: 3px; padding-top: 3px; }
 

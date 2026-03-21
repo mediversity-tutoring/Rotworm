@@ -14,6 +14,7 @@ import {
   getDPDurationAch, getDPChanceAch,
   getGroundshakerChanceAch, getMaterialDropAch, getBossSpawnAch,
 } from './achievements.js';
+import { getForgePctBonuses, getForgeEconBonuses } from './forge.js';
 
 // â”€â”€ SP helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /** Total Skill Points earned by leveling (levels 1â€“300 only). */
@@ -192,9 +193,9 @@ export function manualAttackCooldown() {
   if (n === 0) return 300;
   return Math.max(100, Math.round((300 - 22 * (n - 1)) * (1 - getSwiftnessCDR())));
 }
-export const clickDmgMult         = () => (1 + 0.1 * lv('2')) * (1 + getKillsDmgBonus());
+export const clickDmgMult         = () => (1 + 0.1 * lv('2') + getForgePctBonuses().cb) * (1 + getKillsDmgBonus());
 export const frontSweepChance     = () => Math.min(1, 0.1 * lv('3'));
-export const deadlyPrecisionChance   = () => lv('4') > 0 ? ((9 + lv('4')) / 100 + getDPChanceAch()) : getDPChanceAch();
+export const deadlyPrecisionChance   = () => (lv('4') > 0 ? ((9 + lv('4')) / 100 + getDPChanceAch()) : getDPChanceAch()) + getForgePctBonuses().dp;
 export const deadlyPrecisionDuration = () => (4500 + 500 * lv('4')) + getDPDurationAch();  // ms
 export function growingRageBonus() {
   const n = lv('5');
@@ -202,7 +203,7 @@ export function growingRageBonus() {
   const stacks = Math.floor((player.totalClicks || 0) / 10000);
   return Math.min(n * 0.1, n * 0.001 * stacks);
 }
-export const groundshakerChance = () => 0.01 * lv('6') + getGroundshakerChanceAch();
+export const groundshakerChance = () => 0.01 * lv('6') + getGroundshakerChanceAch() + getForgePctBonuses().gs;
 
 // â”€â”€ Summon & Magic (skills 7â€“12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const archerEnabled    = () => lv('7') > 0;
@@ -211,9 +212,9 @@ export const archerDmgPct     = () => ((50 + 5 * lv('8')) / 100) * (1 + getKills
 export const archerMaxSprite  = () => lv('8') >= 10;
 
 export const fireballEnabled  = () => lv('9') > 0;
-export const fireballDmgPct   = () => ((25 + 2.5 * lv('9')) / 100 + getFireballDmgAch()) * (1 + getKillsDmgBonus());
+export const fireballDmgPct   = () => ((25 + 2.5 * lv('9')) / 100 + getFireballDmgAch() + getForgePctBonuses().gfb) * (1 + getKillsDmgBonus());
 export const fireballCooldown = () => Math.max(5000, 10000 - 500 * lv('10') - getFireballCooldownAch());
-export const hellsCoreChance  = () => 0.01 * lv('11') + getHellsCoreChanceAch();
+export const hellsCoreChance  = () => 0.01 * lv('11') + getHellsCoreChanceAch() + getForgePctBonuses().hc;
 
 /** Hell's Core — percentage of target max HP used for base damage (includes magic_max bonus). */
 export const hellsCoreHpPct      = () => 0.25 + getHellsCoreHpDmgAch();
@@ -223,29 +224,29 @@ export const hellsCoreWeaponMult = () => 1 + getMagicMaxWpnDmgBonus();
 export const globalDmgMult       = () => 1 + getKillsDmgBonus();
 
 export const suddenDeathEnabled = () => lv('12') > 0;
-export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12'));
+export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12') + getForgePctBonuses().sd);
 
 // â”€â”€ Economy (skills 13â€“18) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const goldMult = () => {
   const n = lv('13');
-  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWealthBonus() + getGoldAchievementBonus();
+  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWealthBonus() + getGoldAchievementBonus() + getForgeEconBonuses().gold;
 };
 export const expMult = () => {
   const n = lv('14');
-  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWisdomBonus();
+  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWisdomBonus() + getForgeEconBonuses().exp;
 };
 export const materialDropMult = () => {
   const n = lv('15');
-  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getMaterialDropAch();
+  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getMaterialDropAch() + getForgeEconBonuses().ess;
 };
 export const potionDurationMult = () => {
   const n = lv('16');
-  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getPotionDurationAchBonus();
+  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getPotionDurationAchBonus() + getForgeEconBonuses().pot;
 };
 export const bossSpawnBonus = () => {
   const n = lv('17');
   return {
-    boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus() + getBossSpawnAch(),
+    boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus() + getBossSpawnAch() + getForgeEconBonuses().boss,
     uber: getDangerUberBonus(),
   };
 };

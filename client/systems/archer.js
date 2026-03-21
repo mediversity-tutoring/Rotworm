@@ -7,6 +7,7 @@ import { getWeapon, gainGold, gainExp, gainEssence, gainCore, recordKill, player
 import * as sk from './skills.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 import { rollChestDrop } from './chests.js';
+import { getFlatDmgBonus } from './forge.js';
 
 const SPRITE_NORMAL   = 'sprites/monsters/minotaur_archer.gif';
 const SPRITE_UPGRADED = 'sprites/monsters/Minotaur_Hunter.gif';
@@ -130,7 +131,8 @@ export function tickArcher(now, aliveMonsters) {
 
   const w      = getWeapon();
   const dmgPct = sk.archerDmgPct();
-  const base   = w.minDmg + Math.floor(Math.random() * (w.maxDmg - w.minDmg + 1));
+  const { minBonus: _fMin, maxBonus: _fMax } = getFlatDmgBonus();
+  const base   = (w.minDmg + _fMin) + Math.floor(Math.random() * ((w.maxDmg + _fMax) - (w.minDmg + _fMin) + 1));
   const dmg    = Math.max(1, Math.round(base * dmgPct));
 
   target.takeDamage(dmg);
@@ -164,8 +166,27 @@ export function tickArcher(now, aliveMonsters) {
       }
     }
 
+    // Forge material drop (boss/uber only, 3%/5% chance, equal chance per type)
+    let forgeMaterial = null;
+    if (target.type !== 'regular') {
+      const matChance = target.type === 'uber' ? 0.05 : 0.03;
+      if (Math.random() < matChance) {
+        const roll = Math.random();
+        if (roll < 1 / 3) {
+          player.ironOre = (player.ironOre || 0) + 1;
+          forgeMaterial  = 'ironOre';
+        } else if (roll < 2 / 3) {
+          player.soulOrb = (player.soulOrb || 0) + 1;
+          forgeMaterial  = 'soulOrb';
+        } else {
+          player.magicSulphur = (player.magicSulphur || 0) + 1;
+          forgeMaterial       = 'magicSulphur';
+        }
+      }
+    }
+
       const chest   = rollChestDrop(player.areaIndex, target.type);
-    reward = { gold, exp, essence, core, chest };
+    reward = { gold, exp, essence, core, chest, forgeMaterial };
   }
 
   return [{ m: target, dmg, killed: !target.alive, reward, hellToken }];

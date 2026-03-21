@@ -225,6 +225,21 @@ def init_db():
     except Exception as e:
         print(f'[init_db] achievements column already exists: {e}', flush=True)
 
+    # ── Forge system (v3) ────────────────────────────────────────────
+    for col, defval in [
+        ('forge_flat_level', 'INTEGER DEFAULT 0'),
+        ('forge_pct_level',  'INTEGER DEFAULT 0'),
+        ('forge_econ_level', 'INTEGER DEFAULT 0'),
+        ('iron_ore',         'INTEGER DEFAULT 0'),
+        ('soul_orb',         'INTEGER DEFAULT 0'),
+        ('magic_sulphur',    'INTEGER DEFAULT 0'),
+    ]:
+        try:
+            execute(f'ALTER TABLE player_state ADD COLUMN {col} {defval}')
+            print(f'[init_db] Added {col} column', flush=True)
+        except Exception as e:
+            print(f'[init_db] {col} already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

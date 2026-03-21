@@ -8,6 +8,7 @@ import {
   getActiveRecipe, canCraft, consumeCraftingMaterials, refundCraftingMaterials, formatIngredients,
 } from '../data/crafting.js';
 import { renderHellForgeBody } from './hellforge.js';
+import { renderForgeBody }     from './forge.js';
 
 const ESSENCE_ROWS = [
   { key: 'green',  emoji: '💚', label: 'Green Essence'  },
@@ -18,7 +19,7 @@ const ESSENCE_ROWS = [
 
 let _open            = false;
 let _activeTier      = 1; // currently displayed crafting tier tab
-let _activePanelTab  = 'alchemy'; // 'alchemy' | 'hellforge'
+let _activePanelTab  = 'alchemy'; // 'alchemy' | 'hellforge' | 'forge'
 
 // ── Build panel DOM ────────────────────────────────────────────────
 
@@ -36,9 +37,7 @@ export function buildBackpack() {
     <div class="bp-panel-tabs">
       <button class="bp-panel-tab bp-panel-tab-active" data-ptab="alchemy">⚗ Alchemy</button>
       <button class="bp-panel-tab" data-ptab="hellforge">🔥 Hell Forge</button>
-    </div>
-
-    <!-- Alchemy tab -->
+      <button class="bp-panel-tab" data-ptab="forge">🔨 Forge</button>
     <div id="bp-tab-alchemy">
       <div class="bp-section">
         <div class="bp-section-title">ESSENCES</div>
@@ -87,6 +86,11 @@ export function buildBackpack() {
     <div id="bp-tab-hellforge" style="display:none">
       <div id="bp-hf-body" class="hf-body" style="padding:10px 0"></div>
     </div>
+
+    <!-- Forge tab -->
+    <div id="bp-tab-forge" style="display:none">
+      <div id="bp-forge-body"></div>
+    </div>
   `;
   document.body.appendChild(panel);
 
@@ -102,8 +106,10 @@ export function buildBackpack() {
     );
     document.getElementById('bp-tab-alchemy').style.display   = _activePanelTab === 'alchemy'   ? '' : 'none';
     document.getElementById('bp-tab-hellforge').style.display = _activePanelTab === 'hellforge' ? '' : 'none';
+    document.getElementById('bp-tab-forge').style.display     = _activePanelTab === 'forge'     ? '' : 'none';
     if (_activePanelTab === 'alchemy')   _renderCraftingContent();
     if (_activePanelTab === 'hellforge') renderHellForgeBody(document.getElementById('bp-hf-body'));
+    if (_activePanelTab === 'forge')     renderForgeBody(document.getElementById('bp-forge-body'));
   });
 
   document.getElementById('bp-tier-tabs').addEventListener('click', e => {
@@ -155,6 +161,8 @@ export function toggleBackpack(force) {
   if (_open) {
     if (_activePanelTab === 'hellforge') {
       renderHellForgeBody(document.getElementById('bp-hf-body'));
+    } else if (_activePanelTab === 'forge') {
+      renderForgeBody(document.getElementById('bp-forge-body'));
     } else {
       refreshBackpack();
       _renderCraftingContent();
@@ -169,6 +177,10 @@ export function refreshBackpack() {
   if (!_open) return; // don't rebuild DOM when panel is hidden
   if (_activePanelTab === 'hellforge') {
     renderHellForgeBody(document.getElementById('bp-hf-body'));
+    return;
+  }
+  if (_activePanelTab === 'forge') {
+    renderForgeBody(document.getElementById('bp-forge-body'));
     return;
   }
   _updateCounts();
