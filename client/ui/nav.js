@@ -30,7 +30,7 @@ export function markWeaponsSeen() {
   localStorage.setItem(_LS_KEY, String(_lastSeenBestBuyableIdx));
 }
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onHellForgeToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onAchievementsToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -45,13 +45,13 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <span class="nav-icon">⚡</span>
       <span class="nav-label">Skills</span>
     </button>
-    <button class="nav-btn" id="nav-hellforge" title="Hell Forge">
-      <span class="nav-icon">🔥</span>
-      <span class="nav-label">Hell Forge</span>
-    </button>
     <button class="nav-btn" id="nav-backpack">
       <span class="nav-icon">⚗</span>
       <span class="nav-label">Crafting</span>
+    </button>
+    <button class="nav-btn" id="nav-achievements" title="Achievements">
+      <span class="nav-icon">🏅</span>
+      <span class="nav-label">Achiev.</span>
     </button>
     <button class="nav-btn" id="nav-score" title="Scoreboard & Stats">
       <span class="nav-icon">🏆</span>
@@ -108,10 +108,10 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     });
   }
 
-  if (onHellForgeToggle) {
-    document.getElementById('nav-hellforge').addEventListener('click', () => {
-      document.getElementById('nav-hellforge').classList.toggle('active');
-      onHellForgeToggle();
+  if (onAchievementsToggle) {
+    document.getElementById('nav-achievements').addEventListener('click', () => {
+      document.getElementById('nav-achievements').classList.toggle('active');
+      onAchievementsToggle();
     });
   }
 

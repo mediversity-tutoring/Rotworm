@@ -35,7 +35,9 @@ import { buildScoreboardPanel, toggleScoreboard,
 import { checkAnnouncements, showAllAnnouncements }              from './ui/announcements.js';
 import { Chest, rollChestLoot, applyChestLoot }                  from './systems/chests.js';
 // CHEST_LOOT_ITEMS for loot panel sprite lookup
-import { CHEST_LOOT_ITEMS }                                        from './data/loot.js';
+import { CHEST_LOOT_ITEMS, LOOT_CANONICAL }                                from './data/loot.js';
+import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from './ui/achievements.js';
+import { checkAchievements }                                               from './systems/achievements.js';
 
 
 function showOfflineToast(gold, exp, seconds) {
@@ -146,7 +148,10 @@ async function init() {
   }
 
   // ── Loot panel (right of game board) ─────────────────────────
-  const _lootItemMap = Object.fromEntries(CHEST_LOOT_ITEMS.map(i => [i.id, i]));
+  const _lootItemMap = {
+    ...Object.fromEntries(CHEST_LOOT_ITEMS.map(i => [i.id, i])),
+    ...LOOT_CANONICAL,
+  };
   // fallback emojis for items without sprites
   const _LOOT_EMOJI = {
     ess_green5: '💚', ess_blue5: '💙', ess_red5: '❤️', ess_yel3: '💛', hell_token: '🔑',
@@ -180,7 +185,8 @@ async function init() {
     player.lootInventory.forEach(slot => {
       const row  = document.createElement('div');
       row.className = 'loot-item-row';
-      if (slot.desc) row.title = slot.desc;
+      const desc = _lootItemMap[slot.id]?.desc || slot.desc;
+      if (desc) row.title = desc;
       const icon = document.createElement('span');
       icon.className = 'loot-item-icon';
       if (slot.sprite) {
@@ -219,7 +225,7 @@ async function init() {
 
   function _useLootItem(id) {
     // SD runes only work when a boss/uber is alive on the board
-    if (id === 'sd1' || id === 'sd3') {
+    if (id === 'sd' || id === 'sd1' || id === 'sd3') {
       const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
       const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
       if (!alive.some(m => m.type !== 'regular')) {
@@ -243,15 +249,13 @@ async function init() {
         _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
         spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
       } else if (action.rune === 'hmm') {
-        for (let r = 0; r < action.count; r++) {
-          const targets = alive.filter(m => m.alive).slice();
-          for (let h = 0; h < 3 && targets.length > 0; h++) {
-            const idx = Math.floor(Math.random() * targets.length);
-            const tgt = targets.splice(idx, 1)[0];
-            tgt.takeDamage(tgt.hp);
-            _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
-            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
-          }
+        const targets = alive.filter(m => m.alive).slice();
+        for (let h = 0; h < 3 && targets.length > 0; h++) {
+          const idx = Math.floor(Math.random() * targets.length);
+          const tgt = targets.splice(idx, 1)[0];
+          tgt.takeDamage(tgt.hp);
+          _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
+          spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
         }
       } else if (action.rune === 'explosion') {
         spawnExplosionOverlay();
@@ -261,7 +265,8 @@ async function init() {
         });
       } else if (action.rune === 'sd') {
         player.pendingSDRunes = (player.pendingSDRunes || 0) + action.count;
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, `☠ ×${action.count} SD ready!`, '#ff2244');
+        const sdMsg = action.count > 1 ? `☠ ×${action.count} SD ready!` : '☠ SD ready!';
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, sdMsg, '#ff2244');
       }
     }
     refreshLootPanel();
@@ -271,32 +276,28 @@ async function init() {
 
   // ── Nav column ────────────────────────────────────────────────
   buildNavCol(
-    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
+    () => { toggleShop(); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
             document.getElementById('nav-backpack')?.classList.remove('active');
-            document.getElementById('nav-hellforge')?.classList.remove('active');
             refreshShop(); },
-    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
+    () => { toggleTravel(); toggleShop(false); toggleSkillTree(false); toggleBackpack(false);
             document.getElementById('nav-skills')?.classList.remove('active');
-            document.getElementById('nav-backpack')?.classList.remove('active');
-            document.getElementById('nav-hellforge')?.classList.remove('active'); },
+            document.getElementById('nav-backpack')?.classList.remove('active'); },
     () => { const open = toggleSkillTree();
-            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false); toggleHellForge(false);
-                        document.getElementById('nav-backpack')?.classList.remove('active');
-                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
+            if (open) { toggleShop(false); toggleTravel(false); toggleBackpack(false);
+                        document.getElementById('nav-backpack')?.classList.remove('active'); } },
     () => { const open = toggleBackpack();
-            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleHellForge(false);
-                        document.getElementById('nav-skills')?.classList.remove('active');
-                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false);
+                        document.getElementById('nav-skills')?.classList.remove('active'); } },
     () => { const open = toggleScoreboard();
-            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleHellForge(false);
-                        document.getElementById('nav-skills')?.classList.remove('active');
-                        document.getElementById('nav-backpack')?.classList.remove('active');
-                        document.getElementById('nav-hellforge')?.classList.remove('active'); } },
-    () => { const open = toggleHellForge();
             if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false);
                         document.getElementById('nav-skills')?.classList.remove('active');
                         document.getElementById('nav-backpack')?.classList.remove('active'); } },
+    () => { const open = toggleAchievements();
+            if (open) { toggleShop(false); toggleTravel(false); toggleSkillTree(false); toggleBackpack(false); toggleScoreboard(false);
+                        document.getElementById('nav-skills')?.classList.remove('active');
+                        document.getElementById('nav-backpack')?.classList.remove('active');
+                        document.getElementById('nav-score')?.classList.remove('active'); } },
   );
 
   document.getElementById('nav-announce').addEventListener('click', showAllAnnouncements);
@@ -317,6 +318,12 @@ async function init() {
     document.getElementById('nav-backpack')?.classList.remove('active');
   });
 
+  // ── Achievements panel ────────────────────────────────────
+  buildAchievementsPanel();
+  document.getElementById('ach-close')?.addEventListener('click', () => {
+    document.getElementById('nav-achievements')?.classList.remove('active');
+  });
+
   // ── Scoreboard / Stats panel ──────────────────────────────
   buildScoreboardPanel();
 
@@ -327,13 +334,13 @@ async function init() {
     toggleSkillTree(false);
     toggleBackpack(false);
     toggleScoreboard(false);
-    toggleHellForge(false);
+    toggleAchievements(false);
     document.getElementById('nav-weapons')?.classList.remove('active');
     document.getElementById('nav-travel')?.classList.remove('active');
     document.getElementById('nav-skills')?.classList.remove('active');
     document.getElementById('nav-backpack')?.classList.remove('active');
     document.getElementById('nav-score')?.classList.remove('active');
-    document.getElementById('nav-hellforge')?.classList.remove('active');
+    document.getElementById('nav-achievements')?.classList.remove('active');
   }
 
   // Stop clicks inside panels from reaching the document listener.
@@ -442,6 +449,7 @@ async function init() {
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${sdReward.gold} gp`, 'var(--gold-color)');
           if (sdReward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${sdReward.essence}`, '#c8c8c8');
           if (sdReward.hellToken) spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔑 Hell Token', '#f0b028');
+          if (sdReward.hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
         }
         return;
       }
@@ -459,7 +467,9 @@ async function init() {
         if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
       }
       if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
+      if (result.hellToken)        logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       if (result.deadlyPrecision)  spawnFloater(m.x + m.size / 2, m.y - 88, '⚡ DEADLY PRECISION!', '#ffcc00');
+      if (result.deadlyPrecision)  logEvent('⚡ Deadly Precision activated!', '#ffcc00');
       if (result.reward?.chest)    _spawnChest(result.reward.chest, m.x + m.size / 2, m.y);
 
       // Extras (Front Sweep / Groundshaker)
@@ -478,6 +488,7 @@ async function init() {
           groundshakerKills++; // counted a hit even if no reward (not killed)
         }
         if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
+        if (eHT) logEvent(`🔑 Hell Token dropped from <b>${em.name}</b>!`, '#f0b028');
       });
       if (groundshakerKills > 0) {
         logEvent(`🌋 Groundshaker hit <b>${groundshakerKills}</b> monster${groundshakerKills > 1 ? 's' : ''}!`, '#e8a030');
@@ -572,6 +583,11 @@ async function init() {
         if (suddenDeathEnabled() && Math.random() < suddenDeathChance()) {
           m.takeDamage(m.hp);  // instant kill
           spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
+          logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
+        } else {
+          const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
+          const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
+          logEvent(`${bossLabel} <b>${m.name}</b> appeared!`, bossColor);
         }
       }
       if (!m.alive) { wrap.style.display = 'none'; return; }
@@ -695,6 +711,7 @@ async function init() {
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
         if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
+        if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       });
     }
 
@@ -715,6 +732,7 @@ async function init() {
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
         if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
+        if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       });
       if (hellsCoreCount > 0) {
         logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} obliterated!`, '#aa00ff');
@@ -725,6 +743,8 @@ async function init() {
   // Initial pool
   syncMonsterPool();
   _lastCount = monsterCount(player.level) + getMadnessMonsterBonus();
+
+  let _achCheckTick = 0;
 
   // ── Game loop ────────────────────────────────────────────
   function gameLoop() {
@@ -737,6 +757,15 @@ async function init() {
       refreshBackpack();
       refreshHellForge();
       refreshRateOverlay();
+      // Check achievements every ~2 seconds (120 frames)
+      if (++_achCheckTick >= 120) {
+        _achCheckTick = 0;
+        const newAch = checkAchievements();
+        if (newAch.length > 0) {
+          newAch.forEach(a => logEvent(`🏅 Achievement unlocked: <b>${a.name}</b> — ${a.benefitShort}`, '#ffdd44'));
+          refreshAchievements();
+        }
+      }
     } catch (err) {
       console.error('[gameLoop] error:', err);
     }

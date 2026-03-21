@@ -7,6 +7,12 @@ import { SKILLS, REVERSE_GRAPH } from '../data/skills.js';
 import { player, queueAction }   from './player.js';
 import { getWealthBonus, getWisdomBonus, getSwiftnessCDR,
          getDangerBossBonus, getDangerUberBonus } from './potions.js';
+import {
+  getKillsDmgBonus, getGoldAchievementBonus, getPotionDurationAchBonus,
+  getFireballCooldownAch, getFireballDmgAch,
+  getHellsCoreChanceAch, getDPDurationAch, getDPChanceAch,
+  getGroundshakerChanceAch, getMaterialDropAch, getBossSpawnAch,
+} from './achievements.js';
 
 // â”€â”€ SP helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /** Total Skill Points earned by leveling (levels 1â€“300 only). */
@@ -185,28 +191,28 @@ export function manualAttackCooldown() {
   if (n === 0) return 300;
   return Math.max(100, Math.round((300 - 22 * (n - 1)) * (1 - getSwiftnessCDR())));
 }
-export const clickDmgMult         = () => 1 + 0.1 * lv('2');
+export const clickDmgMult         = () => (1 + 0.1 * lv('2')) * (1 + getKillsDmgBonus());
 export const frontSweepChance     = () => Math.min(1, 0.1 * lv('3'));
-export const deadlyPrecisionChance   = () => lv('4') > 0 ? (9 + lv('4')) / 100 : 0;
-export const deadlyPrecisionDuration = () => (4500 + 500 * lv('4'));  // ms
+export const deadlyPrecisionChance   = () => lv('4') > 0 ? ((9 + lv('4')) / 100 + getDPChanceAch()) : getDPChanceAch();
+export const deadlyPrecisionDuration = () => (4500 + 500 * lv('4')) + getDPDurationAch();  // ms
 export function growingRageBonus() {
   const n = lv('5');
   if (n === 0) return 0;
   const stacks = Math.floor((player.totalClicks || 0) / 10000);
   return Math.min(n * 0.1, n * 0.001 * stacks);
 }
-export const groundshakerChance = () => 0.01 * lv('6');
+export const groundshakerChance = () => 0.01 * lv('6') + getGroundshakerChanceAch();
 
 // â”€â”€ Summon & Magic (skills 7â€“12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const archerEnabled    = () => lv('7') > 0;
 export const archerCooldown   = () => Math.max(300, Math.round((800 - 50 * lv('7')) * (1 - getSwiftnessCDR())));
-export const archerDmgPct     = () => (50 + 5 * lv('8')) / 100;
+export const archerDmgPct     = () => ((50 + 5 * lv('8')) / 100) * (1 + getKillsDmgBonus());
 export const archerMaxSprite  = () => lv('8') >= 10;
 
 export const fireballEnabled  = () => lv('9') > 0;
-export const fireballDmgPct   = () => (25 + 2.5 * lv('9')) / 100;
-export const fireballCooldown = () => Math.max(5000, 10000 - 500 * lv('10'));
-export const hellsCoreChance  = () => 0.01 * lv('11');
+export const fireballDmgPct   = () => (25 + 2.5 * lv('9')) / 100 + getFireballDmgAch();
+export const fireballCooldown = () => Math.max(5000, 10000 - 500 * lv('10') - getFireballCooldownAch());
+export const hellsCoreChance  = () => 0.01 * lv('11') + getHellsCoreChanceAch();
 
 export const suddenDeathEnabled = () => lv('12') > 0;
 export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12'));
@@ -214,7 +220,7 @@ export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12'))
 // â”€â”€ Economy (skills 13â€“18) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const goldMult = () => {
   const n = lv('13');
-  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWealthBonus();
+  return 1 + (n > 0 ? (10 + n) / 100 : 0) + getWealthBonus() + getGoldAchievementBonus();
 };
 export const expMult = () => {
   const n = lv('14');
@@ -222,16 +228,16 @@ export const expMult = () => {
 };
 export const materialDropMult = () => {
   const n = lv('15');
-  return 1 + (n > 0 ? (5 + n) / 100 : 0);
+  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getMaterialDropAch();
 };
 export const potionDurationMult = () => {
   const n = lv('16');
-  return 1 + (n > 0 ? (5 + n) / 100 : 0);
+  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getPotionDurationAchBonus();
 };
 export const bossSpawnBonus = () => {
   const n = lv('17');
   return {
-    boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus(),
+    boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus() + getBossSpawnAch(),
     uber: getDangerUberBonus(),
   };
 };

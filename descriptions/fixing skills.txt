@@ -4,23 +4,19 @@
 
 -------
 
-- fix it so i couldn't mark (like "grab" highlighting blue) the right top stats overlay (similarly like we did with monsters and summon)
-- can we verify the boss spawn rates and maximal values occurring from upgrades? it seems like they spawn very frequently
-- please temporarily increase the chest drop rate 5x for testing
-- can you verify how the chests were implemented? The way I wanted it to work is: when monsters (or boss/uber boss dies), there is a chest roll. if the roll is successful, level-appropriate chest appears in the place where monster died. only once chest can be visible on the screen at the given time (same like boss/uber boss). after i open the chest by clicking it, the looted item appears "SOMEWHERE" (maybe we could add loot panel on the right from the battle screen) where I can decide to use it. Loot of the given type should stack.
+- in the bottom console - can we add information about "RNG" skill rolls (e.g. after GFB is casted there is a roll if it's going to trigger hellcore or when the boss appears there is an RNG for sudden death and so on.
+- please add tooltips for all loot from the chests - the player should be able to read a short description what to expect
+- there is a bug related to using LMM/HMM/SD runes that drop as "3x" - the idea is that the player should be able to use it 3 times (each time consuming 1 stack), not that it should fire 3 times at the same time. Also, looting multiple items of the same type should allow stacking (so you could have up to 1000 SD, HMM, LMM, 1000 exp gems and so on)
 
 
 
+
+--- ladder and non-ladder ?
 
 -- remember to restore the original values on chest drops
 
 - weapons should have slightly less steep curve
-- add loot descriptions - tooltips when you hover
-- SD should be working like LMM/HMM just on bosses - meaning, you can't use it it there is no boss
-- please add  slower and more visible animations to LMM/HMM (use /effects/heavy_magic_missile.gif) and SD (use sudden_death.gif) to make it more visibile to the player what actually happens
-- can the game long on the bottom also show the successfull rols like gfb triggering hell's core or groundshaker success full?
-- minotaur hunter is not moving and minotaur is - can they both be moving (i mean the gif animation on the loop in the same place)
-- skills should be showing current bonus / next level bonus / max bonus at level 10 and initial bonus instead of current bonus if there are no points given
+
  
 - stamina (clicks)
 

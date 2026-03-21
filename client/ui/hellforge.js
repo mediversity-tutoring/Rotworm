@@ -32,9 +32,11 @@ export function buildHellForge() {
   panel.addEventListener('click', e => e.stopPropagation());
 }
 
-export function refreshHellForge() {
-  if (!_open) return;
-  const body = document.getElementById('hf-body');
+/**
+ * Render Hell Forge content into any container element.
+ * Used by both the standalone panel and the backpack-integrated tab.
+ */
+export function renderHellForgeBody(body) {
   if (!body) return;
 
   const tokens     = player.hellTokens    ?? 0;
@@ -86,12 +88,17 @@ export function refreshHellForge() {
     ${spRows}
   `;
 
-  document.getElementById('hf-btn-key')?.addEventListener('click', () => {
-    if (forgeHellKey()) { refreshHellForge(); saveNow(true); }
+  body.querySelector('#hf-btn-key')?.addEventListener('click', () => {
+    if (forgeHellKey()) { renderHellForgeBody(body); saveNow(true); }
   });
-  document.getElementById('hf-btn-sp')?.addEventListener('click', () => {
-    if (buyHellForgeSp()) { refreshHellForge(); saveNow(true); }
+  body.querySelector('#hf-btn-sp')?.addEventListener('click', () => {
+    if (buyHellForgeSp()) { renderHellForgeBody(body); saveNow(true); }
   });
+}
+
+export function refreshHellForge() {
+  if (!_open) return;
+  renderHellForgeBody(document.getElementById('hf-body'));
 }
 
 export function toggleHellForge(force) {

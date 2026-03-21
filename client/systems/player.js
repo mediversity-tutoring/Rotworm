@@ -58,7 +58,9 @@ export const player = {
   hellForgeSp:          0,
   respecSp:             0,
   deadlyPrecisionUntil: 0,
-  lootInventory:        [],  // [{ id, label, sprite, count }]
+  lootInventory:        [],  // [{ id, label, sprite, count, desc }]
+  achievements:         new Set(),  // Set of unlocked achievement IDs
+  potionsCrafted:       0,   // lifetime potion craft count (for alchemy achievements)
 };
 
 export function getWeapon() {
@@ -131,9 +133,20 @@ export function gainHellToken() {
 
 /** Add a loot item to the player's loot inventory (stacks by id). */
 export function gainLootItem(item) {
-  const existing = player.lootInventory.find(e => e.id === item.id);
-  if (existing) existing.count++;
-  else          player.lootInventory.push({ id: item.id, label: item.label, sprite: item.sprite ?? null, count: 1 });
+  const canonId    = item.stackAs    ?? item.id;
+  const canonCount = item.stackCount ?? 1;
+  const existing = player.lootInventory.find(e => e.id === canonId);
+  if (existing) {
+    existing.count = Math.min(1000, existing.count + canonCount);
+  } else {
+    player.lootInventory.push({
+      id:     canonId,
+      label:  item.stackLabel ?? item.label,
+      sprite: item.sprite     ?? null,
+      desc:   item.stackDesc  ?? item.desc ?? null,
+      count:  canonCount,
+    });
+  }
 }
 
 /** Remove one of a loot item from inventory. Returns false if not found. */
@@ -177,6 +190,8 @@ export function loadState(state) {
   player.respecSp             = state.respecSp            ?? 0;
   player.deadlyPrecisionUntil = 0;  // never persisted
   player.lootInventory = Array.isArray(state.lootInventory) ? state.lootInventory : [];
+  player.achievements  = new Set(Array.isArray(state.achievements) ? state.achievements : []);
+  player.potionsCrafted = state.potionsCrafted ?? 0;
 }
 
 export function getSerializable() {
@@ -203,6 +218,8 @@ export function getSerializable() {
     totalBossKills:   player.totalBossKills   ?? 0,
     totalUberKills:   player.totalUberKills   ?? 0,
     lootInventory:    player.lootInventory    ?? [],
+    achievements:     [...(player.achievements ?? [])],
+    potionsCrafted:   player.potionsCrafted   ?? 0,
   };
 }
 
@@ -226,6 +243,8 @@ export function resetProgress() {
   player.totalClicks     = 0;
   player.lootInventory   = [];
   _pendingActions        = [];
+  player.achievements    = new Set();
+  player.potionsCrafted  = 0;
 }
 
 /**

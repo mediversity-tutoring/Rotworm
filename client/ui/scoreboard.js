@@ -7,6 +7,16 @@
  */
 
 import { player, fmt } from '../systems/player.js';
+import {
+  manualAttackCooldown, clickDmgMult, frontSweepChance,
+  deadlyPrecisionChance, deadlyPrecisionDuration, groundshakerChance,
+  archerEnabled, archerCooldown, archerDmgPct,
+  fireballEnabled, fireballDmgPct, fireballCooldown, hellsCoreChance,
+  suddenDeathEnabled, suddenDeathChance,
+  goldMult, expMult, materialDropMult, potionDurationMult,
+  bossSpawnBonus, hellTokenDropEnabled, hellTokenDropChances,
+} from '../systems/skills.js';
+import { getSwiftnessCDR } from '../systems/potions.js';
 
 // ── Session tracking ──────────────────────────────────────────────────────────
 let _sessionStart      = 0;
@@ -178,6 +188,58 @@ async function _renderScoreboard() {
   `;
 }
 
+// ── Bonus section helper ──────────────────────────────────────────────────────
+function _bRow(label, value) {
+  return `<div class="sc-stat-row"><span class="sc-stat-label">${label}</span><span class="sc-stat-val">${value}</span></div>`;
+}
+
+function _buildBonusSection() {
+  const rows = [];
+  const slv  = id => (player.skillLevels?.[id] ?? 0);
+
+  const cdr = getSwiftnessCDR();
+  if (cdr > 0) rows.push(_bRow('⚗ Swiftness (potion)', `−${Math.round(cdr * 100)}% all CDs`));
+
+  if (slv('1') > 0 || cdr > 0) rows.push(_bRow('M1 Click speed',     `${manualAttackCooldown()}ms CD`));
+  if (slv('2') > 0)             rows.push(_bRow('M2 Click DMG',        `+${Math.round((clickDmgMult() - 1) * 100)}%`));
+  if (slv('3') > 0)             rows.push(_bRow('M3 Front Sweep',      `${Math.round(frontSweepChance() * 100)}% chance`));
+  if (slv('4') > 0)             rows.push(_bRow('M4 Deadly Precision', `${Math.round(deadlyPrecisionChance() * 100)}% chance · ${(deadlyPrecisionDuration() / 1000).toFixed(1)}s`));
+  if (slv('6') > 0)             rows.push(_bRow('M6 Groundshaker',     `${Math.round(groundshakerChance() * 100)}% chance`));
+
+  if (archerEnabled()) {
+    rows.push(_bRow('B1 Archer speed', `${archerCooldown()}ms CD`));
+    rows.push(_bRow('B1 Archer DMG',   `${Math.round(archerDmgPct() * 100)}% base`));
+  }
+  if (fireballEnabled()) {
+    rows.push(_bRow('B2 Fireball DMG', `+${Math.round(fireballDmgPct() * 100)}%`));
+    rows.push(_bRow('B2 Fireball CD',  `${(fireballCooldown() / 1000).toFixed(1)}s`));
+  }
+  if (slv('11') > 0)         rows.push(_bRow("B3 Hell's Core",  `${Math.round(hellsCoreChance() * 100)}% chance`));
+  if (suddenDeathEnabled())  rows.push(_bRow('B4 Sudden Death', `${(suddenDeathChance() * 100).toFixed(1)}% passive`));
+
+  const gm = goldMult();
+  const em = expMult();
+  if (gm > 1.001) rows.push(_bRow('E1 Gold mult',    `×${gm.toFixed(2)}`));
+  if (em > 1.001) rows.push(_bRow('E2 EXP mult',     `×${em.toFixed(2)}`));
+  if (slv('15') > 0) rows.push(_bRow('E3 Drop rate', `×${materialDropMult().toFixed(2)}`));
+  if (slv('16') > 0) rows.push(_bRow('E4 Potion dur',`×${potionDurationMult().toFixed(2)}`));
+
+  const bsp = bossSpawnBonus();
+  if (bsp.boss > 0.0001 || bsp.uber > 0.0001) {
+    rows.push(_bRow('E5 Boss spawn', `+${(bsp.boss * 100).toFixed(2)}pp boss / +${(bsp.uber * 100).toFixed(2)}pp uber`));
+  }
+  if (hellTokenDropEnabled()) {
+    const htc = hellTokenDropChances();
+    rows.push(_bRow('E6 Hell Tokens', `${Math.round(htc.boss * 100)}% boss · ${Math.round(htc.uber * 100)}% uber`));
+  }
+
+  if (rows.length === 0) {
+    rows.push('<div class="sc-stat-row"><span class="sc-stat-label" style="color:#777">Level up skills to see bonuses here!</span></div>');
+  }
+
+  return rows.join('\n      ');
+}
+
 // ── My Stats tab ──────────────────────────────────────────────────────────────
 function _renderStats() {
   const body = document.getElementById('sc-body');
@@ -219,6 +281,10 @@ function _renderStats() {
       <div class="sc-stat-row"><span class="sc-stat-label">Hell Tokens</span><span class="sc-stat-val">${fmt(player.hellTokens ?? 0)} 🔑</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Hell Forge SP</span><span class="sc-stat-val">${fmt(player.hellForgeSp ?? 0)} / 5</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Respec SP</span><span class="sc-stat-val">${fmt(player.respecSp ?? 0)}</span></div>
+    </div>
+    <div class="sc-stats-section">
+      <div class="sc-stats-title">Active Bonuses</div>
+      ${_buildBonusSection()}
     </div>
   `;
 }
