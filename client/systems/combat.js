@@ -92,6 +92,18 @@ export function tryAttack(monster, allMonsters = []) {
 }
 
 /**
+ * Exported reward processor for rune-based instakills (LMM, HMM, explosion, passive SD).
+ * Identical to _killReward — call AFTER takeDamage(m.hp) confirms the kill.
+ * Returns { gold, exp, essence, core, chest, hellToken }.
+ */
+export function processKillReward(m) {
+  const r = _killReward(m);
+  const hellToken = r._hellToken;
+  delete r._hellToken;
+  return { ...r, hellToken };
+}
+
+/**
  * Instakill a monster (for Sudden Death rune) and collect full rewards.
  * Returns the reward object (chest, gold, exp, etc.) or null if already dead.
  */

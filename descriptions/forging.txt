@@ -1,0 +1,89 @@
+Forging is supposed to give the player ability to permanently upgrade their damage. The player is able to make the upgrades by visiting Crafting --> Forge
+First, the player must unlock the upgrade slots
+There are 3 upgrade slots that can be unlocked
+1) Flat damage (red) - requires iron ore (/loot -> iron_ore.gif) 
+2) Max % damage (purple) - requires soul orb
+3) Economy (gold/yellow) - requires magic sulphur
+
+Drops of these materials:
+
+Only from bosses and uber bosses
+It's entirely separate from the essence drops
+Base chance for the drop is 3% for bosses and 5% for uber bosses - these chances are influenced by relevant upgrades/achievements, each type of material has the same 33.33% chance to drop
+
+Also, unlocking a point requires using a boss core and gold
+Level 1 - 1 boss core - 25.000 gold
+Level 2 - 2 boss core - 50.000 gold
+Level 3 - 3 boss core - 100.000 gold
+Level 4 - 4 boss core - 150.000 gold
+Level 5 - 5 boss core - 250.000 gold
+Level 6 - 6 boss core + 1 uber boss core - 500.000 gold
+Level 7 - 7 boss core + 3 uber boss core - 1.000.000 gold
+Level 8 - 8 boss core + 4 uber boss core - 10.000.000 gold
+Level 8 - 9 boss core + 5 uber boss core - 100.000.000 gold
+Level 10 - 10 boss core + 6 uber boss core - 1.000.000.000 gold
+
+Flat damage gives +min +max damage that applies to:
+- manual clicks
+- minotaur archer's damage
+
+Progress is not cumulative, each point's value replaces the previous point's value. Also, these +min +max are added to the calculation BEFORE any % multipliers apply (e.g. minotaur damage we should calculate weapon damage + flat damage bonuses + % damage from various modifiers)
+
+Level / + min / + max damage / cost (number of iron ore to be used to unlock)
+1 / +1 / +1 / 10
+2 / +3 / +3 / 20
+3 / +5 / +5 / 50
+4 / +10 / +10 / 100
+5 / +15 / +15 / 200
+6 / +25 / +25 / 500
+7 / +30 / +30 / 1000
+8 / +40 / +40 / 5000
+9 / +50 / +50 / 10000
+10 / +100 / +100 / 50000
+
+Max % damage gives +% damage that applies to:
+- crushing blow
+- great fireball
+- hell's core (boosts chance, not damage)
+- deadly precision
+- groundshaker (boosts chance, not damage)
+- sudden death (boosts chance, not damage)
+
+
+Progress is not cumulative, each point's value replaces the previous point's value
+
+Level / crushing blow bonus / great fireball dmg bonus / hell's core chance bonus / deadly precision bonus / groundshaker bonus  / sudden death bonus / cost (number of soul orbs to unlock)
+1 / +2% / +0.5% / +0.5% / +1% / +0.5% / 0.5% / 10
+2 / +3% / +1% / +0.5% / +1.5% / +0.5% / 0.5% / 20
+3 / +4% / +1.5% / +1% / +2% / +1% / +1% / 50
+4 / +5% / +2% / +1% / +2.5% / +1% /  +1% /  100
+5 / +6% / +2.5% / +1.5% / +3% / +1.5% / +1.5% /  200
+6 / +7% / +3% / +1.5% / +3.5% / +1.5% / +1.5% /  500
+7 / +8% / +3.5% / +2% / +4% / +2% / +2% /  1000
+8 / +9% / +4% / +2% / +4.5% / +2% / +2% /  5000
+9 / +10% / +4.5% / +2.5% / +5% / +2.5% / +2.5% /  10000
+10 / +11% / +5% / +3% / +6% / +3% / +3% / 50000
+
+Economy applies to:
+- gold gain
+- exp gain
+- boss spawn chance
+- essence drop 
+- potions duration
+Progress is not cumulative, each point's value replaces the previous point's value
+
+
+Level / gold gain bonus / exp gain bonus / boss spawn chance bonus / essence drop bonus / potion duration / cost (sulphur)
+1 / +2% / +0.5% / +0.5% / +1% / +0.5% / 0.5% / 10
+2 / +3% / +1% / +0.5% / +1.5% / +0.5% / 0.5% / 20
+3 / +4% / +1.5% / +1% / +2% / +1% / +1% / 50
+4 / +5% / +2% / +1% / +2.5% / +1% /  +1% /  100
+5 / +6% / +2.5% / +1.5% / +3% / +1.5% / +1.5% /  200
+6 / +7% / +3% / +1.5% / +3.5% / +1.5% / +1.5% /  500
+7 / +8% / +3.5% / +2% / +4% / +2% / +2% /  1000
+8 / +9% / +4% / +2% / +4.5% / +2% / +2% /  5000
+9 / +10% / +4.5% / +2.5% / +5% / +2.5% / +2.5% /  10000
+10 / +11% / +5% / +3% / +6% / +3% / +3% / 50000
+
+
+Please remember about precise descriptions in tooltips

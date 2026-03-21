@@ -100,8 +100,8 @@ export const ACHIEVEMENTS = [
     id: 'magic_unlock', displayId: 12, name: 'Are you a Wizard?',
     req: { type: 'treeUnlocked', tree: 'magic' },
     tier: 'magic',
-    benefit: 'Fireball -1s cooldown, +10% DMG',
-    benefitShort: 'Fireball -1s CD, +10% DMG',
+    benefit: 'Fireball -1s cooldown, +5% DMG',
+    benefitShort: 'Fireball -1s CD, +5% DMG',
   },
   {
     id: 'magic_max', displayId: 13, name: 'Tell me where is Gandalf',

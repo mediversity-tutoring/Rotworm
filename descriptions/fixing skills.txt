@@ -1,21 +1,31 @@
 
 
+stop showing unlocked achievements every time player loads the game
+change achievement Are you a Wizard?	Unlock all skills from the Summons & Magic tree 	Your Fireball gets an additional -1 s cooldown and + 5% damage (instead of 10%)
+Hell's Core does not necessary "OBLITARE" the opponents - write "X monsters damaged" instead
+verify essence drop rate and probability of given essences vs new_essence_drop.txt - also - are essence drops and chest drops simulated / calculated during offline game? they SHOULD BE DEFINITELY! It would also be good to have a loot report after coming back from afk/idle - how many essences gathered, chest opened, what was picked up from the chests
+- hell's core should damage entire screen - all monsters - except for bosses, not act in typical gfb range
+- weapons change - please see the NEW WEAPONS - Arkusz1 file
+- please review forging.txt and implement
+- check bosses hp scaling - they should have 10x hp and 10x exp for boss and 20x / 20x for uber boss.
+- there is an big issue: exp gems and gold pouches are rolled back by the anti-cheat system if someone loots X of them and uses in short time
+- reported bug: killing monster with HMM and LMM does not give exp and gold, please make sure that it does (same goes for all other spells either from skills or from consumables)
+- 
+
+
+is the game to have on GPU? 
+
 
 
 -------
 
-- in the bottom console - can we add information about "RNG" skill rolls (e.g. after GFB is casted there is a roll if it's going to trigger hellcore or when the boss appears there is an RNG for sudden death and so on.
-- please add tooltips for all loot from the chests - the player should be able to read a short description what to expect
-- there is a bug related to using LMM/HMM/SD runes that drop as "3x" - the idea is that the player should be able to use it 3 times (each time consuming 1 stack), not that it should fire 3 times at the same time. Also, looting multiple items of the same type should allow stacking (so you could have up to 1000 SD, HMM, LMM, 1000 exp gems and so on)
 
 
 
-
---- ladder and non-ladder ?
+--- 
 
 -- remember to restore the original values on chest drops
 
-- weapons should have slightly less steep curve
 
  
 - stamina (clicks)

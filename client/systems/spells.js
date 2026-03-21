@@ -104,7 +104,7 @@ export function tickFireball(aliveMonsters) {
     hits.push({ m, dmg, killed: !m.alive, reward });
   });
 
-  // â”€ Hell's Core (skill 11): proc chance â†’ nuke ALL alive monsters â”€â”€
+  // ─ Hell's Core (skill 11): proc chance → nuke ALL regular monsters (bosses immune) ──
   if (sk.hellsCoreChance() > 0 && Math.random() < sk.hellsCoreChance()) {
     const w       = getWeapon();
     const wDmg    = (w.minDmg + w.maxDmg) / 2;
@@ -112,7 +112,7 @@ export function tickFireball(aliveMonsters) {
       (center.maxHp * sk.hellsCoreHpPct() + wDmg * 2.5 * sk.hellsCoreWeaponMult())
       * sk.globalDmgMult()
     );
-    aliveMonsters.forEach(m => {
+    aliveMonsters.filter(m => m.type === 'regular').forEach(m => {
       if (!m.alive) return;
       m.takeDamage(coreDmg);
       const reward = m.alive ? null : _processKill(m);

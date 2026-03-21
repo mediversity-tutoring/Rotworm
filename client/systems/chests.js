@@ -6,7 +6,7 @@
  * On opening, a loot item is rolled from a weighted table and applied.
  */
 
-import { player, gainExp, gainGold, gainEssence, gainHellToken } from './player.js';
+import { player, gainExp, gainGold, gainEssence, gainHellToken, addLootGoldReport, addLootExpReport } from './player.js';
 import { CHEST_DROP_DATA, CHEST_LOOT_ITEMS, CHEST_ROLL_TABLES } from '../data/loot.js';
 import { BOARD_W, BOARD_H, totalExpAt } from '../data/config.js';
 
@@ -54,12 +54,12 @@ export function rollChestLoot(chestType) {
 export function applyChestLoot(lootId) {
   const totalExp = totalExpAt(player.level) + player.exp;
   switch (lootId) {
-    case 'exp_gem':    gainExp(Math.max(50, Math.round(totalExp * 0.025)));  return null;
-    case 'gold_pouch': gainGold(100  * player.level);                         return null;
-    case 'lg_exp':     gainExp(Math.max(50, Math.round(totalExp * 0.035)));  return null;
-    case 'lg_gold':    gainGold(500  * player.level);                         return null;
-    case 'ult_exp':    gainExp(Math.max(50, Math.round(totalExp * 0.050)));  return null;
-    case 'ult_gold':   gainGold(1000 * player.level);                         return null;
+    case 'exp_gem': { const e = Math.max(50, Math.round(totalExp * 0.025)); gainExp(e);   addLootExpReport(e);  return null; }
+    case 'gold_pouch': { const g = 100  * player.level; gainGold(g);  addLootGoldReport(g); return null; }
+    case 'lg_exp':  { const e = Math.max(50, Math.round(totalExp * 0.035)); gainExp(e);   addLootExpReport(e);  return null; }
+    case 'lg_gold': { const g = 500  * player.level; gainGold(g);  addLootGoldReport(g); return null; }
+    case 'ult_exp': { const e = Math.max(50, Math.round(totalExp * 0.050)); gainExp(e);   addLootExpReport(e);  return null; }
+    case 'ult_gold': { const g = 1000 * player.level; gainGold(g); addLootGoldReport(g); return null; }
     case 'lmm':        return { rune: 'lmm',       count: 1 };
     case 'hmm1':       return { rune: 'hmm',       count: 1 };
     case 'hmm3':       return { rune: 'hmm',       count: 3 };

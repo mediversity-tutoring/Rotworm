@@ -95,8 +95,8 @@ export function getPotionDurationAchBonus() {
 /** Fireball cooldown reduction from magic_unlock (-1000ms). Returns ms to subtract. */
 export function getFireballCooldownAch() { return _has('magic_unlock') ? 1000 : 0; }
 
-/** Fireball damage bonus from magic_unlock (+10%). Returns 0.10 or 0. */
-export function getFireballDmgAch()      { return _has('magic_unlock') ? 0.10 : 0; }
+/** Fireball damage bonus from magic_unlock (+5%). Returns 0.05 or 0. */
+export function getFireballDmgAch()      { return _has('magic_unlock') ? 0.05 : 0; }
 
 /** Hell's Core extra chance from magic_max (+5%). Returns 0.05 or 0. */
 export function getHellsCoreChanceAch()  { return _has('magic_max') ? 0.05 : 0; }

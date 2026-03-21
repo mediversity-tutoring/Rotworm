@@ -218,6 +218,13 @@ def init_db():
     except Exception as e:
         print(f'[init_db] ladder column already exists: {e}', flush=True)
 
+    # Persist unlocked achievements (list of achievement IDs)
+    try:
+        execute("ALTER TABLE player_state ADD COLUMN achievements TEXT DEFAULT '[]'")
+        print('[init_db] Added achievements column', flush=True)
+    except Exception as e:
+        print(f'[init_db] achievements column already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

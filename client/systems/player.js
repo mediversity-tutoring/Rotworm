@@ -1,7 +1,9 @@
 import { WEAPONS, AREAS, expForLevel, totalExpAt } from '../data/config.js';
 
 // ── Pending action queue (cleared after each successful save) ──────────
-let _pendingActions = [];
+let _pendingActions  = [];
+let _lootGoldGained  = 0;  // gold earned from loot items since last save
+let _lootExpGained   = 0;  // exp earned from loot items since last save
 
 /** Queue a purchase/upgrade action to be sent on the next save. */
 export function queueAction(action) {
@@ -11,7 +13,13 @@ export function queueAction(action) {
 /** Called by save.js after a successful server save to clear the queue. */
 export function clearSaveState() {
   _pendingActions = [];
+  _lootGoldGained = 0;
+  _lootExpGained  = 0;
 }
+
+/** Track gold/exp gained from loot-item usage (for anti-cheat ceiling). */
+export function addLootGoldReport(n) { _lootGoldGained += n; }
+export function addLootExpReport(n)  { _lootExpGained  += n; }
 
 export const settings = {
   showDmg:   true,
@@ -222,6 +230,8 @@ export function getSerializable() {
     lootInventory:    player.lootInventory    ?? [],
     achievements:     [...(player.achievements ?? [])],
     potionsCrafted:   player.potionsCrafted   ?? 0,
+    lootGoldGained:   _lootGoldGained,
+    lootExpGained:    _lootExpGained,
   };
 }
 

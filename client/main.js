@@ -4,7 +4,7 @@
 
 import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
 import { Monster }                                           from './systems/monster.js';
-import { tryAttack, applySuddenDeath }                        from './systems/combat.js';
+import { tryAttack, applySuddenDeath, processKillReward } from './systems/combat.js';
 import { loadState, player, resetProgress, gainExp,
          settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback,
@@ -254,7 +254,16 @@ async function init() {
           const tgt = regulars[Math.floor(Math.random() * regulars.length)];
           tgt.takeDamage(tgt.hp);
           _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
-          spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
+          if (!tgt.alive) {
+            const r = processKillReward(tgt);
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4,  '❄ LMM!',         '#88ccff');
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 18, `+${r.exp} exp`,   'var(--exp-color)');
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 32, `+${r.gold} gp`,   'var(--gold-color)');
+            if (r.essence) spawnFloater(tgt.x + tgt.size / 2, tgt.y - 46, `+1 ${r.essence}`, '#c8c8c8');
+            if (r.chest)   _spawnChest(r.chest, tgt.x + tgt.size / 2, tgt.y);
+          } else {
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
+          }
         }
       } else if (action.rune === 'hmm') {
         const targets = alive.filter(m => m.alive && m.type === 'regular').slice();
@@ -266,13 +275,30 @@ async function init() {
           const tgt = targets.splice(idx, 1)[0];
           tgt.takeDamage(tgt.hp);
           _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
-          spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
+          if (!tgt.alive) {
+            const r = processKillReward(tgt);
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4,  '💥 HMM!',         '#88ccff');
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 18, `+${r.exp} exp`,   'var(--exp-color)');
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 32, `+${r.gold} gp`,   'var(--gold-color)');
+            if (r.essence) spawnFloater(tgt.x + tgt.size / 2, tgt.y - 46, `+1 ${r.essence}`, '#c8c8c8');
+            if (r.chest)   _spawnChest(r.chest, tgt.x + tgt.size / 2, tgt.y);
+          } else {
+            spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
+          }
         }
       } else if (action.rune === 'explosion') {
         spawnExplosionOverlay();
         regular.forEach(m => {
           m.takeDamage(m.hp);
-          spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
+          if (!m.alive) {
+            const r = processKillReward(m);
+            spawnFloater(m.x + m.size / 2, m.y - 4,  '💥 EXPLOSION!', '#ff6600');
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${r.exp} exp`,  'var(--exp-color)');
+            spawnFloater(m.x + m.size / 2, m.y - 32, `+${r.gold} gp`,  'var(--gold-color)');
+            if (r.chest) _spawnChest(r.chest, m.x + m.size / 2, m.y);
+          } else {
+            spawnFloater(m.x + m.size / 2, m.y - 4, '💥 EXPLOSION!', '#ff6600');
+          }
         });
       } else if (action.rune === 'sd') {
         player.pendingSDRunes = (player.pendingSDRunes || 0) + action.count;
@@ -596,6 +622,14 @@ async function init() {
             m.takeDamage(m.hp);  // instant kill
             spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
             logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
+            if (!m.alive) {
+              const r = processKillReward(m);
+              spawnFloater(m.x + m.size / 2, m.y - 18, `+${r.exp} exp`,  'var(--exp-color)');
+              spawnFloater(m.x + m.size / 2, m.y - 32, `+${r.gold} gp`,  'var(--gold-color)');
+              if (r.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${r.essence}`, '#c8c8c8');
+              if (r.chest)   _spawnChest(r.chest, m.x + m.size / 2, m.y);
+              if (r.hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+            }
           } else {
             const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
             const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
@@ -780,7 +814,7 @@ async function init() {
         if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       });
       if (hellsCoreCount > 0) {
-        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} obliterated!`, '#aa00ff');
+        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} damaged!`, '#aa00ff');
       }
     }
   }

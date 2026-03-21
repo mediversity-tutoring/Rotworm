@@ -130,36 +130,36 @@ _POTION_CLOCK_TOLERANCE =      90_000      # 90 000 ms
 GAIN_TOLERANCE = 20
 
 _WEAPONS = [
-    {'level': 1,   'cost': 0,          'minDmg': 3,   'maxDmg': 8   },
-    {'level': 2,   'cost': 50,         'minDmg': 5,   'maxDmg': 10  },
-    {'level': 4,   'cost': 200,        'minDmg': 7,   'maxDmg': 12  },
-    {'level': 5,   'cost': 500,        'minDmg': 9,   'maxDmg': 14  },
-    {'level': 7,   'cost': 1000,       'minDmg': 11,  'maxDmg': 16  },
-    {'level': 10,  'cost': 2500,       'minDmg': 13,  'maxDmg': 18  },
-    {'level': 12,  'cost': 5000,       'minDmg': 15,  'maxDmg': 22  },
-    {'level': 14,  'cost': 10000,      'minDmg': 18,  'maxDmg': 25  },
-    {'level': 17,  'cost': 20000,      'minDmg': 20,  'maxDmg': 27  },
-    {'level': 20,  'cost': 50000,      'minDmg': 22,  'maxDmg': 30  },
-    {'level': 25,  'cost': 100000,     'minDmg': 25,  'maxDmg': 35  },
-    {'level': 30,  'cost': 150000,     'minDmg': 30,  'maxDmg': 40  },
-    {'level': 35,  'cost': 200000,     'minDmg': 40,  'maxDmg': 55  },
-    {'level': 40,  'cost': 500000,     'minDmg': 55,  'maxDmg': 70  },
-    {'level': 50,  'cost': 1000000,    'minDmg': 70,  'maxDmg': 100 },
-    {'level': 60,  'cost': 2500000,    'minDmg': 85,  'maxDmg': 120 },
-    {'level': 70,  'cost': 5000000,    'minDmg': 100, 'maxDmg': 140 },
-    {'level': 80,  'cost': 10000000,   'minDmg': 120, 'maxDmg': 170 },
-    {'level': 90,  'cost': 20000000,   'minDmg': 140, 'maxDmg': 200 },
-    {'level': 100, 'cost': 35000000,   'minDmg': 160, 'maxDmg': 230 },
-    {'level': 120, 'cost': 50000000,   'minDmg': 190, 'maxDmg': 270 },
-    {'level': 130, 'cost': 75000000,   'minDmg': 220, 'maxDmg': 310 },
-    {'level': 150, 'cost': 100000000,  'minDmg': 260, 'maxDmg': 360 },
-    {'level': 175, 'cost': 150000000,  'minDmg': 300, 'maxDmg': 420 },
-    {'level': 200, 'cost': 200000000,  'minDmg': 350, 'maxDmg': 500 },
-    {'level': 220, 'cost': 300000000,  'minDmg': 420, 'maxDmg': 600 },
-    {'level': 240, 'cost': 500000000,  'minDmg': 500, 'maxDmg': 720 },
-    {'level': 250, 'cost': 750000000,  'minDmg': 600, 'maxDmg': 850 },
-    {'level': 275, 'cost': 1000000000, 'minDmg': 700, 'maxDmg': 1000},
-    {'level': 300, 'cost': 2500000000, 'minDmg': 900, 'maxDmg': 1300},
+    {'level': 1,   'cost': 0,           'minDmg': 3,   'maxDmg': 7   },
+    {'level': 2,   'cost': 50,          'minDmg': 6,   'maxDmg': 10  },
+    {'level': 4,   'cost': 100,         'minDmg': 7,   'maxDmg': 16  },
+    {'level': 5,   'cost': 200,         'minDmg': 12,  'maxDmg': 17  },
+    {'level': 7,   'cost': 300,         'minDmg': 11,  'maxDmg': 25  },
+    {'level': 10,  'cost': 500,         'minDmg': 14,  'maxDmg': 28  },
+    {'level': 12,  'cost': 1000,        'minDmg': 15,  'maxDmg': 34  },
+    {'level': 14,  'cost': 2500,        'minDmg': 18,  'maxDmg': 37  },
+    {'level': 17,  'cost': 5000,        'minDmg': 25,  'maxDmg': 37  },
+    {'level': 20,  'cost': 10000,       'minDmg': 28,  'maxDmg': 40  },
+    {'level': 25,  'cost': 17500,       'minDmg': 36,  'maxDmg': 75  },
+    {'level': 30,  'cost': 30000,       'minDmg': 62,  'maxDmg': 92  },
+    {'level': 35,  'cost': 50000,       'minDmg': 60,  'maxDmg': 137 },
+    {'level': 40,  'cost': 100000,      'minDmg': 78,  'maxDmg': 162 },
+    {'level': 50,  'cost': 250000,      'minDmg': 85,  'maxDmg': 198 },
+    {'level': 60,  'cost': 750000,      'minDmg': 125, 'maxDmg': 200 },
+    {'level': 70,  'cost': 1500000,     'minDmg': 120, 'maxDmg': 248 },
+    {'level': 80,  'cost': 2500000,     'minDmg': 120, 'maxDmg': 290 },
+    {'level': 90,  'cost': 5000000,     'minDmg': 135, 'maxDmg': 317 },
+    {'level': 100, 'cost': 10000000,    'minDmg': 200, 'maxDmg': 294 },
+    {'level': 120, 'cost': 20000000,    'minDmg': 160, 'maxDmg': 376 },
+    {'level': 130, 'cost': 35000000,    'minDmg': 230, 'maxDmg': 348 },
+    {'level': 150, 'cost': 60000000,    'minDmg': 260, 'maxDmg': 360 },
+    {'level': 175, 'cost': 100000000,   'minDmg': 300, 'maxDmg': 546 },
+    {'level': 200, 'cost': 150000000,   'minDmg': 430, 'maxDmg': 642 },
+    {'level': 220, 'cost': 250000000,   'minDmg': 420, 'maxDmg': 878 },
+    {'level': 240, 'cost': 400000000,   'minDmg': 380, 'maxDmg': 1142},
+    {'level': 250, 'cost': 600000000,   'minDmg': 380, 'maxDmg': 1368},
+    {'level': 275, 'cost': 1000000000,  'minDmg': 350, 'maxDmg': 1624},
+    {'level': 300, 'cost': 2500000000,  'minDmg': 900, 'maxDmg': 1300},
 ]
 
 _AREAS = [
@@ -697,6 +697,14 @@ def save():
 
     _gold_ceiling      = prev_gold_for_tolerance + int(_server_gold_gain * GAIN_TOLERANCE) - purchase_cost
     _exp_total_ceiling = prev_total_exp_for_tolerance + int(_server_exp_gain * GAIN_TOLERANCE)
+
+    # Loot items (exp gems, gold pouches) give instant gains client-side.
+    # Add those to the ceilings so they're not rolled back.
+    loot_gold_gained = max(0, min(int(data.get('lootGoldGained', 0)), 10_000_000_000))
+    loot_exp_gained  = max(0, min(int(data.get('lootExpGained',  0)), 10_000_000_000))
+    _gold_ceiling      += loot_gold_gained
+    _exp_total_ceiling += loot_exp_gained
+
     _server_exp_total  = _total_exp_for(level) + exp
 
     # Gold: use whichever is larger (server or client) within the ceiling
@@ -745,6 +753,13 @@ def save():
     else:
         loot_inventory_json = db_loot_inventory
 
+    # ── Accept achievements from client ──────────────────────────────
+    achievements_raw = data.get('achievements', [])
+    if isinstance(achievements_raw, list):
+        achievements_json = json.dumps([str(a)[:64] for a in achievements_raw[:50]])
+    else:
+        achievements_json = '[]'
+
     # ── Write authoritative state to DB ──────────────────────────────
     unlocked_list     = sorted(unlocked_set)
     unlocked_json     = json.dumps(unlocked_list)
@@ -759,8 +774,8 @@ def save():
                  boss_cores, uber_cores, total_kills, total_gold, total_clicks,
                  potions, momentum_mult, last_saved,
                  hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp,
-                 total_boss_kills, total_uber_kills, loot_inventory)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 total_boss_kills, total_uber_kills, loot_inventory, achievements)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -786,14 +801,15 @@ def save():
                 respec_sp        = excluded.respec_sp,
                 total_boss_kills  = excluded.total_boss_kills,
                 total_uber_kills  = excluded.total_uber_kills,
-                loot_inventory    = excluded.loot_inventory
+                loot_inventory    = excluded.loot_inventory,
+                achievements      = excluded.achievements
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
              hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
-             total_boss_kills, total_uber_kills, loot_inventory_json],
+             total_boss_kills, total_uber_kills, loot_inventory_json, achievements_json],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -833,6 +849,7 @@ def save():
             'totalBossKills':  total_boss_kills,
             'totalUberKills':  total_uber_kills,
             'lootInventory':   json.loads(loot_inventory_json),
+            'achievements':    json.loads(achievements_json),
         },
     })
 
@@ -1023,6 +1040,7 @@ def load():
         'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),
         'totalUberKills':  int(row.get('total_uber_kills', 0) or 0),
         'lootInventory':   json.loads(row.get('loot_inventory') or '[]'),
+        'achievements':    json.loads(row.get('achievements') or '[]'),
         'ladder':          session.get('ladder', 1),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
