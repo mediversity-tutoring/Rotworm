@@ -1,4 +1,5 @@
-import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
+import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY,
+         BOSS_SPAWN_CHANCE, UBER_SPAWN_CHANCE } from '../data/config.js';
 import { player } from './player.js';
 import * as sk from './skills.js';
 import { getEffectiveRespawnDelay } from './potions.js';
@@ -6,9 +7,6 @@ import { getEffectiveRespawnDelay } from './potions.js';
 function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
-
-const UBER_CHANCE = 0.01; // 1%  — checked first
-const BOSS_CHANCE = 0.02; // 2%  — checked if uber roll failed
 
 export class Monster {
   constructor() {
@@ -65,8 +63,8 @@ export class Monster {
         this._forceUber = false;
       } else if (!bossAlive) {
         const bonus      = sk.bossSpawnBonus();
-        const uberChance = UBER_CHANCE + bonus.uber;
-        const bossChance = BOSS_CHANCE + bonus.boss;
+        const uberChance = UBER_SPAWN_CHANCE + bonus.uber;
+        const bossChance = BOSS_SPAWN_CHANCE + bonus.boss;
         const roll       = Math.random();
         type = roll < uberChance                   ? 'uber'
              : roll < uberChance + bossChance      ? 'boss'

@@ -635,9 +635,10 @@ async function init() {
       const respawned = m.checkRespawn(bossAlive);
       if (respawned && m.type !== 'regular') {
         bossAlive = true;
-        // Update wrap position to new spawn coords before any check
-        wrap.style.left = `${m.x}px`;
-        wrap.style.top  = `${m.y}px`;
+        // Update wrap position and show briefly so the SD animation lands on a visible monster
+        wrap.style.left    = `${m.x}px`;
+        wrap.style.top     = `${m.y}px`;
+        wrap.style.display = 'block';
         // Skill 12 — Sudden Death: passive proc on boss spawn
         if (suddenDeathEnabled() && Math.random() < suddenDeathChance()) {
           m.takeDamage(m.hp);  // instant kill
@@ -655,7 +656,10 @@ async function init() {
         } else {
           const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
           const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
-          logEvent(`${bossLabel} <b>${m.name}</b> appeared!`, bossColor);
+          const sdNote    = suddenDeathEnabled()
+            ? ` <span style="color:#660022;font-size:0.85em">(SD: ${(suddenDeathChance() * 100).toFixed(1)}% — missed)</span>`
+            : '';
+          logEvent(`${bossLabel} <b>${m.name}</b> appeared!${sdNote}`, bossColor);
         }
       }
       if (!m.alive) { wrap.style.display = 'none'; return; }

@@ -8,10 +8,8 @@
 
 import { player, gainExp, gainGold, gainEssence, gainHellToken, addLootGoldReport, addLootExpReport } from './player.js';
 import { CHEST_DROP_DATA, CHEST_LOOT_ITEMS, CHEST_ROLL_TABLES } from '../data/loot.js';
-import { BOARD_W, BOARD_H, totalExpAt } from '../data/config.js';
-
-// ── TEST MULTIPLIER — remove before release ───────────────────────────────────
-const TEST_CHEST_MULT = 5;
+import { BOARD_W, BOARD_H, totalExpAt, expForLevel,
+         EXP_GEM_FRACTION, LG_EXP_GEM_FRACTION, ULT_EXP_GEM_FRACTION } from '../data/config.js';
 
 // ── Roll chest drop on kill ───────────────────────────────────────────────────
 /**
@@ -24,7 +22,7 @@ export function rollChestDrop(areaIndex, monsterType) {
   if (!data || !data[1]) return null;
   const [baseChance, chestType] = data;
   const mult = monsterType === 'uber' ? 2.0 : monsterType === 'boss' ? 1.25 : 1.0;
-  if (Math.random() >= baseChance * mult * TEST_CHEST_MULT) return null;
+  if (Math.random() >= baseChance * mult) return null;
   return chestType;
 }
 
@@ -52,13 +50,12 @@ export function rollChestLoot(chestType) {
  * @returns {{ rune: string, count: number }|null}  action descriptor, or null if handled
  */
 export function applyChestLoot(lootId) {
-  const totalExp = totalExpAt(player.level) + player.exp;
   switch (lootId) {
-    case 'exp_gem': { const e = Math.max(50, Math.round(totalExp * 0.025)); gainExp(e);   addLootExpReport(e);  return null; }
+    case 'exp_gem':  { const e = Math.max(50, Math.round(expForLevel(player.level) * EXP_GEM_FRACTION));     gainExp(e);   addLootExpReport(e);  return null; }
     case 'gold_pouch': { const g = 100  * player.level; gainGold(g);  addLootGoldReport(g); return null; }
-    case 'lg_exp':  { const e = Math.max(50, Math.round(totalExp * 0.035)); gainExp(e);   addLootExpReport(e);  return null; }
-    case 'lg_gold': { const g = 500  * player.level; gainGold(g);  addLootGoldReport(g); return null; }
-    case 'ult_exp': { const e = Math.max(50, Math.round(totalExp * 0.050)); gainExp(e);   addLootExpReport(e);  return null; }
+    case 'lg_exp':   { const e = Math.max(50, Math.round(expForLevel(player.level) * LG_EXP_GEM_FRACTION));    gainExp(e);   addLootExpReport(e);  return null; }
+    case 'lg_gold':  { const g = 500  * player.level; gainGold(g);  addLootGoldReport(g); return null; }
+    case 'ult_exp':  { const e = Math.max(50, Math.round(expForLevel(player.level) * ULT_EXP_GEM_FRACTION));   gainExp(e);   addLootExpReport(e);  return null; }
     case 'ult_gold': { const g = 1000 * player.level; gainGold(g); addLootGoldReport(g); return null; }
     case 'lmm':        return { rune: 'lmm',       count: 1 };
     case 'hmm1':       return { rune: 'hmm',       count: 1 };

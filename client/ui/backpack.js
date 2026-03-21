@@ -52,20 +52,6 @@ export function buildBackpack() {
       </div>
 
       <div class="bp-section">
-        <div class="bp-section-title">MATERIALS</div>
-        <div class="bp-row">
-          <span class="bp-essence-icon">🔮</span>
-          <span class="bp-essence-label">Boss Core</span>
-          <span class="bp-essence-count" id="bp-core-boss">0</span>
-        </div>
-        <div class="bp-row">
-          <span class="bp-essence-icon">💜</span>
-          <span class="bp-essence-label">Uber Core</span>
-          <span class="bp-essence-count" id="bp-core-uber">0</span>
-        </div>
-      </div>
-
-      <div class="bp-section">
         <div class="bp-section-title">ACTIVE POTIONS</div>
         <div id="bp-active-potions" class="bp-active-potions">
           <span class="bp-none-label">— none active —</span>

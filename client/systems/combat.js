@@ -10,6 +10,7 @@ import { isDoubleDmgActive } from './spells.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 import { rollChestDrop } from './chests.js';
 import { getFlatDmgBonus } from './forge.js';
+import { FORGE_MAT_BOSS_CHANCE, FORGE_MAT_UBER_CHANCE } from '../data/config.js';
 
 /**
  * Handle a manual click on a monster.
@@ -163,7 +164,7 @@ function _killReward(m) {
   // Forge material drop (boss/uber only, 3%/5% chance, equal chance per type)
   let _forgeMaterial = null;
   if (m.type !== 'regular') {
-    const matChance = m.type === 'uber' ? 0.05 : 0.03;
+    const matChance = m.type === 'uber' ? FORGE_MAT_UBER_CHANCE : FORGE_MAT_BOSS_CHANCE;
     if (Math.random() < matChance) {
       const roll = Math.random();
       if (roll < 1 / 3) {

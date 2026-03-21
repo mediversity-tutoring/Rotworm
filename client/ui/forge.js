@@ -28,17 +28,21 @@ export function renderForgeBody(container) {
 }
 
 function _html() {
-  const ore     = getIronOre();
-  const orb     = getSoulOrb();
-  const sulphur = getMagicSulphur();
+  const ore      = getIronOre();
+  const orb      = getSoulOrb();
+  const sulphur  = getMagicSulphur();
+  const bossCores = player.bossCores ?? 0;
+  const uberCores = player.uberCores ?? 0;
 
   return `
     <div class="forge-materials">
       <span>⛏️ <b>${fmt(ore)}</b> Iron Ore</span>
       <span>🫧 <b>${fmt(orb)}</b> Soul Orb</span>
       <span>⚗️ <b>${fmt(sulphur)}</b> Magic Sulphur</span>
+      <span>🔮 <b>${fmt(bossCores)}</b> Boss Core</span>
+      <span>💜 <b>${fmt(uberCores)}</b> Uber Core</span>
     </div>
-    <div class="forge-hint">Materials drop from bosses (3%) and uber bosses (5%)</div>
+    <div class="forge-hint">Forge materials drop from bosses (3%) and uber bosses (5%) · Cores drop at 4% / 2%</div>
     ${_slotHtml('flat',  '🗡️', 'FLAT DAMAGE',   getForgeFlatLevel(), ore,     FORGE_FLAT_DATA)}
     ${_slotHtml('pct',   '🔮', 'MAX % DAMAGE',  getForgePctLevel(),  orb,     FORGE_PCT_DATA)}
     ${_slotHtml('econ',  '💰', 'ECONOMY',       getForgeEconLevel(), sulphur, FORGE_ECON_DATA)}

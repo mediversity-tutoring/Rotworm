@@ -103,3 +103,29 @@ export const WEAPONS = [
   { name: 'Thunder Hammer',   minDmg: 350, maxDmg: 1624, cost: 1000000000,   level: 275, sprite: 'sprites/weapons/thunder_hammer.gif'   },
   { name: 'Magic Longsword',  minDmg: 900, maxDmg: 1300, cost: 2500000000,   level: 300, sprite: 'sprites/weapons/Magic_Longsword.gif'  },
 ];
+
+// ── Gameplay tuning constants ─────────────────────────────────────────────────
+// All key numeric balancing values in one place.
+// Change these to adjust the game without touching game logic code.
+
+// Boss & Uber spawn base chances per monster respawn (before skill bonuses)
+export const BOSS_SPAWN_CHANCE = 0.02;  // 2% base chance
+export const UBER_SPAWN_CHANCE = 0.01;  // 1% base chance (checked first)
+
+// Forge material drop (Iron Ore / Soul Orb / Magic Sulphur) on boss kill
+export const FORGE_MAT_BOSS_CHANCE = 0.03;  // 3% per boss kill
+export const FORGE_MAT_UBER_CHANCE = 0.05;  // 5% per uber boss kill
+
+// Boss Core / Uber Core drop chances
+export const BOSS_CORE_DROP_CHANCE = 0.04;  // 4% per boss or uber kill
+export const UBER_CORE_DROP_CHANCE = 0.02;  // 2% per uber kill (on top of boss core roll)
+
+// Sudden Death passive skill (Skill 12) formula: min(SD_MAX, SD_BASE + SD_PER_LV × skill_level)
+export const SD_BASE_CHANCE   = 0.005;  // 0.5% base before level scaling
+export const SD_CHANCE_PER_LV = 0.005;  // +0.5% per skill level
+export const SD_MAX_CHANCE    = 0.06;   // hard cap at 6%
+
+// Experience Gem rewards — fraction of the XP needed to gain ONE level from current level
+export const EXP_GEM_FRACTION     = 0.15;  // Small exp gem  → 15% of current level's XP
+export const LG_EXP_GEM_FRACTION  = 0.30;  // Large exp gem  → 30%
+export const ULT_EXP_GEM_FRACTION = 0.75;  // Ultimate exp gem → 75%

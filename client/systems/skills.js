@@ -15,6 +15,7 @@ import {
   getGroundshakerChanceAch, getMaterialDropAch, getBossSpawnAch,
 } from './achievements.js';
 import { getForgePctBonuses, getForgeEconBonuses } from './forge.js';
+import { SD_BASE_CHANCE, SD_CHANCE_PER_LV, SD_MAX_CHANCE } from '../data/config.js';
 
 // â”€â”€ SP helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /** Total Skill Points earned by leveling (levels 1â€“300 only). */
@@ -224,7 +225,7 @@ export const hellsCoreWeaponMult = () => 1 + getMagicMaxWpnDmgBonus();
 export const globalDmgMult       = () => 1 + getKillsDmgBonus();
 
 export const suddenDeathEnabled = () => lv('12') > 0;
-export const suddenDeathChance  = () => Math.min(0.06, 0.005 + 0.005 * lv('12') + getForgePctBonuses().sd);
+export const suddenDeathChance  = () => Math.min(SD_MAX_CHANCE, SD_BASE_CHANCE + SD_CHANCE_PER_LV * lv('12') + getForgePctBonuses().sd);
 
 // â”€â”€ Economy (skills 13â€“18) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const goldMult = () => {

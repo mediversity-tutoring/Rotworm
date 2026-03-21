@@ -3,6 +3,7 @@
  * Indexed by area tier (0=Rat … 17=Space Crawler). Matches new_essence_drop.txt.
  * dist = [green, blue, yellow, red] cumulative probabilities.
  */
+import { BOSS_CORE_DROP_CHANCE, UBER_CORE_DROP_CHANCE } from './config.js';
 export const ESSENCE_TIERS = [
   { dropChance: 0.010, green: 0.90, blue: 0.98, yellow: 1.00, red: 1.00 }, // Tier  1 — Rat
   { dropChance: 0.016, green: 0.88, blue: 0.96, yellow: 0.99, red: 1.00 }, // Tier  2 — Troll
@@ -117,10 +118,10 @@ export function rollEssenceDrop(areaIndex, monsterType = 'regular', materialMult
  */
 export function rollCoreDrop(monsterType, materialMult = 1) {
   if (monsterType === 'uber') {
-    if (Math.random() < 0.02 * materialMult) return 'uberCore';
-    if (Math.random() < 0.04 * materialMult) return 'bossCore';
+    if (Math.random() < UBER_CORE_DROP_CHANCE * materialMult) return 'uberCore';
+    if (Math.random() < BOSS_CORE_DROP_CHANCE * materialMult) return 'bossCore';
   } else if (monsterType === 'boss') {
-    if (Math.random() < 0.04 * materialMult) return 'bossCore';
+    if (Math.random() < BOSS_CORE_DROP_CHANCE * materialMult) return 'bossCore';
   }
   return null;
 }
