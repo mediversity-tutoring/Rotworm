@@ -45,12 +45,21 @@ export async function saveNow(priority = false) {
       const res = await apiSave(state);
       if (res && res.skipped) return 'skipped';
       if (res && res.ok && res.state) {
-        // Anti-rollback guard: server now writes client-reported values when within
-        // tolerance, so this should rarely trigger.  Kept as belt-and-suspenders
-        // protection against server bugs or stale DB (e.g. saves during potions).
+        // Anti-rollback guard: never let the server reduce the player's level or gold.
+        // Exception: if the server is correcting the level UPWARD (admin restore / bug fix),
+        // always apply it — but protect any gold the client legitimately earned beyond the
+        // server's snapshot by keeping whichever gold value is higher.
         const levelRollback = res.state.level < player.level;
         const goldRollback  = res.state.gold  < player.gold;
-        if (levelRollback || goldRollback) {
+        const levelCorrectUp = res.state.level > player.level;
+
+        if (levelCorrectUp) {
+          // Server is restoring to a higher level — apply unconditionally, preserve gold.
+          const preservedGold = player.gold;
+          loadState(res.state);
+          if (player.gold < preservedGold) player.gold = preservedGold;
+          clearSaveState();
+        } else if (levelRollback || goldRollback) {
           console.warn(
             `[Save] Refusing rollback — server level ${res.state.level} gold ${res.state.gold} ` +
             `vs client level ${player.level} gold ${player.gold}`
