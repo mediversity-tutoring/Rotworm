@@ -39,6 +39,22 @@ export function buildHellForge() {
 export function renderHellForgeBody(body) {
   if (!body) return;
 
+  // Gate: requires Hell Forge skill (skill 18) to be unlocked
+  if ((player.skillLevels?.['18'] ?? 0) < 1) {
+    body.innerHTML = `
+      <div style="padding:20px 16px;text-align:center">
+        <div style="font-size:28px;margin-bottom:12px">🔥</div>
+        <div style="color:#f0b028;font-size:13px;font-weight:bold;letter-spacing:1px;margin-bottom:10px">HELL FORGE LOCKED</div>
+        <div style="color:#aaa;font-size:11px;line-height:1.7">
+          You need to unlock access by having at least 1 point in the
+          <strong style="color:#f0b028">Hell Forge</strong> skill
+          (category: Economy, node E6 in the Skill Tree).
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   const tokens     = player.hellTokens    ?? 0;
   const hasKey     = player.hellKeyUnlocked ?? false;
   const forgeSp    = hellForgeSp();
@@ -55,7 +71,7 @@ export function renderHellForgeBody(body) {
           <div>
             <div class="hf-name">Forge Hell Key</div>
             <div class="hf-desc">Permanently unlocks the Other Dimension (lvl 400 + 1B gold required to enter).</div>
-            <div class="hf-cost">Costs: <span class="token-cost">3 🔑 tokens</span></div>
+            <div class="hf-cost">Costs: <span class="token-cost">3 🪙 tokens</span></div>
           </div>
         </div>
         <button id="hf-btn-key" class="hf-btn ${canKey ? 'hf-btn-ready' : 'hf-btn-disabled'}" ${canKey ? '' : 'disabled'}>FORGE</button>
@@ -70,7 +86,7 @@ export function renderHellForgeBody(body) {
             <div class="hf-name">Buy Bonus Skill Point (${forgeSp}/5)</div>
             <div class="hf-desc">Purchase one extra SP beyond the level cap. Cost increases each time.</div>
             <div class="hf-cost">
-              Costs: <span class="token-cost">${nextTokens} 🔑 token${nextTokens > 1 ? 's' : ''}</span>
+              Costs: <span class="token-cost">${nextTokens} 🪙 token${nextTokens > 1 ? 's' : ''}</span>
               + <span class="gold-cost">${fmt(nextGold)} gp</span>
             </div>
           </div>
@@ -80,7 +96,7 @@ export function renderHellForgeBody(body) {
 
   body.innerHTML = `
     <div class="hf-tokens">
-      <span>🔑 Your Hell Tokens: </span><strong>${tokens}</strong>
+      <span>🪙 Your Hell Tokens: </span><strong>${tokens}</strong>
     </div>
     <div class="hf-divider"></div>
     ${keySection}

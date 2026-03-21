@@ -168,7 +168,7 @@ async function init() {
   };
   // fallback emojis for items without sprites
   const _LOOT_EMOJI = {
-    ess_green5: '💚', ess_blue5: '💙', ess_red5: '❤️', ess_yel3: '💛', hell_token: '🔑',
+    ess_green5: '💚', ess_blue5: '💙', ess_red5: '❤️', ess_yel3: '💛', hell_token: '🪙',
   };
 
   function buildLootPanel() {
@@ -496,8 +496,8 @@ async function init() {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${sdReward.exp} exp`, 'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${sdReward.gold} gp`, 'var(--gold-color)');
           if (sdReward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${sdReward.essence}`, '#c8c8c8');
-          if (sdReward.hellToken) spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔑 Hell Token', '#f0b028');
-          if (sdReward.hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+          if (sdReward.hellToken) spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🪙 Hell Token', '#f0b028');
+          if (sdReward.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
         }
         return;
       }
@@ -514,8 +514,8 @@ async function init() {
         if (result.reward.core === 'bossCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',      '#cc88ff');
         if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
       }
-      if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
-      if (result.hellToken)        logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+      if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
+      if (result.hellToken)        logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       if (result.reward?.forgeMaterial) {
         const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
         spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[result.reward.forgeMaterial] ?? result.reward.forgeMaterial}`, '#a0c4ff');
@@ -539,8 +539,8 @@ async function init() {
         } else if (groundshake) {
           groundshakerKills++; // counted a hit even if no reward (not killed)
         }
-        if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
-        if (eHT) logEvent(`🔑 Hell Token dropped from <b>${em.name}</b>!`, '#f0b028');
+        if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🪙 Hell Token', '#f0b028');
+        if (eHT) logEvent(`🪙 Hell Token dropped from <b>${em.name}</b>!`, '#f0b028');
         if (er?.forgeMaterial) {
           const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
           spawnFloater(em.x + em.size / 2, em.y - 88, `+1 ${_matNames[er.forgeMaterial] ?? er.forgeMaterial}`, '#a0c4ff');
@@ -635,25 +635,22 @@ async function init() {
       const respawned = m.checkRespawn(bossAlive);
       if (respawned && m.type !== 'regular') {
         bossAlive = true;
+        // Update wrap position to new spawn coords before any check
+        wrap.style.left = `${m.x}px`;
+        wrap.style.top  = `${m.y}px`;
         // Skill 12 — Sudden Death: passive proc on boss spawn
-        if (suddenDeathEnabled()) {
-          if (Math.random() < suddenDeathChance()) {
-            m.takeDamage(m.hp);  // instant kill
-            spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
-            logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
-            if (!m.alive) {
-              const r = processKillReward(m);
-              spawnFloater(m.x + m.size / 2, m.y - 18, `+${r.exp} exp`,  'var(--exp-color)');
-              spawnFloater(m.x + m.size / 2, m.y - 32, `+${r.gold} gp`,  'var(--gold-color)');
-              if (r.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${r.essence}`, '#c8c8c8');
-              if (r.chest)   _spawnChest(r.chest, m.x + m.size / 2, m.y);
-              if (r.hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
-            }
-          } else {
-            const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
-            const bossColor = m.type === 'uber' ? '#ff88ff' : '#ff9944';
-            logEvent(`${bossLabel} <b>${m.name}</b> appeared!`, bossColor);
-            logEvent(`☠ Sudden Death rolled — <b>${m.name}</b> survived!`, '#884444');
+        if (suddenDeathEnabled() && Math.random() < suddenDeathChance()) {
+          m.takeDamage(m.hp);  // instant kill
+          _spawnSpellHit(m.x + m.size / 2, m.y + m.size / 2, 'sprites/effects/sudden_death.gif', 1200);
+          spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH', '#ff0044');
+          logEvent(`☠ Passive Sudden Death — <b>${m.name}</b> killed on spawn!`, '#ff0044');
+          if (!m.alive) {
+            const r = processKillReward(m);
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${r.exp} exp`,  'var(--exp-color)');
+            spawnFloater(m.x + m.size / 2, m.y - 32, `+${r.gold} gp`,  'var(--gold-color)');
+            if (r.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${r.essence}`, '#c8c8c8');
+            if (r.chest)   _spawnChest(r.chest, m.x + m.size / 2, m.y);
+            if (r.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
           }
         } else {
           const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
@@ -698,6 +695,24 @@ async function init() {
       }
     }
     setTimeout(() => imgs.forEach(img => img.remove()), 1100);
+  }
+
+  function spawnHellsCoreOverlay() {
+    const FB_TILE = 64;
+    const imgs    = [];
+    for (let x = -FB_TILE; x < BOARD_W + FB_TILE; x += TILE_SIZE) {
+      for (let y = -FB_TILE; y < BOARD_H + FB_TILE; y += TILE_SIZE) {
+        const img      = document.createElement('img');
+        img.className  = 'fireball-tile hellscore-tile';
+        img.src        = 'sprites/effects/fireball_animation.gif';
+        img.style.left = `${x}px`;
+        img.style.top  = `${y}px`;
+        img.style.animationDelay = `${Math.floor(Math.random() * 150)}ms`;
+        board.appendChild(img);
+        imgs.push(img);
+      }
+    }
+    setTimeout(() => imgs.forEach(img => img.remove()), 1200);
   }
 
   function spawnMissileProjectile(target) {
@@ -808,8 +823,8 @@ async function init() {
           if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
-        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
-        if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
+        if (hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
         if (reward?.forgeMaterial) {
           const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
           spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[reward.forgeMaterial] ?? reward.forgeMaterial}`, '#a0c4ff');
@@ -833,11 +848,10 @@ async function init() {
           if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
           if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
         }
-        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
-        if (hellToken) logEvent(`🔑 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
+        if (hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       });
-      if (hellsCoreCount > 0) {
-        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} damaged!`, '#aa00ff');
+      if (hellsCoreCount > 0) {        spawnHellsCoreOverlay();        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} damaged!`, '#aa00ff');
       }
     }
   }

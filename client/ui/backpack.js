@@ -35,9 +35,10 @@ export function buildBackpack() {
     </div>
 
     <div class="bp-panel-tabs">
-      <button class="bp-panel-tab bp-panel-tab-active" data-ptab="alchemy">⚗ Alchemy</button>
-      <button class="bp-panel-tab" data-ptab="hellforge">🔥 Hell Forge</button>
+      <button class="bp-panel-tab bp-panel-tab-active" data-ptab="alchemy">⚗ Alchemist Lab</button>
       <button class="bp-panel-tab" data-ptab="forge">🔨 Forge</button>
+      <button class="bp-panel-tab" data-ptab="hellforge">🔥 Hell Forge</button>
+    </div>
     <div id="bp-tab-alchemy">
       <div class="bp-section">
         <div class="bp-section-title">ESSENCES</div>
@@ -263,7 +264,7 @@ function _renderCraftingContent() {
     const ingStr  = formatIngredients(ing);
     const goldStr = fmt(recipe.goldCost);
 
-    return `<div class="bp-recipe${locked ? ' bp-recipe-locked' : ''}">
+    return `<div class="bp-recipe${locked ? ' bp-recipe-locked' : ''}" title="${recipe.name}&#10;${recipe.effect}&#10;Duration: 5 minutes | Min level: ${recipe.levelReq} | Gold: ${goldStr} gp">
       <div class="bp-recipe-name">${recipe.name}</div>
       <div class="bp-recipe-effect">${recipe.effect}</div>
       <div class="bp-recipe-ing">

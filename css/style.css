@@ -1055,6 +1055,13 @@ body {
   100% { opacity: 0; transform: scale(1.0); }
 }
 
+/* Hell's Core overlay — covers the whole board in purple-tinted fire */
+.hellscore-tile {
+  filter: hue-rotate(200deg) saturate(1.8) brightness(1.1);
+  z-index: 55;
+  animation: fb-pop 0.9s ease-out forwards;
+}
+
 .missile-projectile {
   position: absolute;
   width: 8px;

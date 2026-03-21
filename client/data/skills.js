@@ -141,12 +141,12 @@ export const SKILLS = {
     detail: 'Lv1: +6%. Lv10: +15%.',
     maxPoints: 10, minLevel: 30 },
   '17': { id: '17', category: 'Economy',        name: 'Boss Hunter',
-    desc: 'Boss spawn chance +1 percentage point/lv (0.5pp per level; 1pp at Lv1).',
-    detail: '+0.5pp per level. Lv10: +5.5pp total boss spawn chance.',
+    desc: 'Boss spawn chance +1pp at Lv1 (+0.5pp/lv up to +5.5pp). Also boosts Uber Boss spawn at half rate.',
+    detail: 'Lv1: Boss +1pp / Uber +0.5pp. Lv10: Boss +5.5pp / Uber +2.75pp extra spawn chance.',
     maxPoints: 10, minLevel: 50 },
-  '18': { id: '18', category: 'Economy',        name: 'Hell Token Drop',
-    desc: 'Bosses: 1%+0.1%/lv drop chance (max 2%). Ubers: 2%+0.1%/lv (max 3%).',
-    detail: 'Unlocks the Hell Forge! Lv1: Boss 1%, Uber 2%. Lv10: ~2% / ~3%.',
+  '18': { id: '18', category: 'Economy',        name: 'Hell Forge',
+    desc: 'Unlocks the Hell Forge. Bosses drop Hell Tokens at 1%+0.1%/lv (max 2%). Uber Bosses: 2%+0.1%/lv (max 3%).',
+    detail: 'Lv1: Boss 1% / Uber 2% token drop. Lv10: ~2% / ~3%. Hell Forge locked until you invest at least 1 point here.',
     maxPoints: 10, minLevel: 75 },
 };
 

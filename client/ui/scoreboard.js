@@ -240,7 +240,7 @@ function _buildBonusSection() {
   }
   if (hellTokenDropEnabled()) {
     const htc = hellTokenDropChances();
-    rows.push(_bRow('E6 Hell Tokens', `${Math.round(htc.boss * 100)}% boss · ${Math.round(htc.uber * 100)}% uber`));
+    rows.push(_bRow('E6 Hell Forge', `Boss ${Math.round(htc.boss * 100)}% · Uber ${Math.round(htc.uber * 100)}% token drop`));
   }
 
   if (rows.length === 0) {
@@ -288,7 +288,7 @@ function _renderStats() {
       </span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Boss Cores</span><span class="sc-stat-val">${fmt(player.bossCores ?? 0)} 🔮</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Uber Cores</span><span class="sc-stat-val">${fmt(player.uberCores ?? 0)} 💜</span></div>
-      <div class="sc-stat-row"><span class="sc-stat-label">Hell Tokens</span><span class="sc-stat-val">${fmt(player.hellTokens ?? 0)} 🔑</span></div>
+      <div class="sc-stat-row"><span class="sc-stat-label">Hell Tokens</span><span class="sc-stat-val">${fmt(player.hellTokens ?? 0)} 🪙</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Hell Forge SP</span><span class="sc-stat-val">${fmt(player.hellForgeSp ?? 0)} / 5</span></div>
       <div class="sc-stat-row"><span class="sc-stat-label">Respec SP</span><span class="sc-stat-val">${fmt(player.respecSp ?? 0)}</span></div>
     </div>

@@ -247,7 +247,7 @@ export const bossSpawnBonus = () => {
   const n = lv('17');
   return {
     boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus() + getBossSpawnAch() + getForgeEconBonuses().boss,
-    uber: getDangerUberBonus(),
+    uber: (n > 0 ? (0.25 + 0.25 * n) / 100 : 0) + getDangerUberBonus(),
   };
 };
 export const hellTokenDropEnabled = () => lv('18') > 0;

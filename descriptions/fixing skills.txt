@@ -1,17 +1,18 @@
 
 
-stop showing unlocked achievements every time player loads the game
-change achievement Are you a Wizard?	Unlock all skills from the Summons & Magic tree 	Your Fireball gets an additional -1 s cooldown and + 5% damage (instead of 10%)
-Hell's Core does not necessary "OBLITARE" the opponents - write "X monsters damaged" instead
-verify essence drop rate and probability of given essences vs new_essence_drop.txt - also - are essence drops and chest drops simulated / calculated during offline game? they SHOULD BE DEFINITELY! It would also be good to have a loot report after coming back from afk/idle - how many essences gathered, chest opened, what was picked up from the chests
-- hell's core should damage entire screen - all monsters - except for bosses, not act in typical gfb range
-- weapons change - please see the NEW WEAPONS - Arkusz1 file
+- hell's core now damage the entire screen but has no visible animation - can we use the same .gif effect as for GFB and add similar effect, covering the entire screen? 
 - please review forging.txt and implement
 - check bosses hp scaling - they should have 10x hp and 10x exp for boss and 20x / 20x for uber boss.
 - there is an big issue: exp gems and gold pouches are rolled back by the anti-cheat system if someone loots X of them and uses in short time
 - reported bug: killing monster with HMM and LMM does not give exp and gold, please make sure that it does (same goes for all other spells either from skills or from consumables)
 - 
 
+
+
+- Hell Token skill --> let's change the name to "Hell Forge" and make it actually necessary to unlock the Hell Forge (on top of the current skill mechanic of bosses dropping Hell Tokens and increased chance). When in Hell Forge before unlocking this skill, it should be unavailable with the message "You need to unlock access by having at least 1 point in Hell Forge skill."
+- change "Hell Token" icon to something less ridiculous (it should be kind of an orange-red coin) 
+- awarding skills: should be 1 SP each level or maybe just explain it? (e.g. add "next SP unlocks on level X" and then "next SP - unlock in Hell Forge" until it's "SP maxed" at 180 SP total?
+- according to my personal stats: my bosses increase chance are +4.00pp boss / +0.00pp uber - shouldn't E9 skill boost ubers as well? 
 
 is the game to have on GPU? 
 

@@ -21,7 +21,7 @@ export function buildHud(username, isGuest = false) {
       <div class="hud-bar-wrap"><div id="hud-exp-fill" class="hud-exp-fill"></div></div>
       <div class="hud-row"><span class="hud-label">Gold</span><span id="hud-gold-val">0</span></div>
       <div class="hud-row hud-token-row" id="hud-token-row" style="display:none">
-        <span class="hud-label">Hell Tokens</span><span id="hud-token-val" style="color:#f0b028">0 🔑</span>
+        <span class="hud-label">Hell Tokens</span><span id="hud-token-val" style="color:#f0b028">0 🪙</span>
       </div>
       <div class="hud-row"><span class="hud-label">Location</span><span id="hud-location-val" class="hud-location">Rookgaard</span></div>
     </div>
@@ -203,7 +203,7 @@ export function refreshHud() {
   if (tokenRow && tokenVal) {
     const tokens = player.hellTokens ?? 0;
     tokenRow.style.display = (tokens > 0 || sk.hellTokenDropEnabled()) ? '' : 'none';
-    tokenVal.textContent   = `${tokens} 🔑`;
+    tokenVal.textContent   = `${tokens} 🪙`;
   }
 
   // ── Active potions (update ~1/sec, not every frame) ────────

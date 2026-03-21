@@ -7,11 +7,18 @@ import { SKILLS, SKILL_GRAPH, SKILL_CATEGORIES, NODE_POSITIONS } from '../data/s
 import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint, wouldOrphan,
          getLevel, isReachable,
          spAvailable, spSpent, spTotal, spGoldCost, spUnallocateFee,
-         respecSpAvailable } from '../systems/skills.js';
+         respecSpAvailable, spEarned, hellForgeSp } from '../systems/skills.js';
 import { player, fmt } from '../systems/player.js';
 import { saveNow }     from '../systems/save.js';
 
-// ── Bonus-at-level helpers ───────────────────────────────────────────
+// ── Bonus-at-level helpers ───────────────────────────────────────────/** Returns the next character level at which the player gains a Skill Point. */
+function _nextSpLevel(level) {
+  if (level >= 300) return null;
+  if (level < 100)  return level + 1;
+  if (level < 200)  return 100 + (Math.floor((level - 100) / 2) + 1) * 2;
+  const next = 200 + (Math.floor((level - 200) / 4) + 1) * 4;
+  return next <= 300 ? next : null;
+}
 function _bonusAtLevel(id, lv) {
   const n = lv;
   switch (id) {
@@ -31,8 +38,8 @@ function _bonusAtLevel(id, lv) {
     case '14': return n === 0 ? '+0% exp' : `+${10+n}% exp`;
     case '15': return n === 0 ? '+0% drops' : `+${5+n}% drop rate`;
     case '16': return n === 0 ? '+0% potions' : `+${5+n}% potion duration`;
-    case '17': return n === 0 ? '+0pp boss' : `+${(0.5+0.5*n).toFixed(1)}pp boss spawn`;
-    case '18': return n === 0 ? 'Inactive' : `Boss ${(1+0.1*Math.max(0,n-1)).toFixed(1)}% / Uber ${(2+0.1*Math.max(0,n-1)).toFixed(1)}% drop`;
+    case '17': return n === 0 ? '+0pp boss/uber' : `+${(0.5+0.5*n).toFixed(1)}pp boss / +${(0.25+0.25*n).toFixed(2)}pp uber`;
+    case '18': return n === 0 ? 'Locked (Hell Forge)' : `Boss ${(1+0.1*Math.max(0,n-1)).toFixed(1)}% / Uber ${(2+0.1*Math.max(0,n-1)).toFixed(1)}% token drop`;
     default:   return '';
   }
 }
@@ -352,12 +359,25 @@ function _updateHeader() {
   const el = document.getElementById('sk-sp-info');
   if (!el) return;
   const respecSp = respecSpAvailable();
-  const spent     = spSpent();
-  const earnedSp  = spAvailable() - respecSp;
+  const spent    = spSpent();
+  const earnedSp = spAvailable() - respecSp;
+  const lvl      = player.level;
+
   let html = `Skill Points: <span style="color:#e85555">Allocated (<strong>${spent}</strong>)</span>`;
   if (respecSp > 0) html += `&nbsp;&nbsp;<span style="color:#f0a030">Respec (<strong>${respecSp}</strong>)</span>`;
   if (earnedSp > 0) html += `&nbsp;&nbsp;<span style="color:#4caf50">Unallocated (<strong>${earnedSp}</strong>)</span>`;
   if (respecSp === 0 && earnedSp <= 0) html += `&nbsp;&nbsp;<span style="color:#666">No free SP</span>`;
+
+  // SP progression hint
+  const nextLvl = _nextSpLevel(lvl);
+  if (nextLvl !== null) {
+    html += `&nbsp;&nbsp;&mdash;&nbsp;<span style="color:#888">Next SP at <strong style="color:#bbb">level ${nextLvl}</strong></span>`;
+  } else if (hellForgeSp() < 5) {
+    html += `&nbsp;&nbsp;&mdash;&nbsp;<span style="color:#f0b028">Next SP via <strong>Hell Forge</strong> (${hellForgeSp()}/5 bought)</span>`;
+  } else {
+    html += `&nbsp;&nbsp;&mdash;&nbsp;<span style="color:#ffd700">★ SP maxed — 180 / 180!</span>`;
+  }
+
   el.innerHTML = html;
 }
 
