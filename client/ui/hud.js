@@ -31,7 +31,7 @@ export function buildHud(username, isGuest = false) {
     <div class="hud-section">
       <div class="hud-title">Weapon</div>
       <div class="hud-weapon-row">
-        <img id="hud-weapon-icon" src="" alt="" class="hud-icon" />
+        <img id="hud-weapon-icon" src="sprites/weapons/club.gif" alt="Club" class="hud-icon" />
         <div>
           <div id="hud-weapon-name" class="hud-weapon-name"></div>
           <div id="hud-weapon-dmg"  class="hud-weapon-dmg"></div>
@@ -170,11 +170,11 @@ export function refreshHud() {
 
   // Only update weapon display when the weapon actually changes.
   if (player.weaponIndex !== _lastWeaponIndex) {
-    _lastWeaponIndex = player.weaponIndex;
     document.getElementById('hud-weapon-icon').src     = weapon.sprite;
     document.getElementById('hud-weapon-icon').alt     = weapon.name;
     document.getElementById('hud-weapon-name').textContent = weapon.name;
-    document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}–${weapon.maxDmg} dmg`;
+    document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}\u2013${weapon.maxDmg} dmg`;
+    _lastWeaponIndex = player.weaponIndex; // only cache AFTER successful DOM writes
   }
 
   document.getElementById('hud-atk-fill').style.width = `${frac * 100}%`;

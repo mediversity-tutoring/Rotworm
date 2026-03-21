@@ -936,7 +936,7 @@ def load():
         return jsonify({'error': 'Not authenticated'}), 401
 
     result = execute(
-        'SELECT ps.*, u.ladder FROM player_state ps JOIN users u ON u.id = ps.user_id WHERE ps.user_id = ?',
+        'SELECT * FROM player_state WHERE user_id = ?',
         [session['user_id']]
     )
     rows = rows_as_dicts(result)
@@ -1023,7 +1023,7 @@ def load():
         'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),
         'totalUberKills':  int(row.get('total_uber_kills', 0) or 0),
         'lootInventory':   json.loads(row.get('loot_inventory') or '[]'),
-        'ladder':          int(row.get('ladder') or 1),
+        'ladder':          session.get('ladder', 1),
         'offlineGold':     offline_gold,
         'offlineExp':      offline_exp,
         'offlineSeconds':  elapsed_s,
