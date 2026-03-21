@@ -11,6 +11,48 @@ import { addPoint, unallocatePoint, canAddPoint, canUnallocatePoint, wouldOrphan
 import { player, fmt } from '../systems/player.js';
 import { saveNow }     from '../systems/save.js';
 
+// ── Bonus-at-level helpers ───────────────────────────────────────────
+function _bonusAtLevel(id, lv) {
+  const n = lv;
+  switch (id) {
+    case '1': return n === 0 ? '300ms CD' : `${Math.max(100, 300 - 22*(n-1))}ms CD`;
+    case '2': return `+${n*10}% click DMG`;
+    case '3': return n === 0 ? '0%' : `${n*10}% chance`;
+    case '4': return n === 0 ? 'Inactive' : `${9+n}% chance / ${(4.5+0.5*n).toFixed(1)}s boost`;
+    case '5': return n === 0 ? 'Inactive' : `cap +${n*10}% (per 1M clicks)`;
+    case '6': return n === 0 ? '0%' : `${n}% chance`;
+    case '7': return n === 0 ? 'Inactive' : `${Math.max(300, 800-50*n)}ms attack CD`;
+    case '8': return n === 0 ? '50% wpn DMG' : `${50+5*n}% wpn DMG`;
+    case '9': return n === 0 ? 'Inactive' : `${25+2.5*n}% HP DMG`;
+    case '10': return n === 0 ? '10s CD' : `${(10-0.5*n).toFixed(1)}s fireball CD`;
+    case '11': return n === 0 ? '0%' : `${n}% Hell's Core chance`;
+    case '12': return n === 0 ? 'Inactive' : `${((0.005+0.005*n)*100).toFixed(1)}% boss instant kill`;
+    case '13': return n === 0 ? '+0% gold' : `+${10+n}% gold`;
+    case '14': return n === 0 ? '+0% exp' : `+${10+n}% exp`;
+    case '15': return n === 0 ? '+0% drops' : `+${5+n}% drop rate`;
+    case '16': return n === 0 ? '+0% potions' : `+${5+n}% potion duration`;
+    case '17': return n === 0 ? '+0pp boss' : `+${(0.5+0.5*n).toFixed(1)}pp boss spawn`;
+    case '18': return n === 0 ? 'Inactive' : `Boss ${(1+0.1*Math.max(0,n-1)).toFixed(1)}% / Uber ${(2+0.1*Math.max(0,n-1)).toFixed(1)}% drop`;
+    default:   return '';
+  }
+}
+
+function _bonusSummaryHTML(id, lv, maxPoints, color) {
+  const rows = [];
+  if (lv === 0) {
+    rows.push(`<tr><td style="color:#555">Not learned</td><td style="color:#777">${_bonusAtLevel(id, 0)}</td></tr>`);
+    rows.push(`<tr><td style="color:${color}">Lv 1</td><td>${_bonusAtLevel(id, 1)}</td></tr>`);
+    rows.push(`<tr><td style="color:#f0b028">Lv ${maxPoints} (max)</td><td>${_bonusAtLevel(id, maxPoints)}</td></tr>`);
+  } else if (lv >= maxPoints) {
+    rows.push(`<tr><td style="color:#f0b028">Lv ${lv} (MAX)</td><td>${_bonusAtLevel(id, lv)}</td></tr>`);
+  } else {
+    rows.push(`<tr><td style="color:${color}">Lv ${lv} (now)</td><td>${_bonusAtLevel(id, lv)}</td></tr>`);
+    rows.push(`<tr><td style="color:#aaffaa">Lv ${lv+1} (next)</td><td>${_bonusAtLevel(id, lv+1)}</td></tr>`);
+    rows.push(`<tr><td style="color:#f0b028">Lv ${maxPoints} (max)</td><td>${_bonusAtLevel(id, maxPoints)}</td></tr>`);
+  }
+  return `<table class="sk-tip-bonus">${rows.join('')}</table>`;
+}
+
 // Canvas geometry
 const CANVAS_W  = 780;
 const CANVAS_H  = 820;
@@ -276,6 +318,7 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     <div class="sk-tip-cat">${skill.category}</div>
     <div class="sk-tip-desc">${skill.desc}</div>
     <div class="sk-tip-detail">${skill.detail}</div>
+    ${_bonusSummaryHTML(id, lv, skill.maxPoints, color)}
     ${minLvLine}
     ${actionLine}
     ${removeLine}

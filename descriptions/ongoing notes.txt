@@ -49,15 +49,23 @@ Please introduce crafting system based on crafting.txt description. Please note,
 - scoreboard - with sorting by achieved level/total farmed gold/total killed monsters (the button is already there)
 - personal statistics: with kills per minute / gold per minute / experience per minute (the button is already there)
 - fix upgrades gold costs based on the updated skills.txt - they should be as described in this file (quite precisely per skill per level but also general formulas. if precise number is off, use formulas)
-- review the general_game_description and see what we are missing or what is done differently than intended.
 --------
 
-- potions still does not work 
-- remove "future use" remarks from skills
-- mystic salvaging is the same skill as materials harvesting - remove mystic salvaging from the 2nd column and adjust cost / requirements for the remaining skills
+
+- also, kills are not counted; the game should count kills and store that information (for statistics purpose and potentially other uses)
+- also, the game should count manual clicks - include that in the scoreboard/statistics and it's also to be considered for one of the skills
+
+- kills are not tracked at all - it was one of the game design discrepancies, we should add it and include it in both scoreboard and personal stats
+- experience is not calculated properly. we start at level 1 with 0 exp. level 2 is at 100 exp. level 3 is at 200 exp, level 4 is 400 exp. the rest is in https://tibia.fandom.com/wiki/Experience_Table
+- skills costs are not fixed - skills.txt description is updated with precise costs for each skill
+
+------
+
+- remove "future use" remarks from skills descriptions
+- mystic salvaging is the same skill as materials harvesting - remove mystic salvaging from the 2nd column and adjust cost / requirements for the remaining skills to match the general formula (even if the exact descriptions will be missing a skill - just shift down the whole tree)
 - boss-related skills mess up the spawning mechanism: they spawn multiple bosses overlooking the fact that only one boss/current boss can be spawned at given time. or it could be UE/HMM/GFB related - maybe UE killing multiple monsters at once triggers multi-spawn 
 
-- introduce chat
-- see if anything in the chat could make it 'too heavy' server wise or client wise by making too many unnecessary calls. maybe scoreboard should be refreshed not that often, maybe chat mechanism should be different - IDK, just see what doesn't make sense from optimization site
+
+----
 
 

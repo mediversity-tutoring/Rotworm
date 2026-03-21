@@ -3,9 +3,10 @@
  * A stationary companion that stands at the bottom-left and fires bolts at monsters.
  */
 
-import { getWeapon, gainGold, gainExp, gainEssence, gainCore, recordKill, player } from './player.js';
+import { getWeapon, gainGold, gainExp, gainEssence, gainCore, recordKill, player, gainBossKill, gainUberKill } from './player.js';
 import * as sk from './skills.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
+import { rollChestDrop } from './chests.js';
 
 const SPRITE_NORMAL   = 'sprites/monsters/minotaur_archer.gif';
 const SPRITE_UPGRADED = 'sprites/monsters/Minotaur_Hunter.gif';
@@ -16,6 +17,8 @@ const ARCHER_BOTTOM   = 8;    // fixed bottom offset on the board (px)
 let _el            = null;   // HTMLElement for archer
 let _lastAtk       = 0;      // timestamp of last attack
 let _lockedTarget  = null;   // monster we're currently focused on
+
+let _currentSprite = null;  // track which sprite is loaded
 
 export function initArcher(board) {
   if (_el) return;
@@ -92,7 +95,14 @@ export function tickArcher(now, aliveMonsters) {
   _el.style.display = '';
 
   const img = document.getElementById('archer-sprite');
-  if (img) img.src = sk.archerMaxSprite() ? SPRITE_UPGRADED : SPRITE_NORMAL;
+  if (img) {
+    const wantedSprite = sk.archerMaxSprite() ? SPRITE_UPGRADED : SPRITE_NORMAL;
+    if (wantedSprite !== _currentSprite) {
+      _currentSprite = wantedSprite;
+      img.src = '';  // force GIF restart
+      img.src = wantedSprite + '?r=' + Date.now();
+    }
+  }
 
   // Attack cooldown
   const cd = sk.archerCooldown();
@@ -138,6 +148,10 @@ export function tickArcher(now, aliveMonsters) {
     if (core) gainCore(core);
     recordKill();
 
+    // Boss / uber kill tracking
+    if (target.type === 'uber')       gainUberKill();
+    else if (target.type === 'boss')  gainBossKill();
+
     // Hell Token drop (skill 18) on boss/uber kill
     if (sk.hellTokenDropEnabled() && target.type !== 'regular') {
       const chances = sk.hellTokenDropChances();
@@ -148,7 +162,8 @@ export function tickArcher(now, aliveMonsters) {
       }
     }
 
-    reward = { gold, exp, essence, core };
+      const chest   = rollChestDrop(player.areaIndex, target.type);
+    reward = { gold, exp, essence, core, chest };
   }
 
   return [{ m: target, dmg, killed: !target.alive, reward, hellToken }];

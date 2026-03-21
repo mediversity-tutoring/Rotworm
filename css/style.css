@@ -1004,6 +1004,10 @@ body {
 .sk-tip-locked{ font-size: 10px; color: #cc4444; }
 .sk-tip-maxed { font-size: 10px; color: #f0b028; font-weight: bold; }
 .sk-tip-remove{ font-size: 10px; color: #aaaaaa; margin-top: 4px; border-top: 1px solid #333; padding-top: 4px; }
+.sk-tip-bonus { width:100%; border-collapse:collapse; margin: 5px 0 6px; font-size:10px; }
+.sk-tip-bonus td { padding: 1px 3px; }
+.sk-tip-bonus td:first-child { font-weight:bold; white-space:nowrap; padding-right:8px; }
+.sk-tip-bonus td:last-child  { color:#ddd; }
 
 /* ── Skill tree canvas host (v2 node-graph stubs kept for compat) ── */
 .sk-canvas         { overflow: auto; flex: 1; background: #0d0a04; cursor: default; }
@@ -1571,18 +1575,42 @@ body {
     height: auto;
   }
 
+  /* Stack vertically: nav → hud → game → loot */
   #app {
-    flex-direction: column-reverse;
+    flex-direction: column;
     width: 100%;
   }
 
-  #game-board {
+  /* Nav: horizontal row of buttons at top */
+  #nav-col {
     width: 100% !important;
-    overflow-x: auto;
-    flex-shrink: 0;
-    transform-origin: top left;
+    flex-direction: row;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 6px 8px;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    border-right: none;
+    border-bottom: 2px solid var(--hud-border);
+    order: 0;
+  }
+  .nav-btn {
+    width: 56px;
+    height: 48px;
+  }
+  .nav-spacer { display: none; }
+  .nav-save-wrap {
+    margin-top: 0;
+    border-top: none;
+    border-left: 1px solid var(--hud-border);
+    padding: 0 10px;
+    flex-direction: row;
+    gap: 6px;
+    align-items: center;
   }
 
+  /* HUD: compact horizontal bar at top */
   #hud {
     width: 100% !important;
     max-height: none;
@@ -1590,47 +1618,58 @@ body {
     flex-wrap: wrap;
     overflow: visible;
     border-right: none;
-    border-top: 2px solid var(--hud-border);
+    border-bottom: 2px solid var(--hud-border);
+    order: 1;
   }
-
   .hud-section {
-    padding: 8px 10px;
+    padding: 6px 10px;
     flex: 1;
-    min-width: 140px;
+    min-width: 130px;
   }
+  .hud-divider { display: none; }
 
-  .hud-divider {
-    display: none;
+  /* Game column: scrollable if board overflows */
+  #game-col {
+    width: 100%;
+    order: 2;
+    overflow-x: auto;
   }
-
-  #nav-col {
+  #game-board {
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: auto;
+    flex-shrink: 0;
+    transform-origin: top left;
+  }
+  #game-log {
     width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Loot panel: full-width bar at bottom */
+  #loot-panel {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 120px;
+    max-height: 200px;
+    border-left: none !important;
+    border-top: 2px solid var(--hud-border);
     flex-direction: row;
     flex-wrap: wrap;
-    height: auto;
-    padding: 8px;
-    gap: 8px;
-    align-items: center;
-    justify-content: center;
-    border-right: none;
-    border-top: 2px solid var(--hud-border);
+    align-items: flex-start;
+    order: 3;
   }
-
-  .nav-btn {
-    width: 60px;
-    height: 52px;
+  .loot-panel-title {
+    width: 100%;
+    border-bottom: 1px solid var(--hud-border);
   }
-
-  .nav-spacer { display: none; }
-
-  .nav-save-wrap {
-    margin-top: 0;
-    border-top: none;
-    border-left: 1px solid var(--hud-border);
-    padding: 0 12px;
+  #loot-panel-items {
     flex-direction: row;
-    gap: 8px;
-    align-items: center;
+    flex-wrap: wrap;
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 4px;
+    gap: 4px;
   }
 
   /* Skill tree: full-screen overlay on mobile */

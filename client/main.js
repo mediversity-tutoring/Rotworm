@@ -4,7 +4,7 @@
 
 import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
 import { Monster }                                           from './systems/monster.js';
-import { tryAttack }                                         from './systems/combat.js';
+import { tryAttack, applySuddenDeath }                        from './systems/combat.js';
 import { loadState, player, resetProgress, gainExp,
          settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback,
@@ -180,6 +180,7 @@ async function init() {
     player.lootInventory.forEach(slot => {
       const row  = document.createElement('div');
       row.className = 'loot-item-row';
+      if (slot.desc) row.title = slot.desc;
       const icon = document.createElement('span');
       icon.className = 'loot-item-icon';
       if (slot.sprite) {
@@ -217,6 +218,16 @@ async function init() {
   }
 
   function _useLootItem(id) {
+    // SD runes only work when a boss/uber is alive on the board
+    if (id === 'sd1' || id === 'sd3') {
+      const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
+      const alive   = monsters.slice(0, needed).filter(e => e.m.alive).map(e => e.m);
+      if (!alive.some(m => m.type !== 'regular')) {
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '☠ SD needs a boss!', '#ff4444');
+        logEvent('☠ SD rune failed — no boss or uber boss on the board!', '#ff4444');
+        return;
+      }
+    }
     if (!consumeLootItem(id)) return;
     const itemDef = _lootItemMap[id] || { label: id };
     const action = applyChestLoot(id);
@@ -229,6 +240,7 @@ async function init() {
       if (action.rune === 'lmm' && alive.length > 0) {
         const tgt = alive[Math.floor(Math.random() * alive.length)];
         tgt.takeDamage(tgt.hp);
+        _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
         spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '❄ LMM!', '#88ccff');
       } else if (action.rune === 'hmm') {
         for (let r = 0; r < action.count; r++) {
@@ -237,6 +249,7 @@ async function init() {
             const idx = Math.floor(Math.random() * targets.length);
             const tgt = targets.splice(idx, 1)[0];
             tgt.takeDamage(tgt.hp);
+            _spawnSpellHit(tgt.x + tgt.size / 2, tgt.y + tgt.size / 2, 'sprites/effects/heavy_magic_missile.gif');
             spawnFloater(tgt.x + tgt.size / 2, tgt.y - 4, '💥 HMM!', '#88ccff');
           }
         }
@@ -415,6 +428,24 @@ async function init() {
     function handleAttack() {
       const needed       = monsterCount(player.level) + getMadnessMonsterBonus();
       const liveMonsters = monsters.slice(0, needed).map(e => e.m).filter(mm => mm.alive);
+
+      // SD rune: if player has a pending SD and clicks a boss/uber, instakill
+      if ((player.pendingSDRunes || 0) > 0 && m.type !== 'regular' && m.alive) {
+        player.pendingSDRunes -= 1;
+        _spawnSpellHit(m.x + m.size / 2, m.y + m.size / 2, 'sprites/effects/sudden_death.gif', 1200);
+        spawnFloater(m.x + m.size / 2, m.y - 4, '☠ SUDDEN DEATH!', '#ff2244');
+        logEvent(`☠ Sudden Death — <b>${m.name}</b> instantly destroyed!`, '#ff2244');
+        const sdReward = applySuddenDeath(m);
+        if (sdReward?.chest) _spawnChest(sdReward.chest, m.x + m.size / 2, m.y);
+        if (sdReward) {
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${sdReward.exp} exp`, 'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${sdReward.gold} gp`, 'var(--gold-color)');
+          if (sdReward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${sdReward.essence}`, '#c8c8c8');
+          if (sdReward.hellToken) spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔑 Hell Token', '#f0b028');
+        }
+        return;
+      }
+
       const result = tryAttack(m, liveMonsters);
       if (!result) return;
 
@@ -432,7 +463,8 @@ async function init() {
       if (result.reward?.chest)    _spawnChest(result.reward.chest, m.x + m.size / 2, m.y);
 
       // Extras (Front Sweep / Groundshaker)
-      result.extras?.forEach(({ monster: em, dmg: ed, reward: er, hellToken: eHT }) => {
+      let groundshakerKills = 0;
+      result.extras?.forEach(({ monster: em, dmg: ed, reward: er, hellToken: eHT, groundshake }) => {
         spawnFloater(em.x + em.size / 2, em.y - 4, `-${ed}`, '#ffaa44');
         if (er) {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
@@ -441,9 +473,15 @@ async function init() {
           if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
           if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
           if (er.chest) _spawnChest(er.chest, em.x + em.size / 2, em.y);
+          if (groundshake) groundshakerKills++;
+        } else if (groundshake) {
+          groundshakerKills++; // counted a hit even if no reward (not killed)
         }
         if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
+      if (groundshakerKills > 0) {
+        logEvent(`🌋 Groundshaker hit <b>${groundshakerKills}</b> monster${groundshakerKills > 1 ? 's' : ''}!`, '#e8a030');
+      }
     }
     img.addEventListener('click',  handleAttack);
     wrap.addEventListener('click', e => { if (e.target !== img) handleAttack(); });
@@ -610,6 +648,22 @@ async function init() {
     setTimeout(() => el.remove(), 700);
   }
 
+  function _spawnSpellHit(cx, cy, gifPath, durationMs = 900) {
+    const el = document.createElement('img');
+    el.src   = `${gifPath}?r=${Date.now()}`;
+    el.style.cssText = [
+      'position:absolute',
+      'pointer-events:none',
+      'width:64px',
+      'height:64px',
+      `left:${cx - 32}px`,
+      `top:${cy - 32}px`,
+      'z-index:60',
+    ].join(';');
+    board.appendChild(el);
+    setTimeout(() => el.remove(), durationMs);
+  }
+
   function flashMonster(m, cssClass, duration = 500) {
     const entry = monsters.find(e => e.m === m);
     if (!entry) return;
@@ -633,6 +687,7 @@ async function init() {
         flashMonster(m, 'auto-hit-flash', 180);
         spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,              '#ffaa44');
         if (reward) {
+          if (reward.chest) _spawnChest(reward.chest, m.x + m.size / 2, m.y);
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
           if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
@@ -647,8 +702,10 @@ async function init() {
     const fb = spells.tickFireball(alive);
     if (fb) {
       spawnFireballDiamond(fb.cx, fb.cy);
+      let hellsCoreCount = 0;
       fb.hits.forEach(({ m, dmg, reward, hellsCore, hellToken }) => {
         const color = hellsCore ? '#aa00ff' : '#ff6600';
+        if (hellsCore) hellsCoreCount++;
         spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               color);
         if (reward) {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
@@ -659,6 +716,9 @@ async function init() {
         }
         if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🔑 Hell Token', '#f0b028');
       });
+      if (hellsCoreCount > 0) {
+        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} obliterated!`, '#aa00ff');
+      }
     }
   }
 

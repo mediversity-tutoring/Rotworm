@@ -84,11 +84,25 @@ export function tryAttack(monster, allMonsters = []) {
           gHellToken = gReward._hellToken;
           delete gReward._hellToken;
         }
-        groundshakeHits.push({ monster: m, dmg: gDmg, killed: !m.alive, reward: gReward, hellToken: gHellToken });
+        groundshakeHits.push({ monster: m, dmg: gDmg, killed: !m.alive, reward: gReward, hellToken: gHellToken, groundshake: true });
       });
   }
 
   return { dmg: baseDmg, killed, reward, extras: [...extras, ...groundshakeHits], deadlyPrecision, hellToken };
+}
+
+/**
+ * Instakill a monster (for Sudden Death rune) and collect full rewards.
+ * Returns the reward object (chest, gold, exp, etc.) or null if already dead.
+ */
+export function applySuddenDeath(m) {
+  if (!m.alive) return null;
+  m.takeDamage(m.hp);
+  if (m.alive) return null; // shouldn't happen but guard
+  const reward = _killReward(m);
+  const hellToken = reward._hellToken;
+  delete reward._hellToken;
+  return { ...reward, hellToken };
 }
 
 /**

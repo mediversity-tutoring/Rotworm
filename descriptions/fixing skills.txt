@@ -15,6 +15,12 @@
 -- remember to restore the original values on chest drops
 
 - weapons should have slightly less steep curve
+- add loot descriptions - tooltips when you hover
+- SD should be working like LMM/HMM just on bosses - meaning, you can't use it it there is no boss
+- please add  slower and more visible animations to LMM/HMM (use /effects/heavy_magic_missile.gif) and SD (use sudden_death.gif) to make it more visibile to the player what actually happens
+- can the game long on the bottom also show the successfull rols like gfb triggering hell's core or groundshaker success full?
+- minotaur hunter is not moving and minotaur is - can they both be moving (i mean the gif animation on the loop in the same place)
+- skills should be showing current bonus / next level bonus / max bonus at level 10 and initial bonus instead of current bonus if there are no points given
  
 - stamina (clicks)
 
