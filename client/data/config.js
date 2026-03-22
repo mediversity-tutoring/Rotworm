@@ -55,7 +55,7 @@ export const AREAS = [
   // ── 16 · The Void (lv 350) ───────────────────────────────────────────────────────
   { name: 'The Void',         minLevel: 350, cost: 100000000,   floor: 'sprites/floors/void.gif',            monster: { name: 'Void Emissary',  sprite: 'sprites/monsters/voidling.gif',       maxHp: 30000,  exp: 19800, goldMin: 3600, goldMax: 8400, size: 96 }, boss: { name: 'Devovorga',           sprite: 'sprites/bosses/Devovorga.gif'           } },
   // ── 17 · Other Dimension (lv 400) — Hell Key craft gate is a planned future feature
-  { name: 'Other Dimension',  minLevel: 400, cost: 1000000000,  floor: 'sprites/floors/black.gif',           monster: { name: 'Space Crawler',  sprite: 'sprites/monsters/branchy_crawler.gif', maxHp: 100000, exp: 66000, goldMin: 9000, goldMax: 21000,size: 96 }, boss: { name: 'Cosmic Horror',       sprite: 'sprites/bosses/courage_leech.gif'       } },
+  { name: 'Other Dimension',  minLevel: 400, cost: 1000000000,  requiresHellKey: true, floor: 'sprites/floors/black.gif',           monster: { name: 'Space Crawler',  sprite: 'sprites/monsters/branchy_crawler.gif', maxHp: 100000, exp: 66000, goldMin: 9000, goldMax: 21000,size: 96 }, boss: { name: 'Cosmic Horror',       sprite: 'sprites/bosses/courage_leech.gif'       } },
 ];
 
 // ── EXP formula ───────────────────────────────────────────────

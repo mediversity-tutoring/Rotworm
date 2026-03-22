@@ -303,6 +303,7 @@ export function travelTo(i) {
   if (i === player.maxAreaIndex + 1) {
     const area = AREAS[i];
     if (player.level < area.minLevel) return false;
+    if (area.requiresHellKey && (player.hellKeys || 0) <= 0) return false;
     if (player.gold  < area.cost)     return false;
     // Optimistic update — server will validate and authorise on next save
     player.gold        -= area.cost;
