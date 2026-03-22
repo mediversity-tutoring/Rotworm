@@ -116,6 +116,8 @@ export function renderHellForgeBody(body) {
     btn.disabled = true;
     btn.textContent = '⏳...';
     try {
+      // Sync tokens/level to DB before the server reads them
+      await saveNow(true);
       const res = await apiForgeHellKey();
       if (res.ok) {
         player.hellKeys   = res.hellKeys   ?? (player.hellKeys || 0) + 1;

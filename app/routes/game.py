@@ -639,11 +639,53 @@ def save():
                 max_delta = int(kills_this_save * _MAX_ESSENCE_PER_KILL) + 1
                 validated_essences[etype] = db_val + min(delta, max_delta)
 
+    # Pre-pass: total material/core spending queued as forgeSlot actions.
+    # The client (forge.js _spend()) deducts these optimistically before calling
+    # saveNow, so the payload already has the post-forge counts.  We add the
+    # expected costs BACK before the validation below so the action processor
+    # later sees the correct pre-forge balance and doesn't double-deduct.
+    _pending_ore_cost     = 0
+    _pending_orb_cost     = 0
+    _pending_sulphur_cost = 0
+    _pending_boss_cost    = 0
+    _pending_uber_cost    = 0
+    _ffl = db_forge_flat_level
+    _fpl = db_forge_pct_level
+    _fel = db_forge_econ_level
+    for _a in actions:
+        if not isinstance(_a, dict) or _a.get('type') != 'forgeSlot':
+            continue
+        _slot   = str(_a.get('slot', ''))
+        _new_lv = int(_a.get('level', 0))
+        if _slot == 'flat':
+            _cur = _ffl; _mat_costs = _FORGE_FLAT_MAT_COSTS
+        elif _slot == 'pct':
+            _cur = _fpl; _mat_costs = _FORGE_PCT_MAT_COSTS
+        elif _slot == 'econ':
+            _cur = _fel; _mat_costs = _FORGE_ECON_MAT_COSTS
+        else:
+            continue
+        if _new_lv != _cur + 1 or _cur >= 10:
+            continue
+        _mat = _mat_costs[_cur]
+        _c   = _FORGE_LEVEL_COSTS[_cur]
+        if _slot == 'flat':
+            _pending_ore_cost    += _mat; _ffl += 1
+        elif _slot == 'pct':
+            _pending_orb_cost    += _mat; _fpl += 1
+        else:
+            _pending_sulphur_cost += _mat; _fel += 1
+        _pending_boss_cost += _c['bossCores']
+        _pending_uber_cost += max(0, _c['uberCores'])
+    # Restore the optimistic client deductions so validation sees pre-forge state.
+    boss_cores += _pending_boss_cost
+    uber_cores += _pending_uber_cost
+
     # Forge material validation — only drop from boss/uber kills at low rates
     _MAX_MAT_RATIO = 0.50  # 10× testing rate (was 0.05)
-    iron_ore_claimed      = max(0, int(data.get('ironOre',      0)))
-    soul_orb_claimed      = max(0, int(data.get('soulOrb',      0)))
-    magic_sulphur_claimed = max(0, int(data.get('magicSulphur', 0)))
+    iron_ore_claimed      = max(0, int(data.get('ironOre',      0))) + _pending_ore_cost
+    soul_orb_claimed      = max(0, int(data.get('soulOrb',      0))) + _pending_orb_cost
+    magic_sulphur_claimed = max(0, int(data.get('magicSulphur', 0))) + _pending_sulphur_cost
     if iron_ore_claimed > db_iron_ore:
         iron_ore = db_iron_ore + min(iron_ore_claimed - db_iron_ore, max(1, int(kills_this_save * _MAX_MAT_RATIO)))
     else:
