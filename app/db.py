@@ -262,6 +262,31 @@ def init_db():
         )
     """)
 
+    # Seed a big launch announcement if not already present
+    try:
+        init_ts = int(_time.time())
+        execute(
+            "INSERT OR IGNORE INTO announcements (id, created_at, title, body) VALUES (?, ?, ?, ?)",
+            [
+                9999,
+                init_ts,
+                'Rotworm Killer v3.1 is live!',
+                'Large update has just been pushed.\n\n'
+                '1) Entirely new skill tree:\n'
+                '   a) Summons (upgrade your Minotaur Archer)\n'
+                '   b) Spells (blast opponents with powerful magic)\n'
+                '   c) Economy (boost your gains)\n'
+                '2) Improved crafting + Hell Keys and permanent forge upgrades\n'
+                '3) Achievements (challenge yourself and grow permanently)\n'
+                '4) Loot chests drop from monsters\n'
+                '5) Daily & hourly rewards available now\n\n'
+                'If you spot any bug or issue with the new features - let me know!\n'
+                'Donate: https://buymeacoffee.com/ripp1337',
+            ],
+        )
+    except Exception as e:
+        print(f'[init_db] Could not seed announcement: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS reset_tokens (
             token      TEXT    PRIMARY KEY,

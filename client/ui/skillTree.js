@@ -318,6 +318,10 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     }
   }
 
+  const mobileRemove = (lv > 0 && canUnallocatePoint(id))
+    ? `<div class="sk-tip-action"><button id="sk-tip-unalloc" class="sk-tip-btn">Remove point</button></div>`
+    : '';
+
   tip.innerHTML = `
     <div class="sk-tip-header" style="color:${color}">${_skillLabel(id)}: ${skill.name}
       <span class="sk-tip-lv">${lv} / ${skill.maxPoints}</span>
@@ -329,9 +333,21 @@ function _showTooltip(e, id, skill, lv, maxed, reach, canBuy, color) {
     ${minLvLine}
     ${actionLine}
     ${removeLine}
+    ${mobileRemove}
   `;
   tip.style.display = '';
   _moveTooltip(e);
+
+  const unallocBtn = document.getElementById('sk-tip-unalloc');
+  if (unallocBtn) {
+    unallocBtn.addEventListener('click', () => {
+      if (unallocatePoint(id)) {
+        rebuildSkillTree();
+        saveNow(true);
+        _hideTooltip();
+      }
+    });
+  }
 }
 
 function _moveTooltip(e) {
