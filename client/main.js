@@ -840,23 +840,29 @@ async function init() {
     const fb = spells.tickFireball(alive);
     if (fb) {
       spawnFireballDiamond(fb.cx, fb.cy);
-      let hellsCoreCount = 0;
-      fb.hits.forEach(({ m, dmg, reward, hellsCore, hellToken }) => {
-        const color = hellsCore ? '#aa00ff' : '#ff6600';
-        if (hellsCore) hellsCoreCount++;
-        spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               color);
-        if (reward) {
-          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
-          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
-          if (reward.essence)           spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
-          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
-          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
-        }
-        if (hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
-        if (hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
-      });
-      if (hellsCoreCount > 0) {        spawnHellsCoreOverlay();        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${hellsCoreCount} monster${hellsCoreCount > 1 ? 's' : ''} damaged!`, '#aa00ff');
+      if (fb.hellsCoreProc) {
+        spawnHellsCoreOverlay();
+        const _hcCount = fb.pending.filter(h => h.hellsCore).length;
+        logEvent(`🔥 GFB triggered <b style="color:#aa00ff">Hell\'s Core</b> — ×${_hcCount} monster${_hcCount !== 1 ? 's' : ''} in range!`, '#aa00ff');
       }
+      // Delay damage until the animation is clearly playing (~900 ms into a ~1100 ms loop)
+      const _fbPending = fb.pending;
+      setTimeout(() => {
+        const hits = spells.applyFireballPending(_fbPending);
+        hits.forEach(({ m, dmg, reward, hellsCore }) => {
+          const color = hellsCore ? '#aa00ff' : '#ff6600';
+          spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               color);
+          if (reward) {
+            spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
+            spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
+            if (reward.essence)             spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
+            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          }
+          if (reward?.hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
+          if (reward?.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+        });
+      }, 900);
     }
   }
 

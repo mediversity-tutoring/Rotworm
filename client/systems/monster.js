@@ -9,6 +9,9 @@ function randInt(min, max) {
 }
 
 export class Monster {
+  // Tracks occupied tile keys ("tileX,tileY") to prevent spawning on top of each other
+  static _occupiedTiles = new Set();
+
   constructor() {
     this.alive     = false;
     this.deathTime = null;
@@ -35,12 +38,29 @@ export class Monster {
                  : base.size;
     this.alive   = true;
 
-    // Bosses occupy 2 tiles — use slightly larger edge padding
-    const pad  = type !== 'regular' ? 3 : 2;
-    this.tileX = randInt(pad, BOARD_COLS - pad - 1);
-    this.tileY = randInt(pad, BOARD_ROWS - pad - 1);
+    // Bosses/ubers use larger edge padding; sprite size prevents edge overflow
+    const pad       = type !== 'regular' ? 3 : 2;
+    const sizeTiles = Math.ceil(this.size / TILE_SIZE);
+    const maxTileX  = BOARD_COLS - pad - sizeTiles;
+    const maxTileY  = BOARD_ROWS - pad - sizeTiles;
+
+    // Release previous tile before re-spawning (respawn case)
+    if (this.tileX !== undefined) {
+      Monster._occupiedTiles.delete(`${this.tileX},${this.tileY}`);
+    }
+
+    // Try up to 10 positions to avoid overlap with other monsters
+    let tx = pad, ty = pad;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      tx = randInt(pad, Math.max(pad, maxTileX));
+      ty = randInt(pad, Math.max(pad, maxTileY));
+      if (!Monster._occupiedTiles.has(`${tx},${ty}`)) break;
+    }
+    this.tileX = tx;
+    this.tileY = ty;
     this.x     = this.tileX * TILE_SIZE;
     this.y     = this.tileY * TILE_SIZE;
+    Monster._occupiedTiles.add(`${this.tileX},${this.tileY}`);
   }
 
   takeDamage(amount) {
@@ -49,6 +69,7 @@ export class Monster {
     if (this.hp <= 0) {
       this.alive     = false;
       this.deathTime = Date.now();
+      Monster._occupiedTiles.delete(`${this.tileX},${this.tileY}`);
     }
   }
 

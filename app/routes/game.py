@@ -429,7 +429,7 @@ def save():
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
             'essences, boss_cores, uber_cores, '
             'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp, '
-            'total_boss_kills, total_uber_kills, loot_inventory '
+            'total_boss_kills, total_uber_kills, loot_inventory, potions_crafted '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -472,6 +472,7 @@ def save():
         db_total_boss_kills  = int(prev_row.get('total_boss_kills', 0) or 0)
         db_total_uber_kills  = int(prev_row.get('total_uber_kills', 0) or 0)
         db_loot_inventory    = prev_row.get('loot_inventory') or '[]'
+        db_potions_crafted   = int(prev_row.get('potions_crafted', 0) or 0)
     else:
         # New player — first ever save (load endpoint normally creates the row,
         # but handle gracefully in case save fires first)
@@ -485,6 +486,7 @@ def save():
         db_forge_flat_level = 0; db_forge_pct_level = 0; db_forge_econ_level = 0
         db_iron_ore = 0; db_soul_orb = 0; db_magic_sulphur = 0
         db_total_boss_kills = 0; db_total_uber_kills = 0; db_loot_inventory = '[]'
+        db_potions_crafted = 0
 
     # Capture pre-gain state for client-claim validation later
     prev_gold_for_tolerance    = gold
@@ -531,6 +533,57 @@ def save():
     b2_now   = int(skill_levels.get('B2', 0))
     exp_per_kill_now = max(1, area_now['exp'] * (1 + 0.05 * b2_now))
     time_kills = (exp_per_s / exp_per_kill_now) * elapsed
+
+    # ── Offline boss/uber kill simulation ────────────────────────────
+    # Estimate how many bosses/ubers the archer could kill while offline.
+    # Fireball only hits regulars, so archer is the sole offline boss-damage source.
+    offline_boss_kills = 0
+    offline_uber_kills = 0
+    _lv7 = int(skill_levels.get('7', 0))
+    if _lv7 > 0 and elapsed > 0:
+        _weapon_now = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
+        _area_now   = _AREAS[min(area_index,    len(_AREAS)   - 1)]
+        _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
+        _arc_cd_s   = max(0.3, (800 - 50 * _lv7) * (1.0 - swiftness_cdr) / 1000.0)
+        _arc_dmg    = (50 + 5 * int(skill_levels.get('8', 0))) / 100.0 * _avg_dmg
+        _arc_dps    = _arc_dmg / _arc_cd_s   # archer damage per second
+        _boss_hp    = _area_now['maxHp'] * 10
+        _uber_hp    = _area_now['maxHp'] * 20
+        _BOSS_RESPAWN_S = 5.0   # conservative respawn gap between boss kills
+        _boss_kill_time = _boss_hp / max(0.001, _arc_dps)
+        _boss_cycle     = _boss_kill_time + _BOSS_RESPAWN_S
+        offline_boss_kills = max(0, int(elapsed / _boss_cycle))
+        _uber_kill_time = _uber_hp / max(0.001, _arc_dps)
+        _uber_cycle     = _uber_kill_time + _BOSS_RESPAWN_S * 2
+        offline_uber_kills = max(0, int(elapsed / _uber_cycle // 3))  # ubers ~3× rarer
+
+    # Award offline forge materials from boss/uber kills
+    # (rates match client-side drop logic; use expected-value math for consistency)
+    _BOSS_MAT_CHANCE = 0.03   # 3% chance per boss kill for a material
+    _UBER_MAT_CHANCE = 0.05   # 5% chance per uber kill for a material
+    _BOSS_CORE_CHANCE = 0.04  # 4% boss core per boss or uber kill
+    _UBER_CORE_CHANCE = 0.02  # 2% uber core per uber kill
+    if offline_boss_kills > 0:
+        _mat = int(offline_boss_kills * _BOSS_MAT_CHANCE)
+        db_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
+        db_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
+        db_magic_sulphur += _mat // 3
+        db_boss_cores    += int(offline_boss_kills * _BOSS_CORE_CHANCE)
+    if offline_uber_kills > 0:
+        _umat = int(offline_uber_kills * _UBER_MAT_CHANCE)
+        db_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
+        db_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
+        db_magic_sulphur += _umat // 3
+        db_boss_cores    += int(offline_uber_kills * _BOSS_CORE_CHANCE)
+        db_uber_cores    += int(offline_uber_kills * _UBER_CORE_CHANCE)
+
+    # Award offline hell tokens (skill 18 must be active)
+    _lv18 = int(skill_levels.get('18', 0))
+    if _lv18 > 0 and (offline_boss_kills + offline_uber_kills) > 0:
+        _boss_ht_chance = min(0.50, _lv18 * 0.02)
+        _uber_ht_chance = min(0.70, _lv18 * 0.03)
+        db_hell_tokens += int(offline_boss_kills * _boss_ht_chance
+                              + offline_uber_kills * _uber_ht_chance)
 
     # ── Click-based gains (manual attacks) ───────────────────────────
     click_gold, click_exp, click_kills = _compute_click_gains(
@@ -747,8 +800,8 @@ def save():
             hell_forge_sp += 1
 
         elif atype == 'forgeSlot':
-            slot  = str(a.get('slot', ''))
-            new_lv = int(a.get('level', 0))
+            slot  = str(raw_action.get('slot', ''))
+            new_lv = int(raw_action.get('level', 0))
             if slot == 'flat':
                 cur = forge_flat_level
                 mat_costs = _FORGE_FLAT_MAT_COSTS
@@ -864,6 +917,10 @@ def save():
     else:
         loot_inventory_json = db_loot_inventory
 
+    # ── Accept potions_crafted from client (monotonically increasing only) ──
+    potions_crafted_claimed = max(0, int(data.get('potionsCrafted', 0)))
+    potions_crafted = max(db_potions_crafted, potions_crafted_claimed)
+
     # ── Accept achievements from client ──────────────────────────────
     achievements_raw = data.get('achievements', [])
     if isinstance(achievements_raw, list):
@@ -887,8 +944,8 @@ def save():
                  hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp,
                  total_boss_kills, total_uber_kills, loot_inventory, achievements,
                  forge_flat_level, forge_pct_level, forge_econ_level,
-                 iron_ore, soul_orb, magic_sulphur)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 iron_ore, soul_orb, magic_sulphur, potions_crafted)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 level            = excluded.level,
                 exp              = excluded.exp,
@@ -921,7 +978,8 @@ def save():
                 forge_econ_level  = excluded.forge_econ_level,
                 iron_ore          = excluded.iron_ore,
                 soul_orb          = excluded.soul_orb,
-                magic_sulphur     = excluded.magic_sulphur
+                magic_sulphur     = excluded.magic_sulphur,
+                potions_crafted   = excluded.potions_crafted
             """,
             [user_id, level, exp, gold, weapon_index, unlocked_json,
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
@@ -930,7 +988,7 @@ def save():
              hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
              total_boss_kills, total_uber_kills, loot_inventory_json, achievements_json,
              forge_flat_level, forge_pct_level, forge_econ_level,
-             iron_ore, soul_orb, magic_sulphur],
+             iron_ore, soul_orb, magic_sulphur, potions_crafted],
         )
     except RuntimeError as e:
         err_str  = str(e)
@@ -977,6 +1035,7 @@ def save():
             'ironOre':         iron_ore,
             'soulOrb':         soul_orb,
             'magicSulphur':    magic_sulphur,
+            'potionsCrafted':  potions_crafted,
         },
     })
 

@@ -60,7 +60,7 @@ function _processKill(m) {
 // â”€â”€ Fireball (skills 9 / 10 / 11) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /**
  * @param {Monster[]} aliveMonsters
- * @returns {{ hits: Array, cx: number, cy: number }|null}
+ * @returns {{ pending: Array, cx: number, cy: number, hellsCoreProc: boolean }|null}
  */
 export function tickFireball(aliveMonsters) {
   if (!sk.fireballEnabled()) return null;
@@ -89,8 +89,10 @@ export function tickFireball(aliveMonsters) {
   const cx     = center.x + center.size / 2;
   const cy     = center.y + center.size / 2;
 
-  const hits    = [];
-  const hitSet  = new Set();
+  // Build a pending list — damage is NOT applied here; it is applied later
+  // by applyFireballPending() after the visual animation has started.
+  const pending    = [];
+  const pendingSet = new Set();
 
   regulars.forEach(m => {
     const mCx = m.x + m.size / 2;
@@ -98,14 +100,14 @@ export function tickFireball(aliveMonsters) {
     if (Math.sqrt((mCx - cx) ** 2 + (mCy - cy) ** 2) > RADIUS_PX) return;
 
     const dmg = Math.round(m.maxHp * sk.fireballDmgPct() * _dmgMult());
-    m.takeDamage(dmg);
-    hitSet.add(m);
-    const reward = m.alive ? null : _processKill(m);
-    hits.push({ m, dmg, killed: !m.alive, reward });
+    pending.push({ m, dmg, hellsCore: false });
+    pendingSet.add(m);
   });
 
-  // ─ Hell's Core (skill 11): proc chance → nuke ALL regular monsters (bosses immune) ──
+  // ─ Hell's Core (skill 11): proc chance → nuke ALL regular monsters ──
+  let hellsCoreProc = false;
   if (sk.hellsCoreChance() > 0 && Math.random() < sk.hellsCoreChance()) {
+    hellsCoreProc = true;
     const w       = getWeapon();
     const wDmg    = (w.minDmg + w.maxDmg) / 2;
     const coreDmg = Math.round(
@@ -113,14 +115,34 @@ export function tickFireball(aliveMonsters) {
       * sk.globalDmgMult()
     );
     aliveMonsters.filter(m => m.type === 'regular').forEach(m => {
-      if (!m.alive) return;
-      m.takeDamage(coreDmg);
-      const reward = m.alive ? null : _processKill(m);
-      hits.push({ m, dmg: coreDmg, killed: !m.alive, reward, hellsCore: true });
+      if (!pendingSet.has(m)) {
+        pending.push({ m, dmg: coreDmg, hellsCore: true });
+      } else {
+        // Upgrade existing radial hit to use the higher Hell's Core damage
+        const entry = pending.find(h => h.m === m);
+        if (entry) { entry.dmg = Math.max(entry.dmg, coreDmg); entry.hellsCore = true; }
+      }
     });
   }
 
-  return { hits, cx, cy };
+  return { pending, cx, cy, hellsCoreProc };
+}
+
+/**
+ * Apply previously calculated fireball hits.
+ * Called from main.js after the animation has started (~900 ms delay).
+ * @param {Array} pending  — array of { m, dmg, hellsCore }
+ * @returns {Array} hits   — array of { m, dmg, killed, reward, hellsCore }
+ */
+export function applyFireballPending(pending) {
+  const hits = [];
+  pending.forEach(({ m, dmg, hellsCore }) => {
+    if (!m.alive) return;   // already killed by a click/archer during the delay
+    m.takeDamage(dmg);
+    const reward = m.alive ? null : _processKill(m);
+    hits.push({ m, dmg, killed: !m.alive, reward, hellsCore });
+  });
+  return hits;
 }
 
 // â”€â”€ Stubs kept for backward compat (main.js may still import them) â”€â”€â”€

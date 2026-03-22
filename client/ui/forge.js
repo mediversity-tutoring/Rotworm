@@ -58,22 +58,22 @@ function _slotHtml(key, icon, label, lv, matCount, data) {
 
   let effect = '<span class="forge-unforged">— not yet forged —</span>';
   if (lv > 0 && d) {
-    if (key === 'flat')  effect = `+${d.minBonus}&nbsp;min / +${d.maxBonus}&nbsp;max flat damage (click &amp; archer)`;
+    if (key === 'flat')  effect = `+${d.minBonus}&nbsp;min / +${d.maxBonus}&nbsp;max flat damage added to every click and archer shot`;
     if (key === 'pct')   effect = [
-      `+${(d.cb  * 100).toFixed(0)}% Crushing Blows`,
-      `+${(d.gfb * 100).toFixed(1)}% Fireball dmg`,
-      `+${(d.hc  * 100).toFixed(1)}% Hell's Core chance`,
-      `+${(d.dp  * 100).toFixed(0)}% Deadly Precision`,
-      `+${(d.gs  * 100).toFixed(1)}% Groundshaker`,
-      `+${(d.sd  * 100).toFixed(1)}% Sudden Death`,
-    ].join(' &nbsp;·&nbsp; ');
+      `+${(d.cb  * 100).toFixed(0)}% Crushing Blows (click damage)`,
+      `+${(d.gfb * 100).toFixed(1)}% Great Fireball damage`,
+      `+${(d.hc  * 100).toFixed(1)}% Hell's Core proc chance`,
+      `+${(d.dp  * 100).toFixed(0)}% Deadly Precision double-hit`,
+      `+${(d.gs  * 100).toFixed(1)}% Groundshaker proc chance`,
+      `+${(d.sd  * 100).toFixed(1)}% Sudden Death chance`,
+    ].join('<br>');
     if (key === 'econ')  effect = [
-      `+${(d.gold * 100).toFixed(0)}% gold`,
-      `+${(d.exp  * 100).toFixed(1)}% exp`,
-      `+${(d.boss * 100).toFixed(1)}% boss spawn`,
-      `+${(d.ess  * 100).toFixed(0)}% essence drop`,
+      `+${(d.gold * 100).toFixed(0)}% gold from all sources`,
+      `+${(d.exp  * 100).toFixed(1)}% experience from all kills`,
+      `+${(d.boss * 100).toFixed(1)}% boss spawn chance`,
+      `+${(d.ess  * 100).toFixed(0)}% essence drop chance`,
       `+${(d.pot  * 100).toFixed(1)}% potion duration`,
-    ].join(' &nbsp;·&nbsp; ');
+    ].join('<br>');
   }
 
   let footer = '';
@@ -105,9 +105,12 @@ function _slotHtml(key, icon, label, lv, matCount, data) {
   let nextLine = '';
   if (!isMax && nd) {
     if (key === 'flat')  nextLine = `Next: +${nd.minBonus} min / +${nd.maxBonus} max flat damage`;
-    if (key === 'pct')   nextLine = `Next: +${(nd.cb*100).toFixed(0)}% CB · +${(nd.gfb*100).toFixed(1)}% GFB · +${(nd.hc*100).toFixed(1)}% HC · +${(nd.dp*100).toFixed(0)}% DP · +${(nd.gs*100).toFixed(1)}% GS · +${(nd.sd*100).toFixed(1)}% SD`;
-    if (key === 'econ')  nextLine = `Next: +${(nd.gold*100).toFixed(0)}% gold · +${(nd.exp*100).toFixed(1)}% exp · +${(nd.boss*100).toFixed(1)}% boss · +${(nd.ess*100).toFixed(0)}% ess · +${(nd.pot*100).toFixed(1)}% pot`;
+    if (key === 'pct')   nextLine = `Next: Crushing Blows +${(nd.cb*100).toFixed(0)}% · Fireball +${(nd.gfb*100).toFixed(1)}% · Hell's Core +${(nd.hc*100).toFixed(1)}% · Deadly Prec. +${(nd.dp*100).toFixed(0)}% · Groundshaker +${(nd.gs*100).toFixed(1)}% · SD +${(nd.sd*100).toFixed(1)}%`;
+    if (key === 'econ')  nextLine = `Next: Gold +${(nd.gold*100).toFixed(0)}% · EXP +${(nd.exp*100).toFixed(1)}% · Boss spawn +${(nd.boss*100).toFixed(1)}% · Essences +${(nd.ess*100).toFixed(0)}% · Potions +${(nd.pot*100).toFixed(1)}%`;
   }
+
+  // All-levels reference table
+  const allLevels = _allLevelsHtml(key, lv, data, hi);
 
   return `
     <div class="forge-slot">
@@ -115,6 +118,48 @@ function _slotHtml(key, icon, label, lv, matCount, data) {
       <div class="forge-effect">${effect}</div>
       ${nextLine ? `<div class="forge-next">${nextLine}</div>` : ''}
       ${footer}
+      ${allLevels}
     </div>
+  `;
+}
+
+function _allLevelsHtml(key, currentLv, data, matIcon) {
+  const rows = data.map((d, i) => {
+    const lvNum = i + 1;
+    const c = FORGE_LEVEL_COSTS[i];
+    let stats;
+    if (key === 'flat') {
+      stats = `+${d.minBonus} min / +${d.maxBonus} max flat dmg`;
+    } else if (key === 'pct') {
+      stats = `CB +${(d.cb*100).toFixed(0)}%&nbsp; GFB +${(d.gfb*100).toFixed(1)}%&nbsp; HC +${(d.hc*100).toFixed(1)}%&nbsp; DP +${(d.dp*100).toFixed(0)}%&nbsp; GS +${(d.gs*100).toFixed(1)}%&nbsp; SD +${(d.sd*100).toFixed(1)}%`;
+    } else {
+      stats = `Gold +${(d.gold*100).toFixed(0)}%&nbsp; EXP +${(d.exp*100).toFixed(1)}%&nbsp; Boss +${(d.boss*100).toFixed(1)}%&nbsp; Ess +${(d.ess*100).toFixed(0)}%&nbsp; Pot +${(d.pot*100).toFixed(1)}%`;
+    }
+    const uberPart = c.uberCores > 0 ? ` + 💜 ${c.uberCores}` : '';
+    const cost = `${matIcon} ${fmt(d.cost)} + 🔮 ${c.bossCores}${uberPart} + ${fmt(c.gold)} gp`;
+    const rowClass = lvNum === currentLv ? ' forge-tbl-current' : lvNum < currentLv ? ' forge-tbl-done' : '';
+    return `<tr class="forge-tbl-row${rowClass}">
+      <td class="forge-tbl-lv">Lv ${lvNum}</td>
+      <td class="forge-tbl-stats">${stats}</td>
+      <td class="forge-tbl-cost">${cost}</td>
+    </tr>`;
+  }).join('');
+
+  let header = '';
+  if (key === 'pct') {
+    header = `<div class="forge-abbr">CB = Crushing Blows &nbsp;·&nbsp; GFB = Great Fireball &nbsp;·&nbsp; HC = Hell's Core &nbsp;·&nbsp; DP = Deadly Precision &nbsp;·&nbsp; GS = Groundshaker &nbsp;·&nbsp; SD = Sudden Death</div>`;
+  } else if (key === 'econ') {
+    header = `<div class="forge-abbr">Ess = Essence drop rate &nbsp;·&nbsp; Pot = Potion duration &nbsp;·&nbsp; Boss = Boss spawn chance</div>`;
+  }
+
+  return `
+    <details class="forge-all-levels">
+      <summary class="forge-all-levels-toggle">📋 View all 10 levels</summary>
+      ${header}
+      <table class="forge-levels-tbl">
+        <thead><tr><th>Level</th><th>Bonus (replaces previous)</th><th>Upgrade cost</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </details>
   `;
 }

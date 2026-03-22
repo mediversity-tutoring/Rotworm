@@ -2,15 +2,13 @@
 
 
 
-- can you check if SD works properly? i have never seen a kill-shot from SD even though it should happen roughly 1/20 times - before last update i was able to at least see the log that it failed, now there is no log
-- please add more detailed tooltips on top of the short descriptions (too many abbreviations etc.)
-- would it be possible to have a single config file with all numeric variables? e.g. spawn rates, % chances, damage min, damage max etc. gold costs etc. for various skills, achievements and other type of content? I feel like it's getting out of hand and very difficult to oversee what is where and how much things cost and what their chances are
-- adjust exp gems not to be OP
-- boss and uber cores should be moved to Forge from Alchemist since they will be used there
 
 is the game to have on GPU? 
 
 - alchemist achievement - potions do not 'track' properly. after i craft a potion, it's added to the count, but after a save/refresh it's back 0.
+- please add more detailed tooltips on top of the short descriptions (too many abbreviations etc.) - in the FORGE sections (especially gains per level are important to explain)
+- can the config contains ALL the stuff? like gold costs, skill values and benefits, achievements boosts, potions costs and boosts, forging costs and boosts, all crafting materials (Not all are there)
+
 
 -------
 

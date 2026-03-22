@@ -129,3 +129,65 @@ export const SD_MAX_CHANCE    = 0.06;   // hard cap at 6%
 export const EXP_GEM_FRACTION     = 0.15;  // Small exp gem  → 15% of current level's XP
 export const LG_EXP_GEM_FRACTION  = 0.30;  // Large exp gem  → 30%
 export const ULT_EXP_GEM_FRACTION = 0.75;  // Ultimate exp gem → 75%
+
+// ── Potions ───────────────────────────────────────────────────────────────────
+// Duration (ms). Potion Mastery (skill 16) and Economy Forge boosts extend this.
+export const POTION_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+
+// Bonus values per type — fractions added to the base multiplier
+export const POTION_WEALTH_BONUS   = { small: 0.25, medium: 0.35, large: 0.50 }; // +% gold
+export const POTION_WISDOM_BONUS   = { small: 0.25, medium: 0.35, large: 0.50 }; // +% exp
+export const POTION_SWIFTNESS_CDR  = { small: 0.05, medium: 0.07, large: 0.10 }; // -% attack cooldown
+
+// Crafting tier unlock levels
+export const POTION_TIER_LEVELS = { t1: 8, t2: 20, t3: 50, t4: 100 };
+// Gold cost per potion craft
+export const POTION_CRAFT_COST  = { t1: 500, t2: 5_000, t3: 50_000, t4small: 500_000, t4large: 1_000_000 };
+
+// ── Achievements ──────────────────────────────────────────────────────────────
+// Thresholds and bonuses. Full definitions live in client/data/achievements.js.
+// Listed here for quick reference and server-side mirroring.
+export const ACH_THRESHOLDS = {
+  potionsCrafted: [100, 500, 1_000, 10_000],          // Alchemy: +1%/+2%/+3.5%/+5% potion duration
+  totalKills:     [1_000, 10_000, 100_000],            // Kills:   +1%/+3%/+5% all damage
+  goldHeld:       [1_000_000, 100_000_000, 1_000_000_000], // Gold:    +1%/+3%/+5% gold income
+};
+export const ACH_BENEFITS = {
+  potionsDuration: [0.01, 0.02, 0.035, 0.05],
+  allDamage:       [0.01, 0.03, 0.05],
+  goldIncome:      [0.01, 0.03, 0.05],
+  weaponsAllDmg:   0.10,    // owning all weapons
+  magicUnlock:     { fbCdMs: -1000, fbDmg: 0.05 },
+  magicMax:        { hcChance: 0.05, hcHpPct: 0.05, hcWepMult: 0.50 },
+  meleeUnlock:     { dpDurationMs: 2000, dpChance: 0.05 },
+  meleeMax:        { gsChance: 0.01, gsHpPct: 0.01 },
+  econUnlock:      { matDropMult: 0.05 },
+  econMax:         { bossSpawnBonus: 0.015 },
+};
+
+// ── Skill SP economy ──────────────────────────────────────────────────────────
+// Gold cost of the Nth SP point: round(500 × 1.045^N)  (N = total SP already spent)
+export const SP_GOLD_BASE      = 500;
+export const SP_GOLD_GROWTH    = 1.045;
+// SP earned from leveling: +1 per level up to 100, then +0.5 per level 101-200,
+// then +0.25 per level 201-300 — maximum 175 SP at level 300.
+export const SP_PER_LV_1_100   = 1;
+export const SP_PER_LV_101_200 = 0.5;
+export const SP_PER_LV_201_300 = 0.25;
+export const SP_MAX            = 175;
+// SP unallocate fee: gold = level × multiplier (tiered by level range)
+export const SP_RESPEC_FEE = [ [30, 20], [80, 25], [150, 50], [250, 75], [Infinity, 100] ];
+
+// ── Forge ─────────────────────────────────────────────────────────────────────
+// Full data (all 10 levels, costs, bonuses) lives in client/data/forge.js.
+// Boss / Uber Core drops (used to unlock forge levels) are listed under drop chances above.
+// Material costs per slot level are stored in FORGE_FLAT_DATA[i].cost etc. in forge.js.
+// Level costs (Boss Cores + Uber Cores + Gold) are in FORGE_LEVEL_COSTS in forge.js.
+
+// ── Crafting materials ────────────────────────────────────────────────────────
+// Full recipes (ingredients, quantities, tier requirements) are in client/data/crafting.js.
+// Materials are only dropped from boss / uber kills (see FORGE_MAT_*_CHANCE above).
+// Three material types: Iron Ore (⛏️), Soul Orb (🫧), Magic Sulphur (⚗️).
+// Iron Ore  → used for Flat Damage forge slot
+// Soul Orb  → used for Max % Damage forge slot
+// Magic Sulphur → used for Economy forge slot
