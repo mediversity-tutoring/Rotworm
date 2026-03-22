@@ -16,11 +16,13 @@ export function startAutoSave() {
     _nextSaveAt = Date.now() + SAVE_INTERVAL;
   }, SAVE_INTERVAL);
 
-  // Shared beacon helper — fetch gets cancelled when tab hides, sendBeacon doesn't
+  // Shared beacon helper — fetch gets cancelled when tab hides, sendBeacon doesn't.
+  // Marked as beacon=true so the server bypasses the rate limiter (last-chance save).
   function _beacon() {
     try {
       const state = getSerializable();
       state.potions = serializePotions();
+      state.beacon  = true;  // tells server to skip rate-limit for this save
       navigator.sendBeacon('/api/save', new Blob(
         [JSON.stringify(state)], { type: 'application/json' }
       ));

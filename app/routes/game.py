@@ -353,7 +353,13 @@ def save():
 
     data = request.get_json(force=True) or {}
     priority   = bool(data.get('priority', False))
-    rate_limit = SAVE_RATE_LIMIT_PRIORITY if priority else SAVE_RATE_LIMIT
+    is_beacon  = bool(data.get('beacon',   False))  # tab-close / visibility save
+    if is_beacon:
+        rate_limit = 1   # beacon = last-chance save; only block double-fires within 1s
+    elif priority:
+        rate_limit = SAVE_RATE_LIMIT_PRIORITY
+    else:
+        rate_limit = SAVE_RATE_LIMIT
 
     if now - _last_save.get(user_id, 0) < rate_limit:
         return jsonify({'ok': True, 'skipped': True})
@@ -671,7 +677,7 @@ def save():
 
     # Hell tokens: earned from boss/uber kills via skill 18
     hell_tokens_claimed = max(0, int(data.get('hellTokens', 0)))
-    _MAX_HELL_TOKEN_RATIO = 0.04   # peak ~3% uber drop; 0.04 gives headroom
+    _MAX_HELL_TOKEN_RATIO = 0.10   # max skill-18 drop ≈ 6% from boss; 0.10 gives headroom
     if hell_tokens_claimed > db_hell_tokens:
         max_ht_delta = int(kills_this_save * _MAX_HELL_TOKEN_RATIO) + 1
         hell_tokens = db_hell_tokens + min(hell_tokens_claimed - db_hell_tokens, max_ht_delta)
@@ -1015,7 +1021,7 @@ def save():
             'skillLevels':     skill_levels,
             'momentumMult':    momentum_mult,
             'settings':        settings_obj if isinstance(settings_obj, dict) else {},
-            'essences':        essences_raw if isinstance(essences_raw, dict) else {},
+            'essences':        validated_essences,
             'bossCores':       boss_cores,
             'uberCores':       uber_cores,
             'totalKills':      total_kills,

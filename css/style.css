@@ -2224,8 +2224,9 @@ body {
 .ach-name     { font-size: 11px; color: var(--hud-text); font-weight: bold; }
 .ach-locked .ach-name { color: var(--hud-muted); }
 .ach-req      { font-size: 9px;  color: var(--hud-muted); }
-.ach-benefit  { font-size: 9px;  color: #888; font-style: italic; }
-.ach-benefit-active { color: #88ff88; font-style: normal; font-weight: bold; }
+.ach-benefit          { font-size: 9px;  color: #888; font-style: italic; }
+.ach-benefit-active   { color: #88ff88; font-style: normal; font-weight: bold; }
+.ach-benefit-superseded { color: #555; font-style: italic; text-decoration: line-through; }
 
 .ach-progress-outer {
   height: 4px;

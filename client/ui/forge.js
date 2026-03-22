@@ -28,10 +28,10 @@ export function renderForgeBody(container) {
   // Wire up "View all levels" toggle buttons
   container.querySelectorAll('.forge-levels-toggle-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const body  = btn.nextElementSibling;
-      const isOpen = body.style.display !== 'none';
-      body.style.display    = isOpen ? 'none' : '';
-      btn.textContent       = isOpen ? '▸ 📋 View all 10 levels' : '▾ 📋 Hide level table';
+      const body   = btn.nextElementSibling;
+      const isOpen = body.style.display === 'block';
+      body.style.display = isOpen ? 'none' : 'block';
+      btn.textContent    = isOpen ? '▸ 📋 View all 10 levels' : '▾ 📋 Hide level table';
     });
   });
 }

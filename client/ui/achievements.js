@@ -21,6 +21,26 @@ const TIER_LABELS = {
 
 const TIER_ORDER = ['kills','weapons','melee','magic','econ','alchemy','gold'];
 
+// These tiers: only the HIGHEST unlocked achievement is "active" — lower ones are superseded.
+const REPLACEMENT_GROUPS = {
+  alchemy: ['alchemy_1', 'alchemy_2', 'alchemy_3', 'alchemy_4'],
+  kills:   ['kills_1',   'kills_2',   'kills_3'],
+  gold:    ['gold_1',    'gold_2',    'gold_3'],
+};
+// Maps each achievement id to its replacement group key (if any)
+const ACH_REPLACE_GROUP = {};
+for (const [g, ids] of Object.entries(REPLACEMENT_GROUPS)) {
+  for (const id of ids) ACH_REPLACE_GROUP[id] = g;
+}
+/** Returns the highest-tier unlocked achievement ID in a group, or null. */
+function _activeInGroup(groupIds) {
+  let active = null;
+  for (const id of groupIds) {
+    if (player.achievements.has(id)) active = id;
+  }
+  return active;
+}
+
 function _reqText(req) {
   switch (req.type) {
     case 'potionsCrafted': return `Craft ${fmt(req.value)} potions`;
@@ -103,6 +123,24 @@ function _renderAchievements() {
         ? `<div class="ach-progress-outer"><div class="ach-progress-inner" style="width:${Math.min(100, (prog.cur / prog.max) * 100).toFixed(1)}%"></div></div>
            <div class="ach-progress-text">${fmt(prog.cur)} / ${fmt(prog.max)}</div>`
         : '';
+
+      // Work out the benefit label — for replacement groups, flag superseded tiers
+      let benefitClass = '';
+      let benefitText  = ach.benefit;
+      const groupKey   = ACH_REPLACE_GROUP[ach.id];
+      if (groupKey && unlocked) {
+        const activeId = _activeInGroup(REPLACEMENT_GROUPS[groupKey]);
+        if (ach.id === activeId) {
+          benefitClass = 'ach-benefit-active';
+          benefitText  = `✓ ACTIVE — ${ach.benefit}`;
+        } else {
+          benefitClass = 'ach-benefit-superseded';
+          benefitText  = `${ach.benefit} (superseded by higher tier)`;
+        }
+      } else if (unlocked) {
+        benefitClass = 'ach-benefit-active';
+      }
+
       html += `
         <div class="ach-row ${unlocked ? 'ach-unlocked' : 'ach-locked'}">
           <div class="ach-icon">${unlocked ? '✅' : '🔒'}</div>
@@ -110,7 +148,7 @@ function _renderAchievements() {
             <div class="ach-name">${unlocked ? ach.name : '???'}</div>
             <div class="ach-req">${_reqText(ach.req)}</div>
             ${progBar}
-            <div class="ach-benefit ${unlocked ? 'ach-benefit-active' : ''}">${ach.benefit}</div>
+            <div class="ach-benefit ${benefitClass}">${benefitText}</div>
           </div>
         </div>`;
     }
