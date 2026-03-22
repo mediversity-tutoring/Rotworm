@@ -7,16 +7,15 @@ is the game to have on GPU?
 
 
 
-- boss cores and uber cores should be visible in the Alchemist Lab too, because they can be used for Master tier potions
-- 'view all 10 levels' appeared in forging but it does nothing when i hover mouse over it or try to click it
-- still spawn on top of each other when spawning together, especially normal monster and boss
-- hell's core, can we use the same effect as for GFB, not the blue one? it's a fire spell
-- potions: still not counted properly for achievement: they show up as e.g. 3/100 but after I refresh, this number is gone. also, refreshing 'kills' the active potions - they are gone even if they had like 5 min left. that should not be the case and also the fact that the player left active potions while closing tab/logging out should be included in the offline calculation (or the duration of potions should be stopped entirely for the offline time - whichever is simpler to implement and track properly, i don't mind either). so, summing up, the fact that the potions has been crafted must be recorded for the achievement purpose and refreshing shouldn't kill the potions active
 
 - forging materials do not even save properly on refresh, not mentioning offline gathering
+- 'view all 10 levels' appeared in forging but it does nothing when i hover mouse over it or try to click it - it still doesn't work - can't it just be the same kind of tool tip as for the loot from chests?
+- also there seems to be a problem with saving boss / uber cores and hell tokens - i am sure i looted at least 1 hell token while active play and after relog it's gone
+- potions: still disappear after refresh and still not counted to the achievement after refresh - i triple checked and it's still not fixed (i went through 2-3 automated and manual saves during the potion duration)
 
 
-- we need an hourly and daily reward system. the system is active from level 8. it works similarly to the chests meaning the player has a chance to get something that will pop up in their loot. but if it's possible i'd like it to be a kind of a 'roulette' thing so the player can see the actual rolling. 
+- we need an hourly and daily reward system. the system is active from level 8. it works similarly to the chests meaning the player has a chance to get something that will pop up in their loot. but if it's possible i'd like it to be a kind of a 'roulette' (carousel) thing so the player can see the actual rolling. 
+- daily tasks system
 
 
 -------

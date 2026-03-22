@@ -225,7 +225,7 @@ def init_db():
     except Exception as e:
         print(f'[init_db] achievements column already exists: {e}', flush=True)
 
-    # ── Forge system (v3) ────────────────────────────────────────────
+    # ── Forge system (v3) + potion tracking ──────────────────────────
     for col, defval in [
         ('forge_flat_level', 'INTEGER DEFAULT 0'),
         ('forge_pct_level',  'INTEGER DEFAULT 0'),
@@ -233,6 +233,7 @@ def init_db():
         ('iron_ore',         'INTEGER DEFAULT 0'),
         ('soul_orb',         'INTEGER DEFAULT 0'),
         ('magic_sulphur',    'INTEGER DEFAULT 0'),
+        ('potions_crafted',  'INTEGER DEFAULT 0'),
     ]:
         try:
             execute(f'ALTER TABLE player_state ADD COLUMN {col} {defval}')

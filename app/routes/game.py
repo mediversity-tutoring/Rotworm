@@ -435,7 +435,9 @@ def save():
             'total_kills, total_gold, total_clicks, skill_levels, momentum_mult, '
             'essences, boss_cores, uber_cores, '
             'hell_tokens, hell_key_unlocked, hell_forge_sp, respec_sp, '
-            'total_boss_kills, total_uber_kills, loot_inventory, potions_crafted '
+            'total_boss_kills, total_uber_kills, loot_inventory, potions_crafted, '
+            'forge_flat_level, forge_pct_level, forge_econ_level, '
+            'iron_ore, soul_orb, magic_sulphur '
             'FROM player_state WHERE user_id = ?',
             [user_id],
         )
@@ -565,10 +567,10 @@ def save():
 
     # Award offline forge materials from boss/uber kills
     # (rates match client-side drop logic; use expected-value math for consistency)
-    _BOSS_MAT_CHANCE = 0.03   # 3% chance per boss kill for a material
-    _UBER_MAT_CHANCE = 0.05   # 5% chance per uber kill for a material
-    _BOSS_CORE_CHANCE = 0.04  # 4% boss core per boss or uber kill
-    _UBER_CORE_CHANCE = 0.02  # 2% uber core per uber kill
+    _BOSS_MAT_CHANCE = 0.30   # 10× testing rate (was 0.03)
+    _UBER_MAT_CHANCE = 0.50   # 10× testing rate (was 0.05)
+    _BOSS_CORE_CHANCE = 0.40  # 10× testing rate (was 0.04)
+    _UBER_CORE_CHANCE = 0.20  # 10× testing rate (was 0.02)
     if offline_boss_kills > 0:
         _mat = int(offline_boss_kills * _BOSS_MAT_CHANCE)
         db_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
@@ -623,8 +625,8 @@ def save():
     # Generous upper bounds: real peak with max B3 (×1.5) on uber (×6) at top tier (12%)
     # works out to ≈1.08 essences per kill.  2.5× gives plenty of headroom.
     _MAX_ESSENCE_PER_KILL = 2.5
-    _MAX_BOSS_CORE_RATIO  = 0.15   # peak ≈ 6%  (4% × B3 1.5×)
-    _MAX_UBER_CORE_RATIO  = 0.08   # peak ≈ 3%  (2% × B3 1.5×)
+    _MAX_BOSS_CORE_RATIO  = 1.50   # 10× testing rate (was 0.15)
+    _MAX_UBER_CORE_RATIO  = 0.80   # 10× testing rate (was 0.08)
 
     validated_essences: dict = {}
     if isinstance(essences_raw, dict):
@@ -639,7 +641,7 @@ def save():
                 validated_essences[etype] = db_val + min(delta, max_delta)
 
     # Forge material validation — only drop from boss/uber kills at low rates
-    _MAX_MAT_RATIO = 0.05
+    _MAX_MAT_RATIO = 0.50  # 10× testing rate (was 0.05)
     iron_ore_claimed      = max(0, int(data.get('ironOre',      0)))
     soul_orb_claimed      = max(0, int(data.get('soulOrb',      0)))
     magic_sulphur_claimed = max(0, int(data.get('magicSulphur', 0)))
@@ -677,7 +679,7 @@ def save():
 
     # Hell tokens: earned from boss/uber kills via skill 18
     hell_tokens_claimed = max(0, int(data.get('hellTokens', 0)))
-    _MAX_HELL_TOKEN_RATIO = 0.10   # max skill-18 drop ≈ 6% from boss; 0.10 gives headroom
+    _MAX_HELL_TOKEN_RATIO = 1.00   # 10× testing rate (was 0.10)
     if hell_tokens_claimed > db_hell_tokens:
         max_ht_delta = int(kills_this_save * _MAX_HELL_TOKEN_RATIO) + 1
         hell_tokens = db_hell_tokens + min(hell_tokens_claimed - db_hell_tokens, max_ht_delta)

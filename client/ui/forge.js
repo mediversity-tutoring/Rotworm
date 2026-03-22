@@ -25,15 +25,6 @@ export function renderForgeBody(container) {
   container.querySelector('#forge-btn-econ')?.addEventListener('click', () => {
     if (forgeEcon()) { saveNow(true); renderForgeBody(container); }
   });
-  // Wire up "View all levels" toggle buttons
-  container.querySelectorAll('.forge-levels-toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const body   = btn.nextElementSibling;
-      const isOpen = body.style.display === 'block';
-      body.style.display = isOpen ? 'none' : 'block';
-      btn.textContent    = isOpen ? '▸ 📋 View all 10 levels' : '▾ 📋 Hide level table';
-    });
-  });
 }
 
 function _html() {
@@ -118,59 +109,39 @@ function _slotHtml(key, icon, label, lv, matCount, data) {
     if (key === 'econ')  nextLine = `Next: Gold +${(nd.gold*100).toFixed(0)}% · EXP +${(nd.exp*100).toFixed(1)}% · Boss spawn +${(nd.boss*100).toFixed(1)}% · Essences +${(nd.ess*100).toFixed(0)}% · Potions +${(nd.pot*100).toFixed(1)}%`;
   }
 
-  // All-levels reference table
-  const allLevels = _allLevelsHtml(key, lv, data, hi);
+  // All-levels tooltip (same hover approach as loot chest items)
+  const titleText = _allLevelsTitle(key, lv, data, hi);
 
   return `
-    <div class="forge-slot">
-      <div class="forge-slot-header">${icon} ${label} <span class="forge-lv">lv ${lv}/10</span></div>
+    <div class="forge-slot" title="${titleText}">
+      <div class="forge-slot-header">${icon} ${label} <span class="forge-lv">lv ${lv}/10</span> <span class="forge-tooltip-hint">📋 hover for all levels</span></div>
       <div class="forge-effect">${effect}</div>
       ${nextLine ? `<div class="forge-next">${nextLine}</div>` : ''}
       ${footer}
-      ${allLevels}
     </div>
   `;
 }
 
-function _allLevelsHtml(key, currentLv, data, matIcon) {
-  const rows = data.map((d, i) => {
+function _allLevelsTitle(key, currentLv, data, matIcon) {
+  const label = key === 'flat' ? 'FLAT DAMAGE' : key === 'pct' ? 'MAX % DAMAGE' : 'ECONOMY';
+  const lines = [`── ${label} — All 10 Levels ──`];
+  data.forEach((d, i) => {
     const lvNum = i + 1;
     const c = FORGE_LEVEL_COSTS[i];
     let stats;
     if (key === 'flat') {
       stats = `+${d.minBonus} min / +${d.maxBonus} max flat dmg`;
     } else if (key === 'pct') {
-      stats = `CB +${(d.cb*100).toFixed(0)}%&nbsp; GFB +${(d.gfb*100).toFixed(1)}%&nbsp; HC +${(d.hc*100).toFixed(1)}%&nbsp; DP +${(d.dp*100).toFixed(0)}%&nbsp; GS +${(d.gs*100).toFixed(1)}%&nbsp; SD +${(d.sd*100).toFixed(1)}%`;
+      stats = `CB +${(d.cb*100).toFixed(0)}%  GFB +${(d.gfb*100).toFixed(1)}%  HC +${(d.hc*100).toFixed(1)}%  DP +${(d.dp*100).toFixed(0)}%  GS +${(d.gs*100).toFixed(1)}%  SD +${(d.sd*100).toFixed(1)}%`;
     } else {
-      stats = `Gold +${(d.gold*100).toFixed(0)}%&nbsp; EXP +${(d.exp*100).toFixed(1)}%&nbsp; Boss +${(d.boss*100).toFixed(1)}%&nbsp; Ess +${(d.ess*100).toFixed(0)}%&nbsp; Pot +${(d.pot*100).toFixed(1)}%`;
+      stats = `Gold +${(d.gold*100).toFixed(0)}%  EXP +${(d.exp*100).toFixed(1)}%  Boss +${(d.boss*100).toFixed(1)}%  Ess +${(d.ess*100).toFixed(0)}%  Pot +${(d.pot*100).toFixed(1)}%`;
     }
-    const uberPart = c.uberCores > 0 ? ` + 💜 ${c.uberCores}` : '';
-    const cost = `${matIcon} ${fmt(d.cost)} + 🔮 ${c.bossCores}${uberPart} + ${fmt(c.gold)} gp`;
-    const rowClass = lvNum === currentLv ? ' forge-tbl-current' : lvNum < currentLv ? ' forge-tbl-done' : '';
-    return `<tr class="forge-tbl-row${rowClass}">
-      <td class="forge-tbl-lv">Lv ${lvNum}</td>
-      <td class="forge-tbl-stats">${stats}</td>
-      <td class="forge-tbl-cost">${cost}</td>
-    </tr>`;
-  }).join('');
-
-  let header = '';
-  if (key === 'pct') {
-    header = `<div class="forge-abbr">CB = Crushing Blows &nbsp;·&nbsp; GFB = Great Fireball &nbsp;·&nbsp; HC = Hell's Core &nbsp;·&nbsp; DP = Deadly Precision &nbsp;·&nbsp; GS = Groundshaker &nbsp;·&nbsp; SD = Sudden Death</div>`;
-  } else if (key === 'econ') {
-    header = `<div class="forge-abbr">Ess = Essence drop rate &nbsp;·&nbsp; Pot = Potion duration &nbsp;·&nbsp; Boss = Boss spawn chance</div>`;
-  }
-
-  return `
-    <div class="forge-all-levels">
-      <button class="forge-levels-toggle-btn">▸ 📋 View all 10 levels</button>
-      <div class="forge-levels-body" style="display:none">
-        ${header}
-        <table class="forge-levels-tbl">
-          <thead><tr><th>Level</th><th>Bonus (replaces previous)</th><th>Upgrade cost</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </div>
-  `;
+    const uberPart = c.uberCores > 0 ? ` + 💜${c.uberCores}` : '';
+    const cost = `Cost: ${matIcon}${d.cost} + 🔮${c.bossCores}${uberPart} + ${fmt(c.gold)}gp`;
+    const mark = lvNum === currentLv ? ' ◄ current' : lvNum < currentLv ? ' ✓' : '';
+    lines.push(`Lv ${lvNum}: ${stats}   ${cost}${mark}`);
+  });
+  if (key === 'pct') lines.push('(CB=Crushing Blows  GFB=Great Fireball  HC=Hell\'s Core  DP=Deadly Precision  GS=Groundshaker  SD=Sudden Death)');
+  if (key === 'econ') lines.push('(Ess=Essence drop rate  Pot=Potion duration  Boss=Boss spawn chance)');
+  return lines.join('\n');
 }

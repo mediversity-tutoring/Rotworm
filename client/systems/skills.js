@@ -253,8 +253,8 @@ export const bossSpawnBonus = () => {
 };
 export const hellTokenDropEnabled = () => lv('18') > 0;
 export const hellTokenDropChances = () => ({
-  boss: Math.min(0.02, 0.01 + 0.001 * Math.max(0, lv('18') - 1)),
-  uber: Math.min(0.03, 0.02 + 0.001 * Math.max(0, lv('18') - 1)),
+  boss: Math.min(0.20, 0.10 + 0.01 * Math.max(0, lv('18') - 1)),  // 10× testing rate
+  uber: Math.min(0.30, 0.20 + 0.01 * Math.max(0, lv('18') - 1)),  // 10× testing rate
 });
 
 // â”€â”€ Compatibility stubs (removed skills) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
