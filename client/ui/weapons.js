@@ -3,7 +3,8 @@ import { player, tryUnlockWeapon, equipWeapon, fmt } from '../systems/player.js'
 import { markWeaponsSeen }               from '../ui/nav.js';
 import { saveNow }                        from '../systems/save.js';
 
-let _panelOpen = false;
+let _panelOpen  = false;
+let _lastGold   = -1;
 
 export function buildWeaponShop() {
   const panel = document.createElement('div');
@@ -21,6 +22,14 @@ export function buildWeaponShop() {
   document.getElementById('shop-close').addEventListener('click', () => toggleShop(false));
 }
 
+/** Called from game loop every frame — only rebuilds when gold changes. */
+export function refreshShopGold() {
+  if (!_panelOpen) return;
+  if (player.gold === _lastGold) return;
+  _lastGold = player.gold;
+  refreshShop();
+}
+
 export function toggleShop(forceState) {
   _panelOpen = forceState !== undefined ? forceState : !_panelOpen;
   const panel = document.getElementById('weapon-shop');
@@ -30,9 +39,11 @@ export function toggleShop(forceState) {
 }
 
 export function refreshShop() {
+  if (!_panelOpen) return;
   const meta = document.getElementById('shop-meta');
   const list = document.getElementById('shop-list');
   if (!list) return;
+  _lastGold = player.gold;
 
   // Snapshot best-buyable every time the panel renders — this is the source of truth
   // for the nav glow. Works regardless of how the panel was opened or closed.
@@ -47,10 +58,12 @@ export function refreshShop() {
     const canLevel = player.level >= w.level;
     const canAfford = player.gold >= w.cost;
 
+    const canBuy = !owned && canLevel && canAfford;
     const row = document.createElement('div');
     row.className = [
       'shop-row',
-      owned    ? 'owned'    : 'locked',
+      canBuy   ? 'can-buy'  : '',
+      owned    ? 'owned'    : (canBuy ? '' : 'locked'),
       equipped ? 'equipped' : '',
     ].join(' ').trim();
 
@@ -81,8 +94,10 @@ export function refreshShop() {
   });
 
   list.querySelectorAll('.btn-buy').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const idx = parseInt(btn.dataset.i);
+      // Save current state first so a failed post-buy save can't lose pre-buy gold
+      await saveNow(true);
       const res = tryUnlockWeapon(idx);
       if (res.ok) {
         equipWeapon(idx);
@@ -96,6 +111,7 @@ export function refreshShop() {
     btn.addEventListener('click', () => {
       equipWeapon(parseInt(btn.dataset.i));
       refreshShop();
+      saveNow(true);
     });
   });
 }

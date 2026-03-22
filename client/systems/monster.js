@@ -1,4 +1,5 @@
-import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY } from '../data/config.js';
+import { AREAS, BOARD_COLS, BOARD_ROWS, TILE_SIZE, RESPAWN_DELAY,
+         BOSS_SPAWN_CHANCE, UBER_SPAWN_CHANCE } from '../data/config.js';
 import { player } from './player.js';
 import * as sk from './skills.js';
 import { getEffectiveRespawnDelay } from './potions.js';
@@ -7,10 +8,10 @@ function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
-const UBER_CHANCE = 0.01; // 1%  — checked first
-const BOSS_CHANCE = 0.02; // 2%  — checked if uber roll failed
-
 export class Monster {
+  // Tracks occupied tile keys ("tileX,tileY") to prevent spawning on top of each other
+  static _occupiedTiles = new Set();
+
   constructor() {
     this.alive     = false;
     this.deathTime = null;
@@ -37,12 +38,44 @@ export class Monster {
                  : base.size;
     this.alive   = true;
 
-    // Bosses occupy 2 tiles — use slightly larger edge padding
-    const pad  = type !== 'regular' ? 3 : 2;
-    this.tileX = randInt(pad, BOARD_COLS - pad - 1);
-    this.tileY = randInt(pad, BOARD_ROWS - pad - 1);
+    // Bosses/ubers use larger edge padding; sprite size prevents edge overflow
+    const pad       = type !== 'regular' ? 3 : 2;
+    const sizeTiles = Math.ceil(this.size / TILE_SIZE);
+    const maxTileX  = BOARD_COLS - pad - sizeTiles;
+    const maxTileY  = BOARD_ROWS - pad - sizeTiles;
+
+    // Release ALL tiles previously occupied by this monster before re-spawning
+    if (this._occupiedKeys) {
+      for (const k of this._occupiedKeys) Monster._occupiedTiles.delete(k);
+    }
+
+    // Try up to 15 positions to avoid overlap with any occupied tile
+    let tx = pad, ty = pad;
+    for (let attempt = 0; attempt < 15; attempt++) {
+      tx = randInt(pad, Math.max(pad, maxTileX));
+      ty = randInt(pad, Math.max(pad, maxTileY));
+      let conflict = false;
+      outer: for (let dx = 0; dx < sizeTiles; dx++) {
+        for (let dy = 0; dy < sizeTiles; dy++) {
+          if (Monster._occupiedTiles.has(`${tx + dx},${ty + dy}`)) { conflict = true; break outer; }
+        }
+      }
+      if (!conflict) break;
+    }
+    this.tileX = tx;
+    this.tileY = ty;
     this.x     = this.tileX * TILE_SIZE;
     this.y     = this.tileY * TILE_SIZE;
+
+    // Register ALL tiles this monster footprint covers
+    this._occupiedKeys = [];
+    for (let dx = 0; dx < sizeTiles; dx++) {
+      for (let dy = 0; dy < sizeTiles; dy++) {
+        const k = `${tx + dx},${ty + dy}`;
+        Monster._occupiedTiles.add(k);
+        this._occupiedKeys.push(k);
+      }
+    }
   }
 
   takeDamage(amount) {
@@ -51,6 +84,10 @@ export class Monster {
     if (this.hp <= 0) {
       this.alive     = false;
       this.deathTime = Date.now();
+      if (this._occupiedKeys) {
+        for (const k of this._occupiedKeys) Monster._occupiedTiles.delete(k);
+        this._occupiedKeys = [];
+      }
     }
   }
 
@@ -65,8 +102,8 @@ export class Monster {
         this._forceUber = false;
       } else if (!bossAlive) {
         const bonus      = sk.bossSpawnBonus();
-        const uberChance = UBER_CHANCE + bonus.uber;
-        const bossChance = BOSS_CHANCE + bonus.boss;
+        const uberChance = UBER_SPAWN_CHANCE + bonus.uber;
+        const bossChance = BOSS_SPAWN_CHANCE + bonus.boss;
         const roll       = Math.random();
         type = roll < uberChance                   ? 'uber'
              : roll < uberChance + bossChance      ? 'boss'

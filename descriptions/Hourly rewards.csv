@@ -1,0 +1,11 @@
+% chance,Name,Sprite (.gif in sprites/loot/),Description (brackets content do not to be included in the tooltip for the Player - it's just for implementation)
+"25,00%",Gold Pouch,gold_pouch,"Get gold equal to 100 * their level. (same as gold pouch from chests, go to the loot tab)"
+"25,00%",Experience Gem,experience_shard,"Get 15% exp necessary to advance from current level to the next level. (same as exp gem from chests, go to the loot tab)"
+"15,00%",Small essence pack,essence_pack,"Get 3 green, 2 blue, 1 yellow essence. (add straight to the mats)"
+"15,00%",Small forging pack,forging_pack,"Get iron ore, soul orb and magic sulphiur - 1 of each. (add straight to forging mats)"
+"5,00%",Alchemist bag,alchemist_bag,"Get small potion of wealth, wisdom and swiftness - 1 of each. (should be added as loot not triggered automatically in case the player already has one)"
+"5,00%",Attack booster (5 min),atk_boost,Increase auto attack (Minotaur Archer) and click attack output by 10%. (added on top of all previous calculations)
+"5,00%",Rune pack,rune_backpack,"Get 3 LMM runes, 2 HMM runes, 1 SD rune. (same as runes from chests, go to the loot tab)"
+"2,00%",Cooldown reduction (5 min),cdr_boost,10% cooldown reduction of all skills/attacks. (stacks with other boosts)
+"2,00%",Double exp (5 min),exp_boost,"Doubles all experience gained from killing monsters and bosses. (stacks with other boosts like skills, potions etc the same as double loot but does not influence exp gems)"
+"1,00%",Double loot (5 min),loot_boost,"Doubles all loot from monsters and bosses. (gold, essences (double chance, double amount), boss/uber boss cores (double check, double amount), forging materials (double check, double amount) - stacks with skills and other gains, potions etc. However, doesn't apply to gold pouches)"

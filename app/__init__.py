@@ -4,7 +4,7 @@ Rotworm Killer 3.0 — App Factory
 import os
 from datetime import timedelta
 
-from flask import Flask, send_from_directory, abort
+from flask import Flask, send_from_directory, abort, make_response
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ALLOWED_DIRS = {'css', 'client', 'sprites', 'js'}
@@ -38,7 +38,9 @@ def create_app():
 
     @app.route('/')
     def index():
-        return send_from_directory(_PROJECT_ROOT, 'index.html')
+        resp = make_response(send_from_directory(_PROJECT_ROOT, 'index.html'))
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
 
     @app.route('/docs')
     def docs():
@@ -47,8 +49,15 @@ def create_app():
     @app.route('/<path:filename>')
     def serve_public(filename):
         top_dir = filename.split('/')[0]
-        if top_dir in _ALLOWED_DIRS:
-            return send_from_directory(_PROJECT_ROOT, filename)
-        abort(404)
+        if top_dir not in _ALLOWED_DIRS:
+            abort(404)
+        ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+        resp = make_response(send_from_directory(_PROJECT_ROOT, filename))
+        if ext in ('js', 'css'):
+            # Always revalidate JS/CSS — ensures deploys take effect immediately
+            resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+        elif ext in ('gif', 'png', 'jpg', 'jpeg', 'svg', 'ico', 'webp'):
+            resp.headers['Cache-Control'] = 'public, max-age=86400'
+        return resp
 
     return app

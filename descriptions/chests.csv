@@ -1,0 +1,19 @@
+Loot,Chance for Small Chest,Chance for Treasure Chest,Chance for Exaltation Chest,Chance for Magnificent Trunk,Description,Loot sprite (.gif in sprites/loot)
+Experience Gem,"20,00%","10,00%","0,00%","0,00%",Give the Player exp equal to 2% of his current exp,experience_shard
+Gold Pouch,"20,00%","10,00%","0,00%","0,00%",Give the Player gold equal to 100 * their level,gold_pouch
+Large Experience Gem,"5,00%","10,00%","5,00%","2,50%","Give the Player exp equal to 3,5% of his current exp",large_experience_shard
+Large Gold Pouch,"5,00%","10,00%","5,00%","2,50%",Give the Player gold equal to 500 * their level,large_gold_pouch
+Ultimate Experience Gem,"0,00%","5,00%","10,00%","15,00%",Give the Player exp equal to 5% of his current exp,ultimate_experience_shard
+Ultimate Gold Pouch,"0,00%","5,00%","10,00%","15,00%",Give the Player gold equal to 1000 * their level,ultimate_gold_pouch
+Light Magic Missile Rune,"25,00%","10,00%","5,00%","2,50%",Deal 100% of max HP damage to a random monster on the screen,lmm_rune
+1x Heavy Magic Missile Rune,"10,00%","15,00%","10,00%","7,50%",Deal 100% of max HP damage to 3 random monsters on the screen,hmm_rune
+1x Sudden Death Rune,"5,00%","10,00%","15,00%","5,00%",Deal 100% of max HP damage to the next Boss / Ultimate Boss,sd_rune
+Ultimate Explosion Rune,"0,00%","2,00%","12,50%","10,00%",Deal 100% of max HP damage to all monsters on the screen (doesn't work on Bosses/Uber Bosses),ultimate_explosion
+3x Heavy Magic Missile Rune,"0,00%","3,00%","12,50%","10,00%",Deal 100% of max HP damage to 3 random monsters on the screen - repeat 3 times,hmm_rune
+3x Sudden Death Rune,"0,00%","0,00%","3,00%","10,00%",Deal 100% of max HP damage to the next Boss / Ultimate Boss - repeat 3 times,sd_rune
+5x Green Esssence,"5,00%","2,50%","0,00%","0,00%",Grant the Player 5x Green Essence,use the same icon as in the loot / crafting
+5x Blue Essence,"5,00%","5,00%","5,00%","2,50%",Grant the Player 5x Blue Essence,use the same icon as in the loot / crafting
+5x Red Essence,"0,00%","2,50%","4,50%","10,00%",Grant the Player 5x Red Essence,use the same icon as in the loot / crafting
+3x Yellow Essence,"0,00%","0,00%","2,50%","7,45%",Grant the Player 3x Yellow Essence,use the same icon as in the loot / crafting
+Hell Token,"0,00%","0,00%","0,00%","0,05%",Grant the Player 1x Hell Token,use the same icon as in the loot / crafting
+Control sum,"100,00%","100,00%","100,00%","100,00%",,

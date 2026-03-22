@@ -1,10 +1,10 @@
-// Directed PoE-style mockup with specified one-way and two-way cross-links
 digraph SkillTree {
   graph [layout=neato, overlap=false, splines=true, bgcolor="#ffffff"];
   node [shape=circle, style=filled, fontname="Helvetica", fontsize=10];
 
   // Nodes
   "0" [label="0\nStart", fillcolor="#f0ad4e", fontcolor="#000000"];
+
   "1" [label="1\nFast Attack", fillcolor="#d9534f", fontcolor="#fff"];
   "2" [label="2\nCrushing Blows", fillcolor="#d9534f", fontcolor="#fff"];
   "3" [label="3\nFront Sweep", fillcolor="#d9534f", fontcolor="#fff"];
@@ -26,17 +26,39 @@ digraph SkillTree {
   "17" [label="17\nBoss Respawn", fillcolor="#5cb85c", fontcolor="#000"];
   "18" [label="18\nHell Token Drop", fillcolor="#5cb85c", fontcolor="#000"];
 
-  // Straight directed lines (Start -> Tier6)
+  // Straight directed lines (core progression)
   "0" -> "1" -> "2" -> "3" -> "4" -> "5" -> "6";
   "0" -> "7" -> "8" -> "9" -> "10" -> "11" -> "12";
   "0" -> "13" -> "14" -> "15" -> "16" -> "17" -> "18";
 
-  // Cross-links with directionality
-  // bidirectional edges drawn as two arrows with dir=both for visual clarity
-  "3" -> "9" [dir=both, color="#8888ff", penwidth=1.2];   // 3 <-> 9
-  "15" -> "3" [dir=both, color="#88cc88", penwidth=1.2];  // 15 <-> 3
-  "8" -> "4" [color="#ffcc88", penwidth=1.2];             // 8 -> 4 only
+  // Required prerequisites (must remain)
+  "7" -> "8";   // Empower Archer requires Summon Archer
+  "9" -> "11";  // Hell's Core requires Great Fireball
 
-  // Styling hints
+  // Existing cross-links
+  "3" -> "9" [dir=both, color="#8888ff", penwidth=1.2];
+  "15" -> "3" [dir=both, color="#88cc88", penwidth=1.2];
+  "8" -> "4" [color="#ffcc88", penwidth=1.2];
+
+  // New one-way shortcuts
+  "13" -> "17" [color="#cc8844", penwidth=1.4];
+  "2" -> "6" [color="#cc8844", penwidth=1.4];
+  "7" -> "9" [color="#cc8844", penwidth=1.4];
+
+  // New two-way additional paths
+  "12" -> "6" [dir=both, color="#aa66cc", penwidth=1.4];
+  "18" -> "6" [dir=both, color="#aa66cc", penwidth=1.4];
+  "12" -> "18" [dir=both, color="#aa66cc", penwidth=1.4];
+
+  // Extra complexity (new cross-links)
+  "1" -> "7" [color="#66bbff", penwidth=1.2];
+  "14" -> "8" [color="#66bb66", penwidth=1.2];
+  "10" -> "4" [color="#ffaa66", penwidth=1.2];
+  "5" -> "15" [color="#ffaaee", penwidth=1.2];
+  "9" -> "17" [color="#ffaaee", penwidth=1.2];
+  "3" -> "14" [color="#66ffaa", penwidth=1.2];
+  "11" -> "6" [color="#ff66aa", penwidth=1.2];
+  "4" -> "13" [color="#66ccaa", penwidth=1.2];
+
   edge [color="#bbbbbb"];
 }

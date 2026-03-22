@@ -1,8 +1,5 @@
 
-Hot fixy:
-- nerf skills
-- make gold cost steeper (much steeper)
-- add a few more locations to progress the game further
+
 - add some endgame content
 
 
@@ -31,14 +28,8 @@ Potentially big stuff:
 1) 
 
 For later:
-1) Summons in the skill-tree
-2) Add email to registration (non mandatory) and set up Resend mailing service (I got it registered, API keys etc. are there). Also add information about username/password requirements.
-3) Add guest mode - no progress saving at all, simply play in browser until you quit or reset
-4) If possible - add possibility to save the progress as a guest by registering during playing in the guest mode
-5) Wymuszanie zalogowania / jakis check zeby uniknac problemu, ze gra zachowuje stan lokalny w cache
 6) Achievements
 7) Collectibles? 
 
 For very later
 1) Equipment and related crafting
-2) Visible monsters drop that must be clicked

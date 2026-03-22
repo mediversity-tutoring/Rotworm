@@ -4,6 +4,7 @@ import { apiLogout }         from '../systems/auth.js';
 import { saveNow }           from '../systems/save.js';
 import * as sk               from '../systems/skills.js';
 import * as spells           from '../systems/spells.js';
+import { getArcherFrac }     from '../systems/archer.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI } from '../systems/potions.js';
 import { buildRegisterModal } from './auth.js';
 
@@ -13,7 +14,7 @@ let _lastPotionKey   = '';  // cache key to avoid per-frame potion innerHTML reb
 export function buildHud(username, isGuest = false) {
   document.getElementById('hud').innerHTML = `
     <div class="hud-section">
-      <div class="hud-title">Character</div>
+      <div class="hud-title">Character <span style="font-size:0.65em;color:#555;font-weight:normal" title="deploy version">v3.1</span></div>
       <div class="hud-username">${isGuest ? '<span class="hud-guest-badge">GUEST</span>' : username}</div>
       <div class="hud-row"><span class="hud-label">Level</span><span id="hud-level-val">1</span></div>
       <div class="hud-row"><span class="hud-label">EXP</span><span id="hud-exp-val">0 / 100</span></div>
@@ -27,7 +28,7 @@ export function buildHud(username, isGuest = false) {
     <div class="hud-section">
       <div class="hud-title">Weapon</div>
       <div class="hud-weapon-row">
-        <img id="hud-weapon-icon" src="" alt="" class="hud-icon" />
+        <img id="hud-weapon-icon" src="sprites/weapons/club.gif" alt="Club" class="hud-icon" />
         <div>
           <div id="hud-weapon-name" class="hud-weapon-name"></div>
           <div id="hud-weapon-dmg"  class="hud-weapon-dmg"></div>
@@ -46,28 +47,17 @@ export function buildHud(username, isGuest = false) {
     <div class="hud-divider" id="hud-spells-divider" style="display:none"></div>
 
     <div class="hud-section" id="hud-spells" style="display:none">
-      <div class="hud-title">Auto &amp; Spells</div>
-      <div id="hud-auto-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">⚡</span>
-        <div class="spell-bar-outer"><div id="hud-auto-fill" class="spell-bar-inner bar-auto"></div></div>
-        <span class="spell-bar-label" id="hud-auto-lbl">—</span>
+      <div class="hud-title">Spells &amp; Archer</div>
+      <div id="hud-archer-wrap" class="spell-bar-wrap" style="display:none">
+        <span class="spell-bar-icon">🎯</span>
+        <div class="spell-bar-outer"><div id="hud-archer-fill" class="spell-bar-inner bar-auto"></div></div>
+        <span class="spell-bar-label" id="hud-archer-lbl">—</span>
       </div>
       <div id="hud-fb-wrap" class="spell-bar-wrap" style="display:none">
         <span class="spell-bar-icon">🔥</span>
         <div class="spell-bar-outer"><div id="hud-fb-fill" class="spell-bar-inner bar-fireball"></div></div>
         <span class="spell-bar-label" id="hud-fb-lbl">—</span>
       </div>
-      <div id="hud-mm-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">💫</span>
-        <div class="spell-bar-outer"><div id="hud-mm-fill" class="spell-bar-inner bar-missile"></div></div>
-        <span class="spell-bar-label" id="hud-mm-lbl">—</span>
-      </div>
-      <div id="hud-sd-wrap" class="spell-bar-wrap" style="display:none">
-        <span class="spell-bar-icon">💀</span>
-        <div class="spell-bar-outer"><div id="hud-sd-fill" class="spell-bar-inner bar-sd"></div></div>
-        <span class="spell-bar-label" id="hud-sd-lbl">—</span>
-      </div>
-      <div id="hud-double-dmg" class="double-dmg-indicator" style="display:none">⚡ DOUBLE DMG</div>
     </div>
 
     <div class="hud-divider" id="hud-potions-divider" style="display:none"></div>
@@ -177,11 +167,11 @@ export function refreshHud() {
 
   // Only update weapon display when the weapon actually changes.
   if (player.weaponIndex !== _lastWeaponIndex) {
-    _lastWeaponIndex = player.weaponIndex;
     document.getElementById('hud-weapon-icon').src     = weapon.sprite;
     document.getElementById('hud-weapon-icon').alt     = weapon.name;
     document.getElementById('hud-weapon-name').textContent = weapon.name;
-    document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}–${weapon.maxDmg} dmg`;
+    document.getElementById('hud-weapon-dmg').textContent  = `${weapon.minDmg}\u2013${weapon.maxDmg} dmg`;
+    _lastWeaponIndex = player.weaponIndex; // only cache AFTER successful DOM writes
   }
 
   document.getElementById('hud-atk-fill').style.width = `${frac * 100}%`;
@@ -194,23 +184,17 @@ export function refreshHud() {
     statusEl.className   = 'hud-atk-status';
   }
 
-  // ── Spell cooldown bars ─────────────────────────────────────────
-  const hasAuto = sk.autoAttackEnabled();
-  const hasFB   = sk.fireballEnabled();
-  const hasMM   = sk.missileEnabled();
-  const hasSD   = sk.suddenDeathEnabled();
-  const hasAny  = hasAuto || hasFB || hasMM || hasSD;
+  const hasArcher = sk.archerEnabled();
+  const hasFB      = sk.fireballEnabled();
+  const hasAny     = hasArcher || hasFB;
 
   document.getElementById('hud-spells-divider').style.display = hasAny ? '' : 'none';
   document.getElementById('hud-spells').style.display         = hasAny ? '' : 'none';
 
-  _updateSpellBar('hud-auto-wrap', 'hud-auto-fill', 'hud-auto-lbl', hasAuto, spells.getAutoFrac());
-  _updateSpellBar('hud-fb-wrap',   'hud-fb-fill',   'hud-fb-lbl',   hasFB,   spells.getFBFrac());
-  _updateSpellBar('hud-mm-wrap',   'hud-mm-fill',   'hud-mm-lbl',   hasMM,   spells.getMissileFrac());
-  _updateSpellBar('hud-sd-wrap',   'hud-sd-fill',   'hud-sd-lbl',   hasSD,   spells.getSDFrac());
+  _updateSpellBar('hud-archer-wrap', 'hud-archer-fill', 'hud-archer-lbl', hasArcher, getArcherFrac());
+  _updateSpellBar('hud-fb-wrap',     'hud-fb-fill',     'hud-fb-lbl',     hasFB,     spells.getFBFrac());
 
-  const ddEl = document.getElementById('hud-double-dmg');
-  if (ddEl) ddEl.style.display = spells.isDoubleDmgActive() ? '' : 'none';
+
 
   // ── Active potions (update ~1/sec, not every frame) ────────
   const active      = getActivePotions();

@@ -15,6 +15,13 @@ from app.routes.game import ban_user, get_cheat_log, _compute_offline_rate
 
 admin_bp = Blueprint('admin', __name__)
 
+# Bumped on each deploy — confirms Railway is running the latest code
+_DEPLOY_VERSION = 'DEV-20260321-fix2'
+
+@admin_bp.route('/api/version')
+def version():
+    return jsonify({'version': _DEPLOY_VERSION})
+
 
 def _authed():
     token = os.environ.get('ADMIN_TOKEN', '')
@@ -365,23 +372,74 @@ tr:hover td{{background:#111}}
     return Response(page, 200, {'Content-Type': 'text/html; charset=utf-8'})
 
 
+@admin_bp.route('/admin/player-lookup')
+def player_lookup():
+    """GET /admin/player-lookup?token=...&username=...
+    Returns the current DB state for a player by username.
+    """
+    if not _authed():
+        return jsonify({'error': 'Unauthorized'}), 401
+    username = (request.args.get('username') or '').strip()
+    if not username:
+        return jsonify({'error': 'username param required'}), 400
+    r = execute('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [username])
+    rows = rows_as_dicts(r)
+    if not rows:
+        return jsonify({'error': 'User not found'}), 404
+    uid = int(rows[0]['id'])
+    ps = execute(
+        'SELECT level, exp, gold, area_index, max_area_index, weapon_index, '
+        'total_kills, total_gold, total_clicks, last_saved FROM player_state WHERE user_id = ?',
+        [uid]
+    )
+    ps_rows = rows_as_dicts(ps)
+    if not ps_rows:
+        return jsonify({'error': 'No player state found'}), 404
+    row = ps_rows[0]
+    return jsonify({
+        'user_id':       uid,
+        'username':      username,
+        'level':         int(row.get('level') or 1),
+        'exp':           int(row.get('exp') or 0),
+        'gold':          int(row.get('gold') or 0),
+        'area_index':    int(row.get('area_index') or 0),
+        'weapon_index':  int(row.get('weapon_index') or 0),
+        'total_kills':   int(row.get('total_kills') or 0),
+        'total_gold':    int(row.get('total_gold') or 0),
+        'last_saved':    _ago(row.get('last_saved')),
+    })
+
+
 @admin_bp.route('/admin/restore-player', methods=['POST'])
 def restore_player():
     """
     Manually override a player's level, exp, and gold.
     Used to recover players who suffered rollbacks due to server bugs.
-    POST body: {token, user_id, level, exp (optional), gold (optional)}
+    POST body: {token, username OR user_id, level, exp (optional), gold (optional)}
     """
     data  = request.get_json(force=True) or {}
     token = os.environ.get('ADMIN_TOKEN', '')
     if not token or data.get('token') != token:
         return jsonify({'error': 'Unauthorized'}), 401
 
+    # Accept either username or user_id
+    if 'username' in data and 'user_id' not in data:
+        uname = str(data['username']).strip()
+        r = execute('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [uname])
+        rows = rows_as_dicts(r)
+        if not rows:
+            return jsonify({'error': f'User "{uname}" not found'}), 404
+        user_id = int(rows[0]['id'])
+    else:
+        try:
+            user_id = int(data['user_id'])
+        except (KeyError, ValueError, TypeError):
+            return jsonify({'error': 'username or user_id is required'}), 400
+
     try:
-        user_id = int(data['user_id'])
-        level   = int(data['level'])
+        level = int(data['level'])
     except (KeyError, ValueError, TypeError):
-        return jsonify({'error': 'user_id and level are required integers'}), 400
+        return jsonify({'error': 'level is required'}), 400
 
     if level < 1 or level > 9999:
         return jsonify({'error': 'level out of range'}), 400

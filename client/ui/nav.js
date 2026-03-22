@@ -1,8 +1,8 @@
 import { getNextSaveAt, saveNow } from '../systems/save.js';
 import { player } from '../systems/player.js';
 import { WEAPONS, AREAS } from '../data/config.js';
-import { canBuyNext } from '../systems/skills.js';
 import { SKILLS } from '../data/skills.js';
+import { spAvailable, canAddPoint } from '../systems/skills.js';
 
 let _glowTick = 0;
 // Tracks the highest weapon index the player could buy when they last opened the panel.
@@ -30,7 +30,7 @@ export function markWeaponsSeen() {
   localStorage.setItem(_LS_KEY, String(_lastSeenBestBuyableIdx));
 }
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onAchievementsToggle, onRewardsToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -49,9 +49,18 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
       <span class="nav-icon">⚗</span>
       <span class="nav-label">Crafting</span>
     </button>
+    <button class="nav-btn" id="nav-achievements" title="Achievements">
+      <span class="nav-icon">🏅</span>
+      <span class="nav-label">Achiev.</span>
+    </button>
     <button class="nav-btn" id="nav-score" title="Scoreboard & Stats">
       <span class="nav-icon">🏆</span>
       <span class="nav-label">Score</span>
+    </button>
+    <button class="nav-btn" id="nav-rewards" title="Claim Rewards" style="display:none">
+      <span class="nav-icon">🎁</span>
+      <span class="nav-label">Rewards</span>
+      <span id="nav-rewards-cd" class="nav-rewards-cd" style="display:none"></span>
     </button>
     <div class="nav-spacer"></div>
     <button class="nav-btn" id="nav-announce" title="News &amp; Announcements">
@@ -104,6 +113,19 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     });
   }
 
+  if (onAchievementsToggle) {
+    document.getElementById('nav-achievements').addEventListener('click', () => {
+      document.getElementById('nav-achievements').classList.toggle('active');
+      onAchievementsToggle();
+    });
+  }
+
+  if (onRewardsToggle) {
+    document.getElementById('nav-rewards').addEventListener('click', () => {
+      onRewardsToggle();
+    });
+  }
+
   document.getElementById('nav-save-btn').addEventListener('click', async () => {
     const btn = document.getElementById('nav-save-btn');
     if (!btn || Date.now() < _manualSaveAvailableAt) return;
@@ -116,6 +138,13 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     if (result === 'skipped') {
       btn.textContent = '⚠ Try again';
       _manualSaveAvailableAt = 0; // release cooldown immediately so they can retry
+    } else if (result === 'error') {
+      btn.textContent = '✘ Error';
+      _manualSaveAvailableAt = 0;
+      setTimeout(() => {
+        const b = document.getElementById('nav-save-btn');
+        if (b && b.textContent === '✘ Error') b.textContent = '💾 Save';
+      }, 3000);
     } else {
       btn.textContent = '✔ Saved!';
       // After 1.5s the countdown text takes over via refreshNavCol
@@ -172,7 +201,7 @@ export function refreshNavCol() {
   }
 
   if (skillsBtn && !skillsBtn.classList.contains('active')) {
-    const canSkill = Object.keys(SKILLS).some(id => canBuyNext(id));
-    skillsBtn.classList.toggle('nav-glow', canSkill);
+    const hasAllocatable = spAvailable() > 0 && Object.keys(SKILLS).some(id => canAddPoint(id));
+    skillsBtn.classList.toggle('nav-glow', hasAllocatable);
   }
 }

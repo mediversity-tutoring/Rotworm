@@ -3,10 +3,13 @@
  */
 import { player, fmt }                              from '../systems/player.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI, activatePotion } from '../systems/potions.js';
+import { saveNow } from '../systems/save.js';
 import {
   CRAFTING_RECIPES, TIER_GROUPS,
   getActiveRecipe, canCraft, consumeCraftingMaterials, refundCraftingMaterials, formatIngredients,
 } from '../data/crafting.js';
+import { renderHellForgeBody } from './hellforge.js';
+import { renderForgeBody }     from './forge.js';
 
 const ESSENCE_ROWS = [
   { key: 'green',  emoji: '💚', label: 'Green Essence'  },
@@ -15,8 +18,9 @@ const ESSENCE_ROWS = [
   { key: 'red',    emoji: '❤️',  label: 'Red Essence'    },
 ];
 
-let _open       = false;
-let _activeTier = 1; // currently displayed tier tab
+let _open            = false;
+let _activeTier      = 1; // currently displayed crafting tier tab
+let _activePanelTab  = 'alchemy'; // 'alchemy' | 'hellforge' | 'forge'
 
 // ── Build panel DOM ────────────────────────────────────────────────
 
@@ -31,51 +35,80 @@ export function buildBackpack() {
       <button id="bp-close" class="bp-close-btn">✕</button>
     </div>
 
-    <div class="bp-section">
-      <div class="bp-section-title">ESSENCES</div>
-      ${ESSENCE_ROWS.map(e => `
-        <div class="bp-row">
-          <span class="bp-essence-icon">${e.emoji}</span>
-          <span class="bp-essence-label">${e.label}</span>
-          <span class="bp-essence-count" id="bp-essence-${e.key}">0</span>
-        </div>
-      `).join('')}
+    <div class="bp-panel-tabs">
+      <button class="bp-panel-tab bp-panel-tab-active" data-ptab="alchemy">⚗ Alchemist Lab</button>
+      <button class="bp-panel-tab" data-ptab="forge">🔨 Forge</button>
+      <button class="bp-panel-tab" data-ptab="hellforge">🔥 Hell Forge</button>
     </div>
-
-    <div class="bp-section">
-      <div class="bp-section-title">MATERIALS</div>
-      <div class="bp-row">
-        <span class="bp-essence-icon">🔮</span>
-        <span class="bp-essence-label">Boss Core</span>
-        <span class="bp-essence-count" id="bp-core-boss">0</span>
-      </div>
-      <div class="bp-row">
-        <span class="bp-essence-icon">💜</span>
-        <span class="bp-essence-label">Uber Core</span>
-        <span class="bp-essence-count" id="bp-core-uber">0</span>
-      </div>
-    </div>
-
-    <div class="bp-section">
-      <div class="bp-section-title">ACTIVE POTIONS</div>
-      <div id="bp-active-potions" class="bp-active-potions">
-        <span class="bp-none-label">— none active —</span>
-      </div>
-    </div>
-
-    <div class="bp-section bp-crafting-section">
-      <div class="bp-section-title">CRAFTING</div>
-      <div class="bp-tier-tabs" id="bp-tier-tabs">
-        ${TIER_GROUPS.map(g => `
-          <button class="bp-tab${g.tier === 1 ? ' bp-tab-active' : ''}" data-tier="${g.tier}">${g.label}</button>
+    <div id="bp-tab-alchemy">
+      <div class="bp-section">
+        <div class="bp-section-title">ESSENCES</div>
+        ${ESSENCE_ROWS.map(e => `
+          <div class="bp-row">
+            <span class="bp-essence-icon">${e.emoji}</span>
+            <span class="bp-essence-label">${e.label}</span>
+            <span class="bp-essence-count" id="bp-essence-${e.key}">0</span>
+          </div>
         `).join('')}
+        <div class="bp-row">
+          <span class="bp-essence-icon">🔮</span>
+          <span class="bp-essence-label">Boss Core</span>
+          <span class="bp-essence-count" id="bp-core-boss">0</span>
+        </div>
+        <div class="bp-row">
+          <span class="bp-essence-icon">💜</span>
+          <span class="bp-essence-label">Uber Core</span>
+          <span class="bp-essence-count" id="bp-core-uber">0</span>
+        </div>
       </div>
-      <div id="bp-crafting-content" class="bp-crafting-content"></div>
+
+      <div class="bp-section">
+        <div class="bp-section-title">ACTIVE POTIONS</div>
+        <div id="bp-active-potions" class="bp-active-potions">
+          <span class="bp-none-label">— none active —</span>
+        </div>
+      </div>
+
+      <div class="bp-section bp-crafting-section">
+        <div class="bp-section-title">CRAFTING</div>
+        <div class="bp-tier-tabs" id="bp-tier-tabs">
+          ${TIER_GROUPS.map(g => `
+            <button class="bp-tab${g.tier === 1 ? ' bp-tab-active' : ''}" data-tier="${g.tier}">${g.label}</button>
+          `).join('')}
+        </div>
+        <div id="bp-crafting-content" class="bp-crafting-content"></div>
+      </div>
+    </div>
+
+    <!-- Hell Forge tab -->
+    <div id="bp-tab-hellforge" style="display:none">
+      <div id="bp-hf-body" class="hf-body" style="padding:10px 0"></div>
+    </div>
+
+    <!-- Forge tab -->
+    <div id="bp-tab-forge" style="display:none">
+      <div id="bp-forge-body"></div>
     </div>
   `;
   document.body.appendChild(panel);
 
   document.getElementById('bp-close').addEventListener('click', () => toggleBackpack(false));
+
+  // Panel-level tab switching (Alchemy / Hell Forge)
+  panel.querySelector('.bp-panel-tabs').addEventListener('click', e => {
+    const btn = e.target.closest('.bp-panel-tab');
+    if (!btn) return;
+    _activePanelTab = btn.dataset.ptab;
+    panel.querySelectorAll('.bp-panel-tab').forEach(
+      b => b.classList.toggle('bp-panel-tab-active', b.dataset.ptab === _activePanelTab)
+    );
+    document.getElementById('bp-tab-alchemy').style.display   = _activePanelTab === 'alchemy'   ? '' : 'none';
+    document.getElementById('bp-tab-hellforge').style.display = _activePanelTab === 'hellforge' ? '' : 'none';
+    document.getElementById('bp-tab-forge').style.display     = _activePanelTab === 'forge'     ? '' : 'none';
+    if (_activePanelTab === 'alchemy')   _renderCraftingContent();
+    if (_activePanelTab === 'hellforge') renderHellForgeBody(document.getElementById('bp-hf-body'));
+    if (_activePanelTab === 'forge')     renderForgeBody(document.getElementById('bp-forge-body'));
+  });
 
   document.getElementById('bp-tier-tabs').addEventListener('click', e => {
     const btn = e.target.closest('.bp-tab');
@@ -107,10 +140,13 @@ export function buildBackpack() {
       return;
     }
 
+    player.potionsCrafted = (player.potionsCrafted ?? 0) + 1;
+
     _renderCraftingContent();
     _renderActivePotions();
     _updateCounts();
     _showCraftToast(CRAFTING_RECIPES[type].name);
+    saveNow(true); // save immediately so potionsCrafted and active potion persist on refresh
   });
 }
 
@@ -122,8 +158,14 @@ export function toggleBackpack(force) {
   if (!panel) return _open;
   panel.classList.toggle('open', _open);
   if (_open) {
-    refreshBackpack();
-    _renderCraftingContent();
+    if (_activePanelTab === 'hellforge') {
+      renderHellForgeBody(document.getElementById('bp-hf-body'));
+    } else if (_activePanelTab === 'forge') {
+      renderForgeBody(document.getElementById('bp-forge-body'));
+    } else {
+      refreshBackpack();
+      _renderCraftingContent();
+    }
   }
   return _open;
 }
@@ -132,6 +174,10 @@ export function toggleBackpack(force) {
 
 export function refreshBackpack() {
   if (!_open) return; // don't rebuild DOM when panel is hidden
+  // Avoid full render on every frame for forge and hellforge.
+  if (_activePanelTab === 'hellforge' || _activePanelTab === 'forge') {
+    return;
+  }
   _updateCounts();
   _renderActivePotions();
   _updateCraftButtons();
@@ -212,7 +258,7 @@ function _renderCraftingContent() {
     const ingStr  = formatIngredients(ing);
     const goldStr = fmt(recipe.goldCost);
 
-    return `<div class="bp-recipe${locked ? ' bp-recipe-locked' : ''}">
+    return `<div class="bp-recipe${locked ? ' bp-recipe-locked' : ''}" title="${recipe.name}&#10;${recipe.effect}&#10;Duration: 5 minutes | Min level: ${recipe.levelReq} | Gold: ${goldStr} gp">
       <div class="bp-recipe-name">${recipe.name}</div>
       <div class="bp-recipe-effect">${recipe.effect}</div>
       <div class="bp-recipe-ing">

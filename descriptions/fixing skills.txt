@@ -1,0 +1,47 @@
+New approach towards skills and active clicking vs idle/offline gaming
+
+Generally the clicks should give player SOME benefit but not too much. Like 10-20% max because it's too easy to abuse with auto clickers and other bots that are basically undetectable.
+
+So - the manual attack should deal 100% of weapon damage (rolled as per min max defined for each weapon) & all the relevant modifiers
+The minotaur archer (minotaur_archer.gif) is spawned for the player when the start - no skill needs to be unlocked. And they immediately shoot dealing 100% weapon damage (rolled as per min max defined for each weapon) & all the relevant modifiers
+The minotaur archer's attacks are buffed by all relevant boosts (potions, rewards, achievements) and dedicated skills (S1-6 - Summon Tree)
+The manual attacks cooldown is capped at 0.8 s and cannot be modified in any way
+
+
+
+
+is the game to have on GPU? 
+
+
+
+
+- make sure that afk log after login contains all the information about progress (exp / gold / ALL types of crafting materials - essences, cores, tokens, forging stuff) and please put it the logs below the fighting screen not as a short pop up ??????????????????
+
+
+- review daily rewards.csv and adjust daily rewards (values, gifs) - they are quite similar to daily but not the same
+- also, add some kind of tool tip showing possible daily / hourly rewards with marking which are common / uncommon / rare / very rare
+- attack boost, CDR boost and loot boost in daily/hourly rewards - it seems like these are the same old pictures with white background - in the folder there are ones without background. please adjust
+- make sure that all type of BOSS LOOT (forging materials, cores, tokens) are visible in the log below the screen
+- are we sure that chests loot is properly calculated for offline progress? i can't seem to have anything in my loot window after i log in
+- hell key cannot be crafted even though i have materials. it should be clear why i can't do it (gold? level requirement?)
+
+
+
+- daily tasks system
+
+
+-------
+
+
+
+
+--- 
+
+-- remember to restore the original values on chest drops
+
+
+ 
+- stamina (clicks)
+
+
+- early points are too expensive? I get a bunch of unused points i can't afford to spend (at level 10)

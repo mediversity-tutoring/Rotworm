@@ -55,8 +55,12 @@ let _active = {};
 
 // ── Activation ───────────────────────────────────────────────────────
 
-/**
- * Activate a potion. Replaces any active potion in the same category.
+// ── Potion Duration Multiplier (skill 16 — Potion Mastery) ───────────
+// Wired at startup via main.js to avoid circular import.
+let _potionDurMultFn = () => 1;
+export function setPotionDurationMultFn(fn) { _potionDurMultFn = fn; }
+
+/** Activate a potion. Replaces any active potion in the same category.
  * @param {string} type  potion type key
  * @returns {boolean}  true if activated
  */
@@ -65,7 +69,7 @@ export function activatePotion(type) {
   if (!cat) return false;
   // Prevent crafting a potion if one in the same category is already active
   if (_get(cat)) return false;
-  _active[cat] = { type, expiresAt: Date.now() + POTION_DURATION_MS };
+  _active[cat] = { type, expiresAt: Date.now() + POTION_DURATION_MS * _potionDurMultFn() };
   return true;
 }
 
@@ -150,21 +154,69 @@ export function getActivePotions() {
   return result;
 }
 
-// ── Serialization ─────────────────────────────────────────────────────
-
-/** Serialize active potions for save state. */
+/** Serialize active potions for save state. Expired entries are excluded. */
 export function serializePotions() {
-  return Object.entries(_active).map(([cat, p]) => ({
-    cat, type: p.type, expiresAt: p.expiresAt,
-  }));
+  const now = Date.now();
+  return Object.entries(_active)
+    .filter(([, p]) => p.expiresAt > now)  // never save already-expired potions
+    .map(([cat, p]) => ({ cat, type: p.type, expiresAt: p.expiresAt }));
 }
 
-/** Restore active potions from save state, discarding already-expired entries. */
-export function deserializePotions(data) {
+/**
+ * Restore active potions from save state.
+ * @param {Array}  data        Serialized potion array from the server.
+ * @param {number} offlineSec  Seconds the player was offline — each potion's
+ *                             expiry is shifted forward by this amount so the
+ *                             timer was effectively paused during offline time.
+ */
+export function deserializePotions(data, offlineSec = 0) {
   _active = {};
   if (!Array.isArray(data)) return;
-  const now = Date.now();
+  const now    = Date.now();
+  const offset = Math.max(0, offlineSec) * 1000;
   data.forEach(({ cat, type, expiresAt }) => {
-    if (cat && type && expiresAt > now) _active[cat] = { type, expiresAt };
+    const adjusted = (expiresAt || 0) + offset;
+    if (cat && type && adjusted > now) _active[cat] = { type, expiresAt: adjusted };
   });
+}
+
+// ── Timed reward buffs (from hourly/daily reward system) ─────────────
+
+const _BUFF_IDS = ['buff_atk', 'buff_cdr', 'buff_exp', 'buff_loot'];
+const BUFF_DURATION_MS = 5 * 60 * 1000;  // 5 minutes
+
+/**
+ * Activate a reward buff. Stored in _active alongside potions for free persistence.
+ * @param {'buff_atk'|'buff_cdr'|'buff_exp'|'buff_loot'} id
+ * @param {number} [durationMs] Optional duration override (default: 5 min)
+ */
+export function activateBuff(id, durationMs = BUFF_DURATION_MS) {
+  if (!_BUFF_IDS.includes(id)) return;
+  _active[id] = { type: id, expiresAt: Date.now() + durationMs };
+}
+
+/** Returns true if a reward buff is currently active and not expired. */
+export function isBuffActive(id) {
+  const b = _active[id];
+  if (!b) return false;
+  if (Date.now() > b.expiresAt) { delete _active[id]; return false; }
+  return true;
+}
+
+/** Returns remaining ms for a buff (0 if not active). */
+export function getBuffRemaining(id) {
+  if (!isBuffActive(id)) return 0;
+  return Math.max(0, _active[id].expiresAt - Date.now());
+}
+
+/** Returns all active buff ids with their remaining ms. */
+export function getActiveBuffs() {
+  const now = Date.now();
+  const result = {};
+  for (const id of _BUFF_IDS) {
+    const b = _active[id];
+    if (b && b.expiresAt > now) result[id] = b.expiresAt - now;
+    else if (b) delete _active[id];
+  }
+  return result;
 }
