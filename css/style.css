@@ -2042,6 +2042,20 @@ body {
   opacity: 0.7;
   cursor: help;
 }
+.forge-mat-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+.log-mat-icon {
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 2px;
+}
 .forge-effect {
   font-size: 11px;
   color: var(--hud-text);
@@ -2206,3 +2220,286 @@ body {
 .ach-progress-text { font-size: 8px; color: var(--hud-muted); }
 
 
+/* ── Forge / log material icons ────────────────────────────────────────────────── */
+.forge-mat-icon {
+  width: 16px; height: 16px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+.log-mat-icon {
+  width: 14px; height: 14px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+
+/* ── Nav rewards countdown badge ──────────────────────────────────────────── */
+.nav-rewards-cd {
+  display: block;
+  font-size: 8px;
+  color: #bbb;
+  line-height: 1;
+  margin-top: 1px;
+  letter-spacing: 0.3px;
+}
+
+/* ── Rewards modal overlay ─────────────────────────────────────────────────── */
+.rewards-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rewards-panel {
+  position: relative;
+  background: #14100a;
+  border: 1px solid #4a2e00;
+  border-radius: 10px;
+  padding: 24px 28px 20px;
+  min-width: 440px;
+  max-width: 520px;
+  width: 100%;
+  box-shadow: 0 0 40px rgba(255,160,0,0.18);
+  color: var(--hud-text);
+}
+.rewards-close-btn {
+  position: absolute;
+  top: 10px; right: 12px;
+  background: none;
+  border: none;
+  color: var(--hud-muted);
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.rewards-close-btn:hover { color: #fff; }
+.rewards-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--accent);
+  margin: 0 0 14px;
+  text-align: center;
+}
+.rewards-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.rewards-tab {
+  flex: 1;
+  padding: 7px 12px;
+  background: #1e1408;
+  border: 1px solid #3a2200;
+  border-radius: 6px;
+  color: var(--hud-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.rewards-tab:hover { border-color: #7a4400; color: var(--hud-text); }
+.rewards-tab.active {
+  background: #2a1800;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: bold;
+}
+.rewards-tab.reward-ready { border-color: #88ff88; color: #88ff88; }
+.reward-badge {
+  display: inline-block;
+  background: #22aa22;
+  color: #fff;
+  font-size: 9px;
+  font-weight: bold;
+  padding: 1px 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-left: 4px;
+  letter-spacing: 0.5px;
+}
+.rewards-content {
+  min-height: 180px;
+}
+.rewards-desc {
+  font-size: 13px;
+  color: var(--hud-muted);
+  margin: 0 0 12px;
+  text-align: center;
+}
+.rewards-subdesc {
+  font-size: 12px;
+  color: var(--hud-muted);
+  text-align: center;
+  margin: 8px 0 0;
+}
+.reward-countdown {
+  font-size: 28px;
+  font-weight: bold;
+  color: var(--accent);
+  text-align: center;
+  letter-spacing: 2px;
+  margin: 8px 0;
+}
+
+/* ── Roulette carousel ─────────────────────────────────────────────────────── */
+.roulette-container {
+  margin: 0 0 14px;
+}
+.roulette-window {
+  width: 400px;
+  max-width: 100%;
+  height: 96px;
+  overflow: hidden;
+  position: relative;
+  border: 2px solid #4a2e00;
+  border-radius: 8px;
+  background: #0d0b08;
+  margin: 0 auto;
+}
+.roulette-strip {
+  display: flex;
+  will-change: transform;
+}
+.roulette-item {
+  flex-shrink: 0;
+  width: 80px;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-right: 1px solid #2a1a00;
+  padding: 4px;
+  box-sizing: border-box;
+  transition: background 0.2s;
+}
+.roulette-item-sprite {
+  width: 36px; height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.roulette-item-label {
+  font-size: 8px;
+  color: var(--hud-muted);
+  text-align: center;
+  line-height: 1.2;
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roulette-winner {
+  background: rgba(255,200,50,0.15) !important;
+  border-color: #ffd700 !important;
+}
+/* Center pointer arrow */
+.roulette-pointer {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: rgba(255,200,50,0.7);
+  pointer-events: none;
+}
+.roulette-pointer::before,
+.roulette-pointer::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+}
+.roulette-pointer::before {
+  top: 0;
+  border-top: 8px solid #ffd700;
+}
+.roulette-pointer::after {
+  bottom: 0;
+  border-bottom: 8px solid #ffd700;
+}
+/* Preview mode (greyed out when not claimable) */
+.roulette-preview .roulette-window {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ── Reward result / collect ────────────────────────────────────────────────── */
+.reward-result-area {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.reward-won {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #1e1408;
+  border: 1px solid #4a3000;
+  border-radius: 8px;
+  padding: 10px 16px;
+  width: 100%;
+  box-sizing: border-box;
+  animation: reward-appear 0.35s ease-out;
+}
+@keyframes reward-appear {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.reward-won-sprite {
+  width: 40px; height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.reward-won-info { display: flex; flex-direction: column; gap: 3px; }
+.reward-won-label { font-size: 14px; font-weight: bold; color: var(--accent); }
+.reward-won-desc  { font-size: 11px; color: var(--hud-muted); }
+.reward-collect-btn {
+  padding: 9px 28px;
+  background: linear-gradient(180deg, #2a6a1a, #1a4a0a);
+  border: 1px solid #4a9a2a;
+  border-radius: 6px;
+  color: #aaffaa;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+  animation: pulse-collect 1s ease-in-out infinite;
+}
+@keyframes pulse-collect {
+  0%, 100% { box-shadow: 0 0 6px rgba(80,220,60,0.3); }
+  50%       { box-shadow: 0 0 18px rgba(80,220,60,0.7); }
+}
+.reward-collect-btn:hover { background: linear-gradient(180deg, #3a8a2a, #2a6a0a); border-color: #88cc44; }
+.reward-claim-btn {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(180deg, #3a2000, #1e1000);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+.reward-claim-btn:hover { background: linear-gradient(180deg, #4a2800, #2a1400); }
+.reward-claim-btn:disabled { opacity: 0.5; cursor: default; }
+.reward-error {
+  color: #ff6666;
+  font-size: 12px;
+  text-align: center;
+}

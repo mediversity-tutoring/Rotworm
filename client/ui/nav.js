@@ -30,7 +30,7 @@ export function markWeaponsSeen() {
   localStorage.setItem(_LS_KEY, String(_lastSeenBestBuyableIdx));
 }
 
-export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onAchievementsToggle) {
+export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBackpackToggle, onScoreToggle, onAchievementsToggle, onRewardsToggle) {
   const col = document.getElementById('nav-col');
   col.innerHTML = `
     <button class="nav-btn" id="nav-weapons">
@@ -56,6 +56,11 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     <button class="nav-btn" id="nav-score" title="Scoreboard & Stats">
       <span class="nav-icon">🏆</span>
       <span class="nav-label">Score</span>
+    </button>
+    <button class="nav-btn" id="nav-rewards" title="Claim Rewards" style="display:none">
+      <span class="nav-icon">🎁</span>
+      <span class="nav-label">Rewards</span>
+      <span id="nav-rewards-cd" class="nav-rewards-cd" style="display:none"></span>
     </button>
     <div class="nav-spacer"></div>
     <button class="nav-btn" id="nav-announce" title="News &amp; Announcements">
@@ -112,6 +117,12 @@ export function buildNavCol(onShopToggle, onTravelToggle, onSkillsToggle, onBack
     document.getElementById('nav-achievements').addEventListener('click', () => {
       document.getElementById('nav-achievements').classList.toggle('active');
       onAchievementsToggle();
+    });
+  }
+
+  if (onRewardsToggle) {
+    document.getElementById('nav-rewards').addEventListener('click', () => {
+      onRewardsToggle();
     });
   }
 

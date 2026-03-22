@@ -1,4 +1,11 @@
+New approach towards skills and active clicking vs idle/offline gaming
 
+Generally the clicks should give player SOME benefit but not too much. Like 10-20% max because it's too easy to abuse with auto clickers and other bots that are basically undetectable.
+
+So - the manual attack should deal 100% of weapon damage (rolled as per min max defined for each weapon) & all the relevant modifiers
+The minotaur archer (minotaur_archer.gif) is spawned for the player when the start - no skill needs to be unlocked. And they immediately shoot dealing 100% weapon damage (rolled as per min max defined for each weapon) & all the relevant modifiers
+The minotaur archer's attacks are buffed by all relevant boosts (potions, rewards, achievements) and dedicated skills (S1-6 - Summon Tree)
+The manual attacks cooldown is capped at 0.8 s and cannot be modified in any way
 
 
 
@@ -8,13 +15,13 @@ is the game to have on GPU?
 
 
 
-- forging materials do not even save properly on refresh, not mentioning offline gathering
-- 'view all 10 levels' appeared in forging but it does nothing when i hover mouse over it or try to click it - it still doesn't work - can't it just be the same kind of tool tip as for the loot from chests?
-- also there seems to be a problem with saving boss / uber cores and hell tokens - i am sure i looted at least 1 hell token while active play and after relog it's gone
-- potions: still disappear after refresh and still not counted to the achievement after refresh - i triple checked and it's still not fixed (i went through 2-3 automated and manual saves during the potion duration)
+- add to logs information about dropped essences / cores / uber cores / forging materials
+- i provided you with specific .gif for forging materials - can we use them instead of the generic icons? 
+- i can't buy skill points with Hell Tokens - is it because this purchase does not work in general? if yes, then fix. if it's because only the last 5 SPs can be purchased that way - add appropriate information to the button and make it locked until it can be used according to the rules
 
 
-- we need an hourly and daily reward system. the system is active from level 8. it works similarly to the chests meaning the player has a chance to get something that will pop up in their loot. but if it's possible i'd like it to be a kind of a 'roulette' (carousel) thing so the player can see the actual rolling. 
+- we need an hourly and daily reward system. the system is active from level 8. it works similarly to the chests meaning the player has a chance to get something that will pop up in their loot. but if it's possible i'd like it to be a kind of a 'roulette' (carousel) thing so the player can see the actual rolling.  for now i prepared an hourly reward schema (hourly rewards.csv in descriptions) - please implement; the mechanism for daily rewards will be the same (just 24:00 hours cooldown, not 60 minutes). It's SUPER IMPORTANT to make it cheater-proof system.
+
 - daily tasks system
 
 

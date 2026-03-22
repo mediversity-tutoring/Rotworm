@@ -86,8 +86,12 @@ export const ESSENCE_EMOJI = { green: '💚', blue: '💙', yellow: '💛', red:
 
 // Canonical inventory definitions for stacking runes (not in roll tables)
 export const LOOT_CANONICAL = {
-  hmm: { id: 'hmm', label: 'Heavy Magic Missile', sprite: 'sprites/loot/hmm_rune.gif', desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.' },
-  sd:  { id: 'sd',  label: 'Sudden Death Rune',   sprite: 'sprites/loot/sd_rune.gif',  desc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!' },
+  lmm: { id: 'lmm', label: 'Light Magic Missile',   sprite: 'sprites/loot/lmm_rune.gif',     desc: 'USE: Instantly kills one random regular monster on the board. Does not affect bosses.' },
+  hmm: { id: 'hmm', label: 'Heavy Magic Missile',   sprite: 'sprites/loot/hmm_rune.gif',     desc: 'USE: Fires a Heavy Magic Missile — kills up to 3 random regular monsters. Does not affect bosses.' },
+  sd:  { id: 'sd',  label: 'Sudden Death Rune',     sprite: 'sprites/loot/sd_rune.gif',      desc: 'USE then click a boss/uber: instantly kills the target. Requires a boss to be alive on screen!' },
+  pot_wealth_sm:   { id: 'pot_wealth_sm',   label: 'Small Potion of Wealth',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Wealth (+25% gold for 5 min).' },
+  pot_wisdom_sm:   { id: 'pot_wisdom_sm',   label: 'Small Potion of Wisdom',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Wisdom (+25% EXP for 5 min).' },
+  pot_swift_sm:    { id: 'pot_swift_sm',    label: 'Small Potion of Swiftness', sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Swiftness (-5% cooldowns for 5 min).' },
 };
 
 /**

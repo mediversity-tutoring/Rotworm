@@ -179,3 +179,43 @@ export function deserializePotions(data, offlineSec = 0) {
     if (cat && type && adjusted > now) _active[cat] = { type, expiresAt: adjusted };
   });
 }
+
+// ── Timed reward buffs (from hourly/daily reward system) ─────────────
+
+const _BUFF_IDS = ['buff_atk', 'buff_cdr', 'buff_exp', 'buff_loot'];
+const BUFF_DURATION_MS = 5 * 60 * 1000;  // 5 minutes
+
+/**
+ * Activate a reward buff. Stored in _active alongside potions for free persistence.
+ * @param {'buff_atk'|'buff_cdr'|'buff_exp'|'buff_loot'} id
+ */
+export function activateBuff(id) {
+  if (!_BUFF_IDS.includes(id)) return;
+  _active[id] = { type: id, expiresAt: Date.now() + BUFF_DURATION_MS };
+}
+
+/** Returns true if a reward buff is currently active and not expired. */
+export function isBuffActive(id) {
+  const b = _active[id];
+  if (!b) return false;
+  if (Date.now() > b.expiresAt) { delete _active[id]; return false; }
+  return true;
+}
+
+/** Returns remaining ms for a buff (0 if not active). */
+export function getBuffRemaining(id) {
+  if (!isBuffActive(id)) return 0;
+  return Math.max(0, _active[id].expiresAt - Date.now());
+}
+
+/** Returns all active buff ids with their remaining ms. */
+export function getActiveBuffs() {
+  const now = Date.now();
+  const result = {};
+  for (const id of _BUFF_IDS) {
+    const b = _active[id];
+    if (b && b.expiresAt > now) result[id] = b.expiresAt - now;
+    else if (b) delete _active[id];
+  }
+  return result;
+}

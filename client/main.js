@@ -5,7 +5,7 @@
 import { BOARD_W, BOARD_H, TILE_SIZE, monsterCount, AREAS }  from './data/config.js';
 import { Monster }                                           from './systems/monster.js';
 import { tryAttack, applySuddenDeath, processKillReward } from './systems/combat.js';
-import { loadState, player, resetProgress, gainExp,
+import { loadState, player, resetProgress, gainExp, gainGold, gainEssence,
          settings, fmt,
          setExpGainedCallback, setGoldGainedCallback, setKillCallback, setClickCallback,
          setBossKillCallback, setUberKillCallback,
@@ -23,8 +23,10 @@ import * as spells                                           from './systems/spe
 import { initArcher, tickArcher, getArcherLastAttack, consumeArcherAttack } from './systems/archer.js';
 import { buildHellForge, toggleHellForge, refreshHellForge } from './ui/hellforge.js';
 import { buildBackpack, toggleBackpack, refreshBackpack }   from './ui/backpack.js';
-import { deserializePotions, getMadnessMonsterBonus }       from './systems/potions.js';
+import { deserializePotions, getMadnessMonsterBonus, activatePotion,
+         activateBuff }                                             from './systems/potions.js';
 import { setPotionDurationMultFn }                          from './systems/potions.js';
+import { initRewards, openRewardsModal, refreshRewardBtn }  from './ui/rewards.js';
 import * as sk                                                        from './systems/skills.js';
 import { potionDurationMult, suddenDeathEnabled, suddenDeathChance }   from './systems/skills.js';
 import { buildScoreboardPanel, toggleScoreboard,
@@ -100,6 +102,13 @@ async function init() {
         }
         if (state.potions) deserializePotions(state.potions, state.offlineSeconds || 0);
         loadState(state);  // normalises level-ups from offline exp
+        // Initialise rewards system with server-confirmed claim timestamps
+        initRewards(player.hourlyClaimedAt, player.dailyClaimedAt);
+        // Show rewards nav button once player reaches level 8
+        if (player.level >= 8) {
+          const rewardsBtn = document.getElementById('nav-rewards');
+          if (rewardsBtn) rewardsBtn.style.display = '';
+        }
         // Server already wrote offline gains to DB — sync client state back to
         // the normalised player object so saveNow() sends the correct values.
         if (_offlineGains) {
@@ -238,6 +247,31 @@ async function init() {
   }
 
   function _useLootItem(id) {
+    // Small potions from alchemist bag — activate via potion system
+    if (id === 'pot_wealth_sm') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('wealthSmall');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '💰 Wealth Potion!', '#ffd700');
+      logEvent('🧪 Used: <b>Small Potion of Wealth</b> (+25% gold for 5 min)', '#ffd700');
+      refreshLootPanel();
+      return;
+    }
+    if (id === 'pot_wisdom_sm') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('wisdomSmall');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '📚 Wisdom Potion!', '#88eeaa');
+      logEvent('🧪 Used: <b>Small Potion of Wisdom</b> (+25% EXP for 5 min)', '#88eeaa');
+      refreshLootPanel();
+      return;
+    }
+    if (id === 'pot_swift_sm') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('swiftnessSmall');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ Swiftness Potion!', '#44ccff');
+      logEvent('🧪 Used: <b>Small Potion of Swiftness</b> (-5% cooldowns for 5 min)', '#44ccff');
+      refreshLootPanel();
+      return;
+    }
     // SD runes only work when a boss/uber is alive on the board
     if (id === 'sd' || id === 'sd1' || id === 'sd3') {
       const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
@@ -320,6 +354,75 @@ async function init() {
     refreshLootPanel();
   }
 
+  // ── Reward application (hourly / daily claim) ─────────────────────
+  function _applyReward(rewardId) {
+    switch (rewardId) {
+      case 'gold_pouch': {
+        const amount = player.level * 100;
+        gainGold(amount);
+        logEvent(`🎁 <b>Gold Pouch</b> collected! +${fmt(amount)} gp`, '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, `+${fmt(amount)} gp`, '#ffd700');
+        break;
+      }
+      case 'exp_gem': {
+        const amount = Math.ceil(player.expToNext * 0.15);
+        gainExp(amount);
+        logEvent(`🎁 <b>Experience Gem</b> collected! +${fmt(amount)} exp`, '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, `+${fmt(amount)} exp`, 'var(--exp-color)');
+        break;
+      }
+      case 'ess_pack':
+        for (let i = 0; i < 3; i++) gainEssence('green');
+        for (let i = 0; i < 2; i++) gainEssence('blue');
+        gainEssence('yellow');
+        logEvent('🎁 <b>Essence Pack</b> collected! +3💚 +2💙 +1💛', '#c0d8ff');
+        break;
+      case 'forge_pack':
+        player.ironOre      = (player.ironOre      || 0) + 1;
+        player.soulOrb      = (player.soulOrb      || 0) + 1;
+        player.magicSulphur = (player.magicSulphur || 0) + 1;
+        logEvent('🎁 <b>Forging Pack</b> collected! +1 Iron Ore, +1 Soul Orb, +1 Magic Sulphur', '#a0c4ff');
+        break;
+      case 'alchemist_bag':
+        gainLootItem({ id: 'pot_wealth_sm',  ...LOOT_CANONICAL['pot_wealth_sm']  });
+        gainLootItem({ id: 'pot_wisdom_sm',  ...LOOT_CANONICAL['pot_wisdom_sm']  });
+        gainLootItem({ id: 'pot_swift_sm',   ...LOOT_CANONICAL['pot_swift_sm']   });
+        logEvent('🎁 <b>Alchemist Bag</b> collected! 3 potions added to Loot.', '#d4a0ff');
+        refreshLootPanel();
+        break;
+      case 'atk_boost':
+        activateBuff('buff_atk');
+        logEvent('🎁 <b>Attack Boost</b> active! +10% click & archer damage for 5 min.', '#ff9944');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ ATK +10%!', '#ff9944');
+        break;
+      case 'cdr_boost':
+        activateBuff('buff_cdr');
+        logEvent('🎁 <b>CDR Boost</b> active! -10% all cooldowns for 5 min.', '#44ccff');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -10%!', '#44ccff');
+        break;
+      case 'exp_boost':
+        activateBuff('buff_exp');
+        logEvent('🎁 <b>Double EXP</b> active! ×2 EXP from kills for 5 min.', '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '★ ×2 EXP!', '#88eeaa');
+        break;
+      case 'loot_boost':
+        activateBuff('buff_loot');
+        logEvent('🎁 <b>Double Loot</b> active! ×2 gold, essences & mats for 5 min.', '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '💰 ×2 Loot!', '#ffd700');
+        break;
+      case 'rune_pack':
+        for (let i = 0; i < 3; i++) gainLootItem({ id: 'lmm', ...LOOT_CANONICAL['lmm'] });
+        for (let i = 0; i < 2; i++) gainLootItem({ id: 'hmm', ...LOOT_CANONICAL['hmm'] });
+        gainLootItem({ id: 'sd', ...LOOT_CANONICAL['sd'] });
+        logEvent('🎁 <b>Rune Pack</b> collected! 3×LMM + 2×HMM + 1×SD added to Loot.', '#cc88ff');
+        refreshLootPanel();
+        break;
+      default:
+        logEvent(`🎁 Reward collected: <b>${rewardId}</b>`, '#c8c8c8');
+    }
+    refreshHud();
+  }
+
   buildLootPanel();
 
   // ── Nav column ────────────────────────────────────────────────
@@ -346,6 +449,25 @@ async function init() {
                         document.getElementById('nav-skills')?.classList.remove('active');
                         document.getElementById('nav-backpack')?.classList.remove('active');
                         document.getElementById('nav-score')?.classList.remove('active'); } },
+    () => { openRewardsModal(
+              async (type) => {
+                const res = await fetch('/api/claim-reward', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ type }),
+                });
+                if (!res.ok) {
+                  const err = await res.json().catch(() => ({}));
+                  throw new Error(err.error || `HTTP ${res.status}`);
+                }
+                return res.json();
+              },
+              (rewardId) => {
+                _applyReward(rewardId);
+                saveNow(true);
+                refreshRewardBtn();
+              }
+            ); },
   );
 
   document.getElementById('nav-announce').addEventListener('click', showAllAnnouncements);
@@ -496,8 +618,16 @@ async function init() {
           spawnFloater(m.x + m.size / 2, m.y - 18, `+${sdReward.exp} exp`, 'var(--exp-color)');
           spawnFloater(m.x + m.size / 2, m.y - 32, `+${sdReward.gold} gp`, 'var(--gold-color)');
           if (sdReward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${sdReward.essence}`, '#c8c8c8');
+          if (sdReward.essence) logEvent(`💎 <b>${sdReward.essence}</b> essence dropped from <b>${m.name}</b>!`, '#c0d8ff');
+          if (sdReward.core === 'bossCore') logEvent(`🔮 Boss Core dropped from <b>${m.name}</b>!`, '#cc88ff');
+          if (sdReward.core === 'uberCore') logEvent(`💜 Uber Core dropped from <b>${m.name}</b>!`, '#ff88ff');
           if (sdReward.hellToken) spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🪙 Hell Token', '#f0b028');
           if (sdReward.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+          if (sdReward.forgeMaterial) {
+            const _sdMatData = { ironOre: { label: 'Iron Ore', sprite: 'sprites/loot/iron_ore.gif' }, soulOrb: { label: 'Soul Orb', sprite: 'sprites/loot/soul_orb.gif' }, magicSulphur: { label: 'Magic Sulphur', sprite: 'sprites/loot/magic_sulphur.gif' } };
+            const md = _sdMatData[sdReward.forgeMaterial];
+            if (md) { spawnFloater(m.x + m.size / 2, m.y - 74, `+1 ${md.label}`, '#a0c4ff'); logEvent(`<img src="${md.sprite}" class="log-mat-icon"> <b>${md.label}</b> dropped from <b>${m.name}</b>!`, '#a0c4ff'); }
+          }
         }
         return;
       }
@@ -505,20 +635,33 @@ async function init() {
       const result = tryAttack(m, liveMonsters);
       if (!result) return;
 
+      const _matData = {
+        ironOre:      { label: 'Iron Ore',      sprite: 'sprites/loot/iron_ore.gif' },
+        soulOrb:      { label: 'Soul Orb',       sprite: 'sprites/loot/soul_orb.gif' },
+        magicSulphur: { label: 'Magic Sulphur',  sprite: 'sprites/loot/magic_sulphur.gif' },
+      };
+      const isBossUber = m.type === 'boss' || m.type === 'uber';
+
       // Primary hit
       spawnFloater(m.x + m.size / 2, m.y - 4,  `-${result.dmg}`,             'var(--dmg-color)');
       if (result.reward) {
         spawnFloater(m.x + m.size / 2, m.y - 18, `+${result.reward.exp} exp`, 'var(--exp-color)');
         spawnFloater(m.x + m.size / 2, m.y - 32, `+${result.reward.gold} gp`, 'var(--gold-color)');
         if (result.reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${result.reward.essence}`, '#c8c8c8');
+        if (result.reward.essence && isBossUber) logEvent(`💎 <b>${result.reward.essence}</b> essence dropped from <b>${m.name}</b>!`, '#c0d8ff');
         if (result.reward.core === 'bossCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core',      '#cc88ff');
+        if (result.reward.core === 'bossCore')  logEvent(`🔮 Boss Core dropped from <b>${m.name}</b>!`, '#cc88ff');
         if (result.reward.core === 'uberCore')  spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core',  '#ff88ff');
+        if (result.reward.core === 'uberCore')  logEvent(`💜 Uber Core dropped from <b>${m.name}</b>!`, '#ff88ff');
       }
       if (result.hellToken)        spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
       if (result.hellToken)        logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
       if (result.reward?.forgeMaterial) {
-        const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
-        spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[result.reward.forgeMaterial] ?? result.reward.forgeMaterial}`, '#a0c4ff');
+        const md = _matData[result.reward.forgeMaterial];
+        if (md) {
+          spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${md.label}`, '#a0c4ff');
+          logEvent(`<img src="${md.sprite}" class="log-mat-icon"> <b>${md.label}</b> dropped from <b>${m.name}</b>!`, '#a0c4ff');
+        }
       }
       if (result.deadlyPrecision)  spawnFloater(m.x + m.size / 2, m.y - 88, '⚡ DEADLY PRECISION!', '#ffcc00');
       if (result.deadlyPrecision)  logEvent('⚡ Deadly Precision activated!', '#ffcc00');
@@ -527,23 +670,30 @@ async function init() {
       // Extras (Front Sweep / Groundshaker)
       let groundshakerKills = 0;
       result.extras?.forEach(({ monster: em, dmg: ed, reward: er, hellToken: eHT, groundshake }) => {
+        const isEmBossUber = em.type === 'boss' || em.type === 'uber';
         spawnFloater(em.x + em.size / 2, em.y - 4, `-${ed}`, '#ffaa44');
         if (er) {
           spawnFloater(em.x + em.size / 2, em.y - 18, `+${er.exp} exp`, 'var(--exp-color)');
           spawnFloater(em.x + em.size / 2, em.y - 32, `+${er.gold} gp`, 'var(--gold-color)');
           if (er.essence) spawnFloater(em.x + em.size / 2, em.y - 46, `+1 ${er.essence}`, '#c8c8c8');
+          if (er.essence && isEmBossUber) logEvent(`💎 <b>${er.essence}</b> essence dropped from <b>${em.name}</b>!`, '#c0d8ff');
           if (er.core === 'bossCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 🔮 Core', '#cc88ff');
+          if (er.core === 'bossCore') logEvent(`🔮 Boss Core dropped from <b>${em.name}</b>!`, '#cc88ff');
           if (er.core === 'uberCore') spawnFloater(em.x + em.size / 2, em.y - 60, '+1 💜 Uber Core', '#ff88ff');
+          if (er.core === 'uberCore') logEvent(`💜 Uber Core dropped from <b>${em.name}</b>!`, '#ff88ff');
           if (er.chest) _spawnChest(er.chest, em.x + em.size / 2, em.y);
           if (groundshake) groundshakerKills++;
         } else if (groundshake) {
-          groundshakerKills++; // counted a hit even if no reward (not killed)
+          groundshakerKills++;
         }
         if (eHT) spawnFloater(em.x + em.size / 2, em.y - 74, '+1 🪙 Hell Token', '#f0b028');
         if (eHT) logEvent(`🪙 Hell Token dropped from <b>${em.name}</b>!`, '#f0b028');
         if (er?.forgeMaterial) {
-          const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
-          spawnFloater(em.x + em.size / 2, em.y - 88, `+1 ${_matNames[er.forgeMaterial] ?? er.forgeMaterial}`, '#a0c4ff');
+          const md = _matData[er.forgeMaterial];
+          if (md) {
+            spawnFloater(em.x + em.size / 2, em.y - 88, `+1 ${md.label}`, '#a0c4ff');
+            logEvent(`<img src="${md.sprite}" class="log-mat-icon"> <b>${md.label}</b> dropped from <b>${em.name}</b>!`, '#a0c4ff');
+          }
         }
       });
       if (groundshakerKills > 0) {
@@ -879,6 +1029,7 @@ async function init() {
       tickSpells();
       refreshHud();
       refreshNavCol();
+      refreshRewardBtn();
       refreshTravel();
       refreshShopGold();
       refreshBackpack();

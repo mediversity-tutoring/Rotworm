@@ -1262,5 +1262,93 @@ def load():
         'soulOrb':         int(row.get('soul_orb',         0) or 0),
         'magicSulphur':    int(row.get('magic_sulphur',    0) or 0),
         'potionsCrafted':  int(row.get('potions_crafted',  0) or 0),
+        'hourlyClaimedAt': int(row.get('hourly_claimed_at', 0) or 0),
+        'dailyClaimedAt':  int(row.get('daily_claimed_at',  0) or 0),
     })
+
+
+# ── Hourly / Daily reward claim ───────────────────────────────────────────────
+
+import random as _random
+
+_REWARD_TABLE = [
+    ('gold_pouch',    25),
+    ('exp_gem',       25),
+    ('ess_pack',      15),
+    ('forge_pack',    15),
+    ('alchemist_bag',  5),
+    ('atk_boost',      5),
+    ('rune_pack',      5),
+    ('cdr_boost',      2),
+    ('exp_boost',      2),
+    ('loot_boost',     1),
+]
+_REWARD_TOTAL = sum(w for _, w in _REWARD_TABLE)
+
+def _roll_reward() -> str:
+    r = _random.random() * _REWARD_TOTAL
+    for name, weight in _REWARD_TABLE:
+        r -= weight
+        if r <= 0:
+            return name
+    return _REWARD_TABLE[-1][0]
+
+# Per-user in-memory lock to prevent simultaneous claim requests
+_claim_locks: set[int] = set()
+
+@game_bp.route('/api/claim-reward', methods=['POST'])
+def claim_reward():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not authenticated'}), 401
+
+    user_id = session['user_id']
+    data = request.get_json(force=True) or {}
+    reward_type = data.get('type')
+
+    if reward_type not in ('hourly', 'daily'):
+        return jsonify({'error': 'Invalid reward type'}), 400
+
+    # Prevent duplicate simultaneous requests
+    if user_id in _claim_locks:
+        return jsonify({'error': 'Request in progress'}), 429
+    _claim_locks.add(user_id)
+
+    try:
+        result = execute(
+            'SELECT level, hourly_claimed_at, daily_claimed_at FROM player_state WHERE user_id = ?',
+            [user_id],
+        )
+        rows = rows_as_dicts(result)
+        if not rows:
+            return jsonify({'error': 'Player not found'}), 404
+
+        row   = rows[0]
+        level = int(row.get('level', 1) or 1)
+
+        if level < 8:
+            return jsonify({'error': 'Requires level 8'}), 403
+
+        now = int(time.time())
+        if reward_type == 'hourly':
+            last_claimed = int(row.get('hourly_claimed_at', 0) or 0)
+            cooldown     = 3600
+            col          = 'hourly_claimed_at'
+        else:
+            last_claimed = int(row.get('daily_claimed_at', 0) or 0)
+            cooldown     = 86400
+            col          = 'daily_claimed_at'
+
+        if now - last_claimed < cooldown:
+            return jsonify({'error': 'Not yet available', 'nextAt': last_claimed + cooldown}), 429
+
+        reward = _roll_reward()
+        execute(
+            f'UPDATE player_state SET {col} = ? WHERE user_id = ?',
+            [now, user_id],
+        )
+
+        return jsonify({'reward': reward, 'nextAt': now + cooldown})
+
+    finally:
+        _claim_locks.discard(user_id)
 

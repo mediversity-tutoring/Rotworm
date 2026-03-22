@@ -216,6 +216,8 @@ export function loadState(state) {
   player.ironOre         = state.ironOre         ?? 0;
   player.soulOrb         = state.soulOrb         ?? 0;
   player.magicSulphur    = state.magicSulphur    ?? 0;
+  player.hourlyClaimedAt = state.hourlyClaimedAt ?? 0;
+  player.dailyClaimedAt  = state.dailyClaimedAt  ?? 0;
 }
 
 export function getSerializable() {

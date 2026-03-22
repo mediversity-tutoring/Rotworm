@@ -165,7 +165,7 @@ function _killReward(m) {
   let _forgeMaterial = null;
   if (m.type !== 'regular') {
     const matChance = m.type === 'uber' ? FORGE_MAT_UBER_CHANCE : FORGE_MAT_BOSS_CHANCE;
-    if (Math.random() < matChance) {
+    if (Math.random() < matChance * mult) {
       const roll = Math.random();
       if (roll < 1 / 3) {
         player.ironOre = (player.ironOre || 0) + 1;

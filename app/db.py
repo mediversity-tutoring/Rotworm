@@ -241,6 +241,17 @@ def init_db():
         except Exception as e:
             print(f'[init_db] {col} already exists: {e}', flush=True)
 
+    # ── Hourly/daily reward cooldown timestamps ───────────────────
+    for col, defval in [
+        ('hourly_claimed_at', 'INTEGER DEFAULT 0'),
+        ('daily_claimed_at',  'INTEGER DEFAULT 0'),
+    ]:
+        try:
+            execute(f'ALTER TABLE player_state ADD COLUMN {col} {defval}')
+            print(f'[init_db] Added {col} column', flush=True)
+        except Exception as e:
+            print(f'[init_db] {col} already exists: {e}', flush=True)
+
     execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,

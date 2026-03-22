@@ -36,13 +36,13 @@ function _html() {
 
   return `
     <div class="forge-materials">
-      <span>⛏️ <b>${fmt(ore)}</b> Iron Ore</span>
-      <span>🫧 <b>${fmt(orb)}</b> Soul Orb</span>
-      <span>⚗️ <b>${fmt(sulphur)}</b> Magic Sulphur</span>
+      <span><img src="sprites/loot/iron_ore.gif" class="forge-mat-icon"> <b>${fmt(ore)}</b> Iron Ore</span>
+      <span><img src="sprites/loot/soul_orb.gif" class="forge-mat-icon"> <b>${fmt(orb)}</b> Soul Orb</span>
+      <span><img src="sprites/loot/magic_sulphur.gif" class="forge-mat-icon"> <b>${fmt(sulphur)}</b> Magic Sulphur</span>
       <span>🔮 <b>${fmt(bossCores)}</b> Boss Core</span>
       <span>💜 <b>${fmt(uberCores)}</b> Uber Core</span>
     </div>
-    <div class="forge-hint">Forge materials drop from bosses (3%) and uber bosses (5%) · Cores drop at 4% / 2%</div>
+    <div class="forge-hint">Forge materials drop from bosses (30%) and uber bosses (50%) · Cores drop at 40% / 20% · [10× testing rates]</div>
     ${_slotHtml('flat',  '🗡️', 'FLAT DAMAGE',   getForgeFlatLevel(), ore,     FORGE_FLAT_DATA)}
     ${_slotHtml('pct',   '🔮', 'MAX % DAMAGE',  getForgePctLevel(),  orb,     FORGE_PCT_DATA)}
     ${_slotHtml('econ',  '💰', 'ECONOMY',       getForgeEconLevel(), sulphur, FORGE_ECON_DATA)}

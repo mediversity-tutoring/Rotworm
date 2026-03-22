@@ -79,6 +79,18 @@ export function renderHellForgeBody(body) {
 
   const spRows = forgeSp >= 5
     ? `<div class="hf-row hf-row-done">✅ All 5 bonus SP purchased!</div>`
+    : player.level < 300
+    ? `<div class="hf-row hf-row-locked">
+        <div class="hf-row-info">
+          <span class="hf-icon">🔒</span>
+          <div>
+            <div class="hf-name">Buy Bonus Skill Point (${forgeSp}/5)</div>
+            <div class="hf-desc">These 5 bonus SPs extend beyond the normal level cap and can only be purchased after reaching <strong style="color:#f0b028">level 300</strong> (your current level: <strong style="color:#e85555">${player.level}</strong>).</div>
+            <div class="hf-cost" style="color:#666">Unlocks at level 300</div>
+          </div>
+        </div>
+        <button class="hf-btn hf-btn-disabled" disabled>LOCKED</button>
+      </div>`
     : `<div class="hf-row">
         <div class="hf-row-info">
           <span class="hf-icon">⚡</span>
