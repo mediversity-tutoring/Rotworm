@@ -26,79 +26,32 @@ export function tryAttack(monster, allMonsters = []) {
   player.lastAttackTime = now;
   recordClick();
 
-  const w    = getWeapon();
-  const dbl  = isDoubleDmgActive() ? 1.5 : 1;  // Deadly Precision boost
+  const w   = getWeapon();
+  // Blood Rage (S11) boost via isDoubleDmgActive
+  const dbl = isDoubleDmgActive() ? (1 + sk.bloodRageDmgBonus()) : 1;
 
-  // â”€â”€ Base damage (skills 2 & 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const { minBonus: _fMin, maxBonus: _fMax } = getFlatDmgBonus();
-  let baseDmg = (w.minDmg + _fMin) + Math.floor(Math.random() * ((w.maxDmg + _fMax) - (w.minDmg + _fMin) + 1));
-  baseDmg = Math.round(baseDmg * sk.clickDmgMult() * (1 + sk.growingRageBonus()) * dbl);
+  const baseDmg = Math.round(
+    ((w.minDmg + _fMin) + Math.floor(Math.random() * ((w.maxDmg + _fMax) - (w.minDmg + _fMin) + 1)))
+    * sk.clickDmgMult() * dbl
+  );
 
   monster.takeDamage(baseDmg);
 
-  const killed   = !monster.alive;
-  let   reward   = null;
-  let   deadlyPrecision = false;
-  let   hellToken       = false;
+  const killed = !monster.alive;
+  let   reward    = null;
+  let   hellToken = false;
 
   if (killed) {
-    reward = _killReward(monster);
+    reward    = _killReward(monster);
     hellToken = reward._hellToken;
-    delete reward._hellToken;    const forgeMat = reward._forgeMaterial;
+    delete reward._hellToken;
+    const forgeMat = reward._forgeMaterial;
     delete reward._forgeMaterial;
     reward.forgeMaterial = forgeMat;
-    // Skill 4 â€” Deadly Precision: on boss kill, chance to activate DMG boost
-    if (monster.type !== 'regular' && Math.random() < sk.deadlyPrecisionChance()) {
-      player.deadlyPrecisionUntil = Date.now() + sk.deadlyPrecisionDuration();
-      deadlyPrecision = true;
-    }
   }
 
-  // â”€â”€ Skill 3 â€” Front Sweep: chance to hit 1 extra monster â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  const extras     = [];
-  const liveOthers = allMonsters.filter(m => m !== monster && m.alive);
-
-  if (liveOthers.length > 0 && Math.random() < sk.frontSweepChance()) {
-    const em   = liveOthers[Math.floor(Math.random() * liveOthers.length)];
-    const eDmg = Math.max(1, baseDmg);  // full damage â€” Front Sweep
-    em.takeDamage(eDmg);
-    let eReward = null;
-    let eHellToken = false;
-    if (!em.alive) {
-      eReward    = _killReward(em);
-      eHellToken = eReward._hellToken;
-      delete eReward._hellToken;
-      const eForgeMat = eReward._forgeMaterial;
-      delete eReward._forgeMaterial;
-      eReward.forgeMaterial = eForgeMat;
-    }
-    extras.push({ monster: em, dmg: eDmg, killed: !em.alive, reward: eReward, hellToken: eHellToken });
-  }
-
-  // â”€â”€ Skill 6 â€” Groundshaker: chance to deal full DMG to ALL non-bosses â”€
-  const groundshakeHits = [];
-  if (Math.random() < sk.groundshakerChance()) {
-    const usedSet = new Set([monster, ...extras.map(e => e.monster)]);
-    allMonsters
-      .filter(m => !usedSet.has(m) && m.alive && m.type === 'regular')
-      .forEach(m => {
-        const gDmg = Math.max(1, baseDmg);  // full damage
-        m.takeDamage(gDmg);
-        let gReward = null;
-        let gHellToken = false;
-        if (!m.alive) {
-          gReward    = _killReward(m);
-          gHellToken = gReward._hellToken;
-          delete gReward._hellToken;
-          const gForgeMat = gReward._forgeMaterial;
-          delete gReward._forgeMaterial;
-          gReward.forgeMaterial = gForgeMat;
-        }
-        groundshakeHits.push({ monster: m, dmg: gDmg, killed: !m.alive, reward: gReward, hellToken: gHellToken, groundshake: true });
-      });
-  }
-
-  return { dmg: baseDmg, killed, reward, extras: [...extras, ...groundshakeHits], deadlyPrecision, hellToken };
+  return { dmg: baseDmg, killed, reward, extras: [], deadlyPrecision: false, hellToken };
 }
 
 /**

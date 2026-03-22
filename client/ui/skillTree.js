@@ -103,8 +103,8 @@ export function buildSkillTree() {
       <button id="sk-close" class="sk-close-btn">&#10005;</button>
     </div>
     <div class="sk-legend">
-      <span class="sk-leg-item" style="color:#e85230">&#9632; Melee</span>
-      <span class="sk-leg-item" style="color:#c44ef0">&#9632; Summon &amp; Magic</span>
+      <span class="sk-leg-item" style="color:#44aaff">&#9632; Summoning</span>
+      <span class="sk-leg-item" style="color:#c44ef0">&#9632; Offensive Spells</span>
       <span class="sk-leg-item" style="color:#f0b028">&#9632; Economy</span>
       <span class="sk-leg-sep">|</span>
       <span class="sk-leg-hint">Click = allocate &nbsp;&nbsp; Right-click = remove</span>

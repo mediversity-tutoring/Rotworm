@@ -43,33 +43,6 @@ import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from 
 import { checkAchievements }                                               from './systems/achievements.js';
 
 
-// AFK log: write offline gains to the in-game log (called after logEvent is ready)
-function _showOfflineLog(gains) {
-  if (!gains) return;
-  const { gold, exp, seconds, essences, bossCores, uberCores, ironOre, soulOrb, magicSulphur, hellTokens } = gains;
-  const time = seconds >= 3600
-    ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
-    : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
-  logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
-  logEvent(`⏰ <b>AFK Progress</b> — Away for <b>${time}</b>`, '#88bbff');
-  if (gold > 0)  logEvent(`&nbsp;&nbsp;💰 +${fmt(gold)} gold`, '#ffd700');
-  if (exp > 0)   logEvent(`&nbsp;&nbsp;⭐ +${fmt(exp)} exp`,  'var(--exp-color)');
-  const EEMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
-  if (essences) Object.entries(essences).filter(([, v]) => v > 0).forEach(([k, v]) =>
-    logEvent(`&nbsp;&nbsp;${EEMOJI[k] || k} +${v} ${k} essence`, '#c0d8ff'));
-  if (bossCores > 0)    logEvent(`&nbsp;&nbsp;🔮 +${bossCores} Boss Core${bossCores > 1 ? 's' : ''}`, '#cc88ff');
-  if (uberCores > 0)    logEvent(`&nbsp;&nbsp;💜 +${uberCores} Uber Core${uberCores > 1 ? 's' : ''}`, '#ff88ff');
-  if (hellTokens > 0)   logEvent(`&nbsp;&nbsp;🪙 +${hellTokens} Hell Token${hellTokens > 1 ? 's' : ''}`, '#f0b028');
-  if (ironOre > 0)      logEvent(`&nbsp;&nbsp;⛏️ +${ironOre} Iron Ore`, '#a0c4ff');
-  if (soulOrb > 0)      logEvent(`&nbsp;&nbsp;🫧 +${soulOrb} Soul Orb`, '#a0c4ff');
-  if (magicSulphur > 0) logEvent(`&nbsp;&nbsp;⚗️ +${magicSulphur} Magic Sulphur`, '#a0c4ff');
-  const hasBossMats = bossCores > 0 || uberCores > 0 || ironOre > 0 || soulOrb > 0 || magicSulphur > 0 || hellTokens > 0;
-  if (!hasBossMats)
-    logEvent(`&nbsp;&nbsp;<i style="color:#555">Boss materials require Archer (skill 7) to be active</i>`, '#555');
-  logEvent(`&nbsp;&nbsp;<i style="color:#555">Chest loot requires active gameplay (not collected offline)</i>`, '#555');
-  logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
-}
-
 async function init() {
   console.log('[Rotworm v3.1] init() starting');
   // ── Auth ─────────────────────────────────────────────────────
@@ -184,6 +157,7 @@ async function init() {
 
   // ── HUD ───────────────────────────────────────────────────────
   buildHud(username, isGuest);
+  refreshHud();  // show correct level immediately (not wait for game loop)
 
   // ── Rate overlay (top-right of game board) ────────────────────
   buildRateOverlay(board);
@@ -205,6 +179,30 @@ async function init() {
     gameLog.appendChild(entry);
     while (gameLog.children.length > _LOG_MAX) gameLog.removeChild(gameLog.firstChild);
     gameLog.scrollTop = gameLog.scrollHeight;
+  }
+
+  // AFK log: show offline gains in-game log (defined here so it can call logEvent)
+  function _showOfflineLog(gains) {
+    if (!gains) return;
+    const { gold, exp, seconds, essences, bossCores, uberCores, ironOre, soulOrb, magicSulphur, hellTokens } = gains;
+    const time = seconds >= 3600
+      ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+      : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+    logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
+    logEvent(`⏰ <b>AFK Progress</b> — Away for <b>${time}</b>`, '#88bbff');
+    if (gold > 0)  logEvent(`&nbsp;&nbsp;💰 +${fmt(gold)} gold`, '#ffd700');
+    if (exp > 0)   logEvent(`&nbsp;&nbsp;⭐ +${fmt(exp)} exp`,  'var(--exp-color)');
+    const EEMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
+    if (essences) Object.entries(essences).filter(([, v]) => v > 0).forEach(([k, v]) =>
+      logEvent(`&nbsp;&nbsp;${EEMOJI[k] || k} +${v} ${k} essence`, '#c0d8ff'));
+    if (bossCores > 0)    logEvent(`&nbsp;&nbsp;🔮 +${bossCores} Boss Core${bossCores > 1 ? 's' : ''}`, '#cc88ff');
+    if (uberCores > 0)    logEvent(`&nbsp;&nbsp;💜 +${uberCores} Uber Core${uberCores > 1 ? 's' : ''}`, '#ff88ff');
+    if (hellTokens > 0)   logEvent(`&nbsp;&nbsp;🪙 +${hellTokens} Hell Token${hellTokens > 1 ? 's' : ''}`, '#f0b028');
+    if (ironOre > 0)      logEvent(`&nbsp;&nbsp;⛏️ +${ironOre} Iron Ore`, '#a0c4ff');
+    if (soulOrb > 0)      logEvent(`&nbsp;&nbsp;🫧 +${soulOrb} Soul Orb`, '#a0c4ff');
+    if (magicSulphur > 0) logEvent(`&nbsp;&nbsp;⚗️ +${magicSulphur} Magic Sulphur`, '#a0c4ff');
+    logEvent(`&nbsp;&nbsp;<i style="color:#555">Chest loot requires active gameplay (not collected offline)</i>`, '#555');
+    logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
   }
 
   // ── Loot panel (right of game board) ─────────────────────────
@@ -1163,6 +1161,23 @@ async function init() {
         });
       }, 900);
     }
+
+    // ─ Heavy Magic Missile (S7) ─
+    const hmmHits = spells.tickMissile(alive);
+    if (hmmHits) {
+      hmmHits.forEach(({ m, dmg, reward }) => {
+        spawnMissileProjectile(m);
+        if (reward) {
+          spawnFloater(m.x + m.size / 2, m.y - 4,  '💥 HMM!',            '#88ccff');
+          spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`, 'var(--exp-color)');
+          spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`, 'var(--gold-color)');
+          if (reward.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
+          if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
+          if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+        }
+      });
+      if (hmmHits.length > 0) logEvent(`💥 Heavy Magic Missile killed <b>${hmmHits.length}</b> monster${hmmHits.length > 1 ? 's' : ''}!`, '#88ccff');
+    }
   }
 
   // Initial pool
@@ -1172,9 +1187,20 @@ async function init() {
   let _achCheckTick = 0;
 
   // ── Game loop ────────────────────────────────────────────
+  let _lastBloodRageTick = 0;
+
   function gameLoop() {
     try {
       syncMonsters();
+      // Blood Rage (S11): trigger every 60s if skill is active
+      if (sk.bloodRageEnabled()) {
+        const now = Date.now();
+        if (now - _lastBloodRageTick >= 60000) {
+          _lastBloodRageTick = now;
+          player.bloodRageUntil = now + 5000;
+          logEvent(`🩸 <b>Blood Rage!</b> +${Math.round(sk.bloodRageDmgBonus() * 100)}% damage for 5s`, '#ff4466');
+        }
+      }
       tickSpells();
       refreshHud();
       refreshNavCol();

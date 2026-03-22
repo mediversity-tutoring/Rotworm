@@ -62,10 +62,11 @@ export const player = {
   totalClicks:     0,
   // Hell Forge fields (v2)
   hellTokens:           0,
-  hellKeyUnlocked:      false,
+  hellKeys:             0,   // crafted Hell Keys (counts, not boolean)
   hellForgeSp:          0,
   respecSp:             0,
-  deadlyPrecisionUntil: 0,
+  deadlyPrecisionUntil: 0,  // legacy slot, now repurposed for Blood Rage
+  bloodRageUntil:       0,
   lootInventory:        [],  // [{ id, label, sprite, count, desc }]
   achievements:         new Set(),  // Set of unlocked achievement IDs
   potionsCrafted:       0,   // lifetime potion craft count (for alchemy achievements)
@@ -201,10 +202,11 @@ export function loadState(state) {
   player.totalGold       = state.totalGold       ?? 0;
   player.totalClicks     = state.totalClicks     ?? 0;
   player.hellTokens           = state.hellTokens          ?? 0;
-  player.hellKeyUnlocked      = state.hellKeyUnlocked     ?? false;
+  player.hellKeys             = state.hellKeys             ?? (state.hellKeyUnlocked ? 1 : 0);  // backward compat
   player.hellForgeSp          = state.hellForgeSp         ?? 0;
   player.respecSp             = state.respecSp            ?? 0;
-  player.deadlyPrecisionUntil = 0;  // never persisted
+  player.deadlyPrecisionUntil = 0;
+  player.bloodRageUntil       = 0;
   player.lootInventory = Array.isArray(state.lootInventory) ? state.lootInventory : [];
   player.achievements  = new Set(Array.isArray(state.achievements) ? state.achievements : []);
   player.potionsCrafted = state.potionsCrafted ?? 0;
@@ -239,7 +241,7 @@ export function getSerializable() {
     exp:          player.exp,
     expTotal:     totalExpAt(player.level) + player.exp,
     hellTokens:      player.hellTokens      ?? 0,
-    hellKeyUnlocked: player.hellKeyUnlocked ?? false,
+    hellKeys:        player.hellKeys        ?? 0,
     hellForgeSp:      player.hellForgeSp      ?? 0,
     totalBossKills:   player.totalBossKills   ?? 0,
     totalUberKills:   player.totalUberKills   ?? 0,

@@ -40,12 +40,11 @@ _MAX_GOLD_PER_SEC =    50_000  # end-game cap
 _NEW_SKILLS = {str(i) for i in range(1, 19)}
 
 # Reverse predecessor lists (node 0 = root, always reachable)
+# Updated for new skill tree: three straight chains (Summoning 1-6, Spells 7-12, Economy 13-18)
 _REVERSE_GRAPH = {
-    1:[0],        2:[1],           3:[2,9,15],     4:[3,8,10],
-    5:[4],        6:[2,5,11,12,18],7:[0,1],         8:[7,14],
-    9:[7,8,3],    10:[9],          11:[9,10],        12:[6,11,18],
-    13:[0,4],     14:[3,13],       15:[3,5,14],      16:[15],
-    17:[9,13,16], 18:[6,12,17],
+    1:[0],   2:[1],   3:[2],   4:[3],   5:[4],   6:[5],
+    7:[0],   8:[7],   9:[8],   10:[9],  11:[10],  12:[11],
+    13:[0],  14:[13], 15:[14], 16:[15], 17:[16],  18:[17],
 }
 
 # Old skill rows — kept only for one-time migration gold refund
@@ -467,9 +466,9 @@ def save():
         db_essences    = json.loads(prev_row.get('essences') or '{}')
         db_boss_cores  = int(prev_row.get('boss_cores', 0) or 0)
         db_uber_cores  = int(prev_row.get('uber_cores', 0) or 0)
-        db_hell_tokens       = int(prev_row.get('hell_tokens', 0) or 0)
-        db_hell_key_unlocked = bool(int(prev_row.get('hell_key_unlocked', 0) or 0))
-        db_hell_forge_sp     = int(prev_row.get('hell_forge_sp', 0) or 0)
+        db_hell_tokens   = int(prev_row.get('hell_tokens', 0) or 0)
+        db_hell_keys     = int(prev_row.get('hell_key_unlocked', 0) or 0)  # column stores key count
+        db_hell_forge_sp = int(prev_row.get('hell_forge_sp', 0) or 0)
         db_respec_sp         = int(prev_row.get('respec_sp', 0) or 0)
         db_forge_flat_level  = int(prev_row.get('forge_flat_level', 0) or 0)
         db_forge_pct_level   = int(prev_row.get('forge_pct_level',  0) or 0)
@@ -490,7 +489,7 @@ def save():
         total_kills = 0; total_gold_db = 0; total_clicks_db = 0
         last_saved = now
         db_essences = {}; db_boss_cores = 0; db_uber_cores = 0
-        db_hell_tokens = 0; db_hell_key_unlocked = False; db_hell_forge_sp = 0; db_respec_sp = 0
+        db_hell_tokens = 0; db_hell_keys = 0; db_hell_forge_sp = 0; db_respec_sp = 0
         db_forge_flat_level = 0; db_forge_pct_level = 0; db_forge_econ_level = 0
         db_iron_ore = 0; db_soul_orb = 0; db_magic_sulphur = 0
         db_total_boss_kills = 0; db_total_uber_kills = 0; db_loot_inventory = '[]'
@@ -685,8 +684,8 @@ def save():
         hell_tokens = db_hell_tokens + min(hell_tokens_claimed - db_hell_tokens, max_ht_delta)
     else:
         hell_tokens = hell_tokens_claimed
-    hell_key_unlocked = db_hell_key_unlocked
-    hell_forge_sp     = db_hell_forge_sp
+    hell_keys     = db_hell_keys
+    hell_forge_sp = db_hell_forge_sp
     respec_sp         = db_respec_sp
     total_boss_kills  = db_total_boss_kills
     total_uber_kills  = db_total_uber_kills
@@ -718,7 +717,7 @@ def save():
             if idx == max_area_index + 1 and 0 <= idx < len(_AREAS):
                 area_info = _AREAS[idx]
                 # Other Dimension (index 17) requires the Hell Key
-                if idx == 17 and not hell_key_unlocked:
+                if idx == 17 and hell_keys < 1:
                     continue
                 if level >= area_info['minLevel'] and gold >= area_info['cost']:
                     gold -= area_info['cost']
@@ -783,12 +782,12 @@ def save():
             respec_sp += 1
 
         elif atype == 'forgeHellKey':
-            if hell_key_unlocked:
-                continue  # already forged
+            if level < 100:
+                continue  # level 100 required
             if hell_tokens < 3:
                 continue
             hell_tokens -= 3
-            hell_key_unlocked = True
+            hell_keys += 1
 
         elif atype == 'buyHellForgeSp':
             if hell_forge_sp >= 5:
@@ -993,7 +992,7 @@ def save():
              area_index, max_area_index, skill_levels_json, essences_json, settings_json,
              boss_cores, uber_cores, total_kills, total_gold_db, new_total_clicks,
              potions_json, momentum_mult, now,
-             hell_tokens, int(hell_key_unlocked), hell_forge_sp, respec_sp,
+             hell_tokens, hell_keys, hell_forge_sp, respec_sp,
              total_boss_kills, total_uber_kills, loot_inventory_json, achievements_json,
              forge_flat_level, forge_pct_level, forge_econ_level,
              iron_ore, soul_orb, magic_sulphur, potions_crafted],
@@ -1030,8 +1029,8 @@ def save():
             'totalGold':       total_gold_db,
             'totalClicks':     new_total_clicks,
             'hellTokens':      hell_tokens,
-            'hellKeyUnlocked': hell_key_unlocked,
-            'hellForgeSp':     hell_forge_sp,
+            'hellKeys':    hell_keys,
+            'hellForgeSp': hell_forge_sp,
             'respecSp':        respec_sp,
             'totalBossKills':  total_boss_kills,
             'totalUberKills':  total_uber_kills,
@@ -1050,30 +1049,32 @@ def save():
 
 @game_bp.route('/api/forge-hell-key', methods=['POST'])
 def forge_hell_key():
-    """Atomic Hell Key forge — dedicated endpoint so the action can't be lost in a pending queue."""
+    """Atomic Hell Key forge — requires level 100 + 3 Hell Tokens. Can be crafted multiple times."""
     if 'user_id' not in session:
         return jsonify({'error': 'Not authenticated'}), 401
     user_id = session['user_id']
     result  = execute(
-        'SELECT hell_tokens, hell_key_unlocked FROM player_state WHERE user_id=?',
+        'SELECT level, hell_tokens, hell_key_unlocked FROM player_state WHERE user_id=?',
         [user_id]
     )
     rows = rows_as_dicts(result)
     if not rows:
         return jsonify({'error': 'Player not found'}), 404
-    row = rows[0]
-    if int(row.get('hell_key_unlocked', 0) or 0):
-        return jsonify({'error': 'Already forged'}), 409
+    row    = rows[0]
+    plevel = int(row.get('level', 1) or 1)
+    if plevel < 100:
+        return jsonify({'error': f'Level 100 required (you are level {plevel})'}), 400
     tokens = int(row.get('hell_tokens', 0) or 0)
     if tokens < 3:
         return jsonify({'error': f'Need 3 tokens (have {tokens})'}), 400
     execute(
-        'UPDATE player_state SET hell_tokens = hell_tokens - 3, hell_key_unlocked = 1 WHERE user_id=?',
+        'UPDATE player_state SET hell_tokens = hell_tokens - 3, hell_key_unlocked = hell_key_unlocked + 1 WHERE user_id=?',
         [user_id]
     )
-    # Reset save rate-limiter so the next auto-save picks up the new token count
+    new_keys = int(row.get('hell_key_unlocked', 0) or 0) + 1
+    # Reset save rate-limiter so the next auto-save picks up the updated values
     _last_save.pop(user_id, None)
-    return jsonify({'ok': True, 'hellTokens': tokens - 3})
+    return jsonify({'ok': True, 'hellKeys': new_keys, 'hellTokens': tokens - 3})
 
 
 @game_bp.route('/api/reset', methods=['POST'])
@@ -1329,7 +1330,7 @@ def load():
         'totalClicks':     int(row.get('total_clicks', 0) or 0),
         'potions':         json.loads(row.get('potions') or '{}'),
         'hellTokens':      int(row.get('hell_tokens', 0) or 0),
-        'hellKeyUnlocked': bool(int(row.get('hell_key_unlocked', 0) or 0)),
+        'hellKeys': int(row.get('hell_key_unlocked', 0) or 0),
         'hellForgeSp':     int(row.get('hell_forge_sp', 0) or 0),
         'respecSp':        int(row.get('respec_sp', 0) or 0),
         'totalBossKills':  int(row.get('total_boss_kills', 0) or 0),

@@ -2380,7 +2380,7 @@ body {
   transition: background 0.2s;
 }
 .roulette-icon-wrap {
-  background: #fff;
+  background: transparent;
   border-radius: 4px;
   padding: 1px;
   width: 40px; height: 40px;
@@ -2392,7 +2392,6 @@ body {
   width: 36px; height: 36px;
   object-fit: contain;
   image-rendering: auto;
-  mix-blend-mode: multiply;
 }
 .roulette-item-label {
   font-size: 8px;
@@ -2467,7 +2466,7 @@ body {
   to   { opacity: 1; transform: scale(1); }
 }
 .reward-icon-wrap {
-  background: #fff;
+  background: transparent;
   border-radius: 6px;
   padding: 2px;
   width: 44px; height: 44px;
@@ -2479,7 +2478,6 @@ body {
   width: 40px; height: 40px;
   object-fit: contain;
   image-rendering: auto;
-  mix-blend-mode: multiply;
 }
 .reward-won-info { display: flex; flex-direction: column; gap: 3px; }
 .reward-won-label { font-size: 14px; font-weight: bold; color: var(--accent); }
@@ -2548,7 +2546,7 @@ body {
   gap: 8px;
 }
 .prize-pool-icon-wrap {
-  background: #fff;
+  background: transparent;
   border-radius: 3px;
   padding: 1px;
   width: 28px; height: 28px;
@@ -2559,7 +2557,6 @@ body {
 .prize-pool-sprite {
   width: 24px; height: 24px;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 .prize-pool-name {
   font-size: 11px;

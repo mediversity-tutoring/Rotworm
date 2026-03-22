@@ -11,11 +11,10 @@ import {
   getKillsDmgBonus, getGoldAchievementBonus, getPotionDurationAchBonus,
   getFireballCooldownAch, getFireballDmgAch,
   getHellsCoreChanceAch, getHellsCoreHpDmgAch, getMagicMaxWpnDmgBonus,
-  getDPDurationAch, getDPChanceAch,
-  getGroundshakerChanceAch, getMaterialDropAch, getBossSpawnAch,
+  getMaterialDropAch, getBossSpawnAch,
 } from './achievements.js';
 import { getForgePctBonuses, getForgeEconBonuses } from './forge.js';
-import { SD_BASE_CHANCE, SD_CHANCE_PER_LV, SD_MAX_CHANCE } from '../data/config.js';
+import { SD_MAX_CHANCE } from '../data/config.js';
 
 // â”€â”€ SP helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /** Total Skill Points earned by leveling (levels 1â€“300 only). */
@@ -172,112 +171,130 @@ export function buyHellForgeSp() {
 
 // â”€â”€ Hell Key â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function canForgeHellKey() {
-  if (player.hellKeyUnlocked)          return false;
+  if (player.level < 100)             return false;  // level 100 required
   if ((player.hellTokens || 0) < 3)   return false;
   return true;
 }
 export function forgeHellKey() {
   if (!canForgeHellKey()) return false;
-  player.hellTokens     = (player.hellTokens || 0) - 3;
-  player.hellKeyUnlocked = true;
+  player.hellTokens = (player.hellTokens || 0) - 3;
+  player.hellKeys   = (player.hellKeys   || 0) + 1;
   queueAction({ type: 'forgeHellKey' });
   return true;
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// SKILL EFFECTS â€” these power the combat/spells/economy systems
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// SKILL EFFECTS
+// Summoning (S1-S6), Offensive Spells (S7-S12), Economy (S13-S18)
 
-// â”€â”€ Melee (skills 1â€“6) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-/** Manual click attack cooldown in ms. */
+/** Manual click attack cooldown in ms - FIXED at 800ms, not affected by skills. */
 export function manualAttackCooldown() {
-  const n = lv('1');
-  if (n === 0) return Math.round(300 * (isBuffActive('buff_cdr') ? 0.9 : 1));
-  return Math.max(100, Math.round((300 - 22 * (n - 1)) * (1 - getSwiftnessCDR()) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
+  return 800;
 }
-export const clickDmgMult         = () => (1 + 0.1 * lv('2') + getForgePctBonuses().cb) * (1 + getKillsDmgBonus()) * (isBuffActive('buff_atk') ? 1.1 : 1);
-export const frontSweepChance     = () => Math.min(1, 0.1 * lv('3'));
-export const deadlyPrecisionChance   = () => (lv('4') > 0 ? ((9 + lv('4')) / 100 + getDPChanceAch()) : getDPChanceAch()) + getForgePctBonuses().dp;
-export const deadlyPrecisionDuration = () => (4500 + 500 * lv('4')) + getDPDurationAch();  // ms
-export function growingRageBonus() {
-  const n = lv('5');
-  if (n === 0) return 0;
-  const stacks = Math.floor((player.totalClicks || 0) / 10000);
-  return Math.min(n * 0.1, n * 0.001 * stacks);
-}
-export const groundshakerChance = () => 0.01 * lv('6') + getGroundshakerChanceAch() + getForgePctBonuses().gs;
+/** Click damage multiplier - no skill bonus (skills 1-6 buff the archer). */
+export const clickDmgMult = () => (1 + getForgePctBonuses().cb) * (1 + getKillsDmgBonus()) * (isBuffActive('buff_atk') ? 1.1 : 1);
 
-// â”€â”€ Summon & Magic (skills 7â€“12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-export const archerEnabled    = () => lv('7') > 0;
-export const archerCooldown   = () => Math.max(300, Math.round((800 - 50 * lv('7')) * (1 - getSwiftnessCDR()) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
-export const archerDmgPct     = () => ((50 + 5 * lv('8')) / 100) * (1 + getKillsDmgBonus()) * (isBuffActive('buff_atk') ? 1.1 : 1);
-export const archerMaxSprite  = () => lv('8') >= 10;
+// Summoning (S1-S6) - Minotaur Archer buffs
+/** Archer is always active - no unlock needed. */
+export const archerEnabled    = () => true;
+/** S1 Sharpshooter: base 1200ms, -100ms/lv, min 200ms. */
+export const archerCooldown   = () => Math.max(200, Math.round((1200 - 100 * lv('1')) * (1 - getSwiftnessCDR()) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
+/** S2 Power Bolt: base 100% weapon dmg, +10%/lv. */
+export const archerDmgPct     = () => (1 + 0.1 * lv('2')) * (1 + getKillsDmgBonus()) * (isBuffActive('buff_atk') ? 1.1 : 1);
+/** Upgraded Minotaur Hunter sprite at S2 lv10. */
+export const archerMaxSprite  = () => lv('2') >= 10;
+/** S3 Deadly Precision: 5% crit chance per level. */
+export const archerCritChance    = () => 0.05 * lv('3');
+/** S3 Deadly Precision: +20% crit damage multiplier per level (1.0 base + bonus). */
+export const archerCritDmgMult   = () => 1 + 0.2 * lv('3');
+/** S4 Dual Crossbow: 10% extra-target chance per level (cap 100%). */
+export const archerDualChance    = () => Math.min(1, 0.1 * lv('4'));
+/** S5 Rain of Bolts: 1% chance per level to hit ALL non-boss monsters. */
+export const archerRainChance    = () => 0.01 * lv('5');
+/** S5 Rain of Bolts: each non-boss takes 2%*lv of its max HP as damage when triggered. */
+export const archerRainHpPct     = () => 0.02 * lv('5');
+/** S6 Triple Bolt Crossbow: 10% third-target chance per level (cap 100%). */
+export const archerTripleChance  = () => Math.min(1, 0.1 * lv('6'));
 
-export const fireballEnabled  = () => lv('9') > 0;
-export const fireballDmgPct   = () => ((25 + 2.5 * lv('9')) / 100 + getFireballDmgAch() + getForgePctBonuses().gfb) * (1 + getKillsDmgBonus());
-export const fireballCooldown = () => Math.max(5000, Math.round((10000 - 500 * lv('10') - getFireballCooldownAch()) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
-export const hellsCoreChance  = () => 0.01 * lv('11') + getHellsCoreChanceAch() + getForgePctBonuses().hc;
+// Offensive Spells (S7-S12)
+/** S7 Heavy Magic Missile: active when lv>=1. */
+export const missileEnabled   = () => lv('7') > 0;
+/** S7 HMM: base 10s, -0.5s/lv, min 5s. */
+export const missileCooldown  = () => Math.max(5000, Math.round((10000 - 500 * lv('7')) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
 
-/** Hell's Core — percentage of target max HP used for base damage (includes magic_max bonus). */
+/** S8 Great Fireball: active when lv>=1. */
+export const fireballEnabled  = () => lv('8') > 0;
+/** S8 Great Fireball: 27.5% + 2.5%/lv of target max HP. */
+export const fireballDmgPct   = () => ((27.5 + 2.5 * lv('8')) / 100 + getFireballDmgAch() + getForgePctBonuses().gfb) * (1 + getKillsDmgBonus());
+/** S9 Fireball Cooldown: base 10s, -0.5s/lv, min 5s. */
+export const fireballCooldown = () => Math.max(5000, Math.round((10000 - 500 * lv('9') - getFireballCooldownAch()) * (isBuffActive('buff_cdr') ? 0.9 : 1)));
+/** S10 Hell's Core: 1%/lv chance on each fireball. */
+export const hellsCoreChance  = () => 0.01 * lv('10') + getHellsCoreChanceAch() + getForgePctBonuses().hc;
+
+/** Hell's Core - percentage of target max HP used for base damage. */
 export const hellsCoreHpPct      = () => 0.25 + getHellsCoreHpDmgAch();
-/** Hell's Core — weapon damage multiplier (includes magic_max weapon bonus). */
+/** Hell's Core - weapon damage multiplier. */
 export const hellsCoreWeaponMult = () => 1 + getMagicMaxWpnDmgBonus();
 /** Global all-damage multiplier from kill/weapon achievement bonuses. */
 export const globalDmgMult       = () => 1 + getKillsDmgBonus();
 
-export const suddenDeathEnabled = () => lv('12') > 0;
-export const suddenDeathChance  = () => Math.min(SD_MAX_CHANCE, SD_BASE_CHANCE + SD_CHANCE_PER_LV * lv('12') + getForgePctBonuses().sd);
+/** S11 Blood Rage: active when lv>=1. */
+export const bloodRageEnabled  = () => lv('11') > 0;
+/** S11 Blood Rage: +10%/lv damage bonus during burst. */
+export const bloodRageDmgBonus = () => 0.1 * lv('11');
 
-// â”€â”€ Economy (skills 13â€“18) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+/** S12 Sudden Death: 5% + 0.5%/lv on boss spawn. Max 10%. */
+export const suddenDeathEnabled = () => lv('12') > 0;
+export const suddenDeathChance  = () => {
+  const l = lv('12');
+  if (l === 0) return 0;
+  return Math.min(SD_MAX_CHANCE, (4.5 + l * 0.5) / 100 + getForgePctBonuses().sd);
+};
+
+// Economy (S13-S18)
 export const goldMult = () => {
-  const n = lv('13');
-  return (1 + (n > 0 ? (10 + n) / 100 : 0) + getWealthBonus() + getGoldAchievementBonus() + getForgeEconBonuses().gold) * (isBuffActive('buff_loot') ? 2 : 1);
+  return (1 + 0.02 * lv('13') + getWealthBonus() + getGoldAchievementBonus() + getForgeEconBonuses().gold) * (isBuffActive('buff_loot') ? 2 : 1);
 };
 export const expMult = () => {
-  const n = lv('14');
-  return (1 + (n > 0 ? (10 + n) / 100 : 0) + getWisdomBonus() + getForgeEconBonuses().exp) * (isBuffActive('buff_exp') ? 2 : 1);
+  return (1 + 0.02 * lv('14') + getWisdomBonus() + getForgeEconBonuses().exp) * (isBuffActive('buff_exp') ? 2 : 1);
 };
 export const materialDropMult = () => {
-  const n = lv('15');
-  return (1 + (n > 0 ? (5 + n) / 100 : 0) + getMaterialDropAch() + getForgeEconBonuses().ess) * (isBuffActive('buff_loot') ? 2 : 1);
+  return (1 + 0.015 * lv('15') + getMaterialDropAch() + getForgeEconBonuses().ess) * (isBuffActive('buff_loot') ? 2 : 1);
 };
 export const potionDurationMult = () => {
-  const n = lv('16');
-  return 1 + (n > 0 ? (5 + n) / 100 : 0) + getPotionDurationAchBonus() + getForgeEconBonuses().pot;
+  return 1 + 0.015 * lv('16') + getPotionDurationAchBonus() + getForgeEconBonuses().pot;
 };
-export const bossSpawnBonus = () => {
-  const n = lv('17');
-  return {
-    boss: (n > 0 ? (0.5 + 0.5 * n) / 100 : 0) + getDangerBossBonus() + getBossSpawnAch() + getForgeEconBonuses().boss,
-    uber: (n > 0 ? (0.25 + 0.25 * n) / 100 : 0) + getDangerUberBonus(),
-  };
-};
+export const bossSpawnBonus = () => ({
+  boss: 0.005 * lv('17') + getDangerBossBonus() + getBossSpawnAch() + getForgeEconBonuses().boss,
+  uber: getDangerUberBonus(),
+});
 export const hellTokenDropEnabled = () => lv('18') > 0;
 export const hellTokenDropChances = () => ({
-  boss: Math.min(0.20, 0.10 + 0.01 * Math.max(0, lv('18') - 1)),  // 10× testing rate
-  uber: Math.min(0.30, 0.20 + 0.01 * Math.max(0, lv('18') - 1)),  // 10× testing rate
+  boss: Math.min(0.02, 0.01 + 0.001 * Math.max(0, lv('18') - 1)),
+  uber: Math.min(0.03, 0.02 + 0.001 * Math.max(0, lv('18') - 1)),
 });
 
-// â”€â”€ Compatibility stubs (removed skills) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-export const autoAttackEnabled   = () => false;
-export const missileEnabled      = () => false;
-export const autoAttackCooldown  = () => Infinity;
-export const autoAttackDmgMult  = () => 1;
-export const autoMultiChance    = () => 0;
-export const autoThirdChance    = () => 0;
-export const bossDmgBonus       = () => 1;
-export const bossDefReduction   = () => 1;
-export const missileCooldown    = () => Infinity;
-export const missileTargets     = () => 0;
+// Compatibility stubs (old skills removed)
+export const autoAttackEnabled     = () => false;
+export const autoAttackCooldown    = () => Infinity;
+export const autoAttackDmgMult     = () => 1;
+export const autoMultiChance       = () => 0;
+export const autoThirdChance       = () => 0;
+export const bossDmgBonus          = () => 1;
+export const bossDefReduction      = () => 1;
+export const missileTargets        = () => 0;
 export const tripleMissileChance   = () => 0;
 export const ultimateExplosionChance = () => 0;
-export const suddenDeathCooldown = () => Infinity;
-export const doubleBuffDuration  = () => 0;
-export const grandAlchemistChance = () => 0;
-export const momentumDmgPerClick  = () => (player.momentumMult = 0, 0);
-// Old click/auto refs â€” all return neutral values
-export const clickMaxHpBonus     = () => 0;
-export const clickAoEPct         = () => 0;
+export const suddenDeathCooldown   = () => Infinity;
+export const doubleBuffDuration    = () => 0;
+export const grandAlchemistChance  = () => 0;
+export const momentumDmgPerClick   = () => (player.momentumMult = 0, 0);
+export const clickMaxHpBonus       = () => 0;
+export const clickAoEPct           = () => 0;
+export const frontSweepChance      = () => 0;
+export const deadlyPrecisionChance    = () => 0;
+export const deadlyPrecisionDuration  = () => 0;
+export const growingRageBonus      = () => 0;
+export const groundshakerChance    = () => 0;
 export const doubleStrikeChance  = () => 0;
 export const adrenalineResetChance = () => 0;
 export const sweptExtraChance    = () => 0;

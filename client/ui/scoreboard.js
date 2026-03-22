@@ -8,10 +8,11 @@
 
 import { player, fmt } from '../systems/player.js';
 import {
-  manualAttackCooldown, clickDmgMult, frontSweepChance,
-  deadlyPrecisionChance, deadlyPrecisionDuration, groundshakerChance,
-  archerEnabled, archerCooldown, archerDmgPct,
+  manualAttackCooldown, clickDmgMult,
+  archerEnabled, archerCooldown, archerDmgPct, archerCritChance, archerDualChance, archerTripleChance, archerRainChance,
+  missileEnabled, missileCooldown,
   fireballEnabled, fireballDmgPct, fireballCooldown, hellsCoreChance,
+  bloodRageEnabled, bloodRageDmgBonus,
   suddenDeathEnabled, suddenDeathChance,
   goldMult, expMult, materialDropMult, potionDurationMult,
   bossSpawnBonus, hellTokenDropEnabled, hellTokenDropChances,
@@ -209,23 +210,24 @@ function _buildBonusSection() {
 
   const cdr = getSwiftnessCDR();
   if (cdr > 0) rows.push(_bRow('⚗ Swiftness (potion)', `−${Math.round(cdr * 100)}% all CDs`));
+  rows.push(_bRow('Click speed', `800ms (fixed)`));
+  if (clickDmgMult() > 1.001) rows.push(_bRow('Click DMG', `+${Math.round((clickDmgMult() - 1) * 100)}%`));
 
-  if (slv('1') > 0 || cdr > 0) rows.push(_bRow('M1 Click speed',     `${manualAttackCooldown()}ms CD`));
-  if (slv('2') > 0)             rows.push(_bRow('M2 Click DMG',        `+${Math.round((clickDmgMult() - 1) * 100)}%`));
-  if (slv('3') > 0)             rows.push(_bRow('M3 Front Sweep',      `${Math.round(frontSweepChance() * 100)}% chance`));
-  if (slv('4') > 0)             rows.push(_bRow('M4 Deadly Precision', `${Math.round(deadlyPrecisionChance() * 100)}% chance · ${(deadlyPrecisionDuration() / 1000).toFixed(1)}s`));
-  if (slv('6') > 0)             rows.push(_bRow('M6 Groundshaker',     `${Math.round(groundshakerChance() * 100)}% chance`));
+  // Summoning (S1-S6)
+  rows.push(_bRow('S1 Archer CD',  `${archerCooldown()}ms`));
+  if (slv('2') > 0) rows.push(_bRow('S2 Archer DMG',   `${Math.round(archerDmgPct() * 100)}% weapon`));
+  if (slv('3') > 0) rows.push(_bRow('S3 Archer Crit',  `${Math.round(archerCritChance() * 100)}% crit chance`));
+  if (slv('4') > 0) rows.push(_bRow('S4 Dual Crossbow',`${Math.round(archerDualChance() * 100)}% dual hit`));
+  if (slv('5') > 0) rows.push(_bRow('S5 Rain of Bolts',`${Math.round(archerRainChance() * 100)}% rain proc`));
+  if (slv('6') > 0) rows.push(_bRow('S6 Triple Bolt',  `${Math.round(archerTripleChance() * 100)}% triple hit`));
 
-  if (archerEnabled()) {
-    rows.push(_bRow('B1 Archer speed', `${archerCooldown()}ms CD`));
-    rows.push(_bRow('B1 Archer DMG',   `${Math.round(archerDmgPct() * 100)}% base`));
-  }
-  if (fireballEnabled()) {
-    rows.push(_bRow('B2 Fireball DMG', `+${Math.round(fireballDmgPct() * 100)}%`));
-    rows.push(_bRow('B2 Fireball CD',  `${(fireballCooldown() / 1000).toFixed(1)}s`));
-  }
-  if (slv('11') > 0)         rows.push(_bRow("B3 Hell's Core",  `${Math.round(hellsCoreChance() * 100)}% chance`));
-  if (suddenDeathEnabled())  rows.push(_bRow('B4 Sudden Death', `${(suddenDeathChance() * 100).toFixed(1)}% passive`));
+  // Offensive Spells (S7-S12)
+  if (missileEnabled())  rows.push(_bRow('S7 HMM CD',       `${(missileCooldown() / 1000).toFixed(1)}s`));
+  if (fireballEnabled()) rows.push(_bRow('S8 Fireball DMG', `${Math.round(fireballDmgPct() * 100)}% HP`));
+  if (fireballEnabled()) rows.push(_bRow('S8 Fireball CD',  `${(fireballCooldown() / 1000).toFixed(1)}s`));
+  if (slv('10') > 0)     rows.push(_bRow("S10 Hell's Core", `${Math.round(hellsCoreChance() * 100)}% chance`));
+  if (bloodRageEnabled()) rows.push(_bRow('S11 Blood Rage', `+${Math.round(bloodRageDmgBonus() * 100)}% dmg burst every 60s`));
+  if (suddenDeathEnabled()) rows.push(_bRow('S12 Sudden Death', `${(suddenDeathChance() * 100).toFixed(1)}% passive`));
 
   const gm = goldMult();
   const em = expMult();

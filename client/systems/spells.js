@@ -10,11 +10,13 @@ import * as sk from './skills.js';
 import { rollEssenceDrop, rollCoreDrop } from '../data/loot.js';
 
 // â”€â”€ Internal state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-let _fbLastTime = 0;
+let _fbLastTime  = 0;
+let _hmmLastTime = 0;
 
 // â”€â”€ Exports â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /** True while Deadly Precision boost is active (set in combat.js on boss kill). */
-export const isDoubleDmgActive = () => Date.now() < (player.deadlyPrecisionUntil ?? 0);
+/** True while Blood Rage (S11) boost is active. */
+export const isDoubleDmgActive = () => Date.now() < (player.bloodRageUntil ?? 0);
 
 /** Fireball cooldown fraction: 0 = just fired, 1 = ready. */
 export const getFBFrac = () => {
@@ -24,12 +26,13 @@ export const getFBFrac = () => {
 
 /** Reset cooldown timers (called after offline catch-up). */
 export function resetSpellTimers() {
-  _fbLastTime = 0;
+  _fbLastTime  = 0;
+  _hmmLastTime = 0;
 }
 
 // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function _dmgMult() {
-  return isDoubleDmgActive() ? 1.5 : 1;
+  return isDoubleDmgActive() ? (1 + sk.bloodRageDmgBonus()) : 1;
 }
 
 function _processKill(m) {
@@ -147,10 +150,34 @@ export function applyFireballPending(pending) {
 
 // â”€â”€ Stubs kept for backward compat (main.js may still import them) â”€â”€â”€
 export const getAutoFrac    = () => 0;
-export const getMissileFrac = () => 0;
+export const getMissileFrac = () => {
+  const cd = sk.missileCooldown();
+  return sk.missileEnabled() ? Math.min(1, (Date.now() - _hmmLastTime) / cd) : 0;
+};
 export const getSDFrac      = () => 0;
 export function tickAutoAttack()   { return null; }
-export function tickMissile()      { return null; }
+export function tickMissile(aliveMonsters) {
+  if (!sk.missileEnabled()) return null;
+  const now = Date.now();
+  if (now - _hmmLastTime < sk.missileCooldown()) return null;
+  const regulars = (aliveMonsters || []).filter(m => m.type === 'regular' && m.alive);
+  if (regulars.length === 0) return null;
+
+  _hmmLastTime = now;
+
+  // Shuffle and pick up to 3 targets
+  const targets = regulars.sort(() => Math.random() - 0.5).slice(0, 3);
+  const hits = [];
+  for (const m of targets) {
+    if (!m.alive) continue;
+    const prevHp = m.hp;
+    m.hp = 0;
+    m.alive = false;
+    const reward = _processKill(m);
+    hits.push({ m, dmg: prevHp, killed: true, reward, hellToken: reward.hellToken });
+  }
+  return hits.length > 0 ? hits : null;
+}
 export function tickSuddenDeath()  { return null; }
 
 
