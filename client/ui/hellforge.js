@@ -3,12 +3,13 @@
  * Lets the player forge the Hell Key (3 tokens) and buy extra SP (up to 5).
  */
 
-import { player, fmt }         from '../systems/player.js';
-import { canForgeHellKey, forgeHellKey,
+import { player, fmt }          from '../systems/player.js';
+import { canForgeHellKey,
          canBuyHellForgeSp, buyHellForgeSp,
          hellForgeSp, nextHellForgeSpCost, nextHellForgeSpGold,
          spSpent }               from '../systems/skills.js';
 import { saveNow }              from '../systems/save.js';
+import { apiForgeHellKey }      from '../systems/auth.js';
 
 let _open = false;
 
@@ -125,8 +126,32 @@ export function renderHellForgeBody(body) {
     ${spRows}
   `;
 
-  body.querySelector('#hf-btn-key')?.addEventListener('click', () => {
-    if (forgeHellKey()) { renderHellForgeBody(body); saveNow(true); }
+  body.querySelector('#hf-btn-key')?.addEventListener('click', async () => {
+    const btn = body.querySelector('#hf-btn-key');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '⏳...';
+    try {
+      const res = await apiForgeHellKey();
+      if (res.ok) {
+        // Apply confirmed result from server
+        player.hellKeyUnlocked = true;
+        player.hellTokens = res.hellTokens ?? Math.max(0, (player.hellTokens || 0) - 3);
+        renderHellForgeBody(body);
+        saveNow(); // sync other fields; hell key is already in DB
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'FORGE';
+        const reason = res.error || 'Server error';
+        const errDiv = body.querySelector('.hf-block-reason') || document.createElement('div');
+        errDiv.className = 'hf-block-reason';
+        errDiv.textContent = `⚠ ${reason}`;
+        btn.closest('.hf-row')?.querySelector('.hf-cost')?.insertAdjacentElement('afterend', errDiv);
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = 'FORGE';
+    }
   });
   body.querySelector('#hf-btn-sp')?.addEventListener('click', () => {
     if (buyHellForgeSp()) { renderHellForgeBody(body); saveNow(true); }

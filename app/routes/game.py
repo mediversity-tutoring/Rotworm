@@ -1048,6 +1048,34 @@ def save():
     })
 
 
+@game_bp.route('/api/forge-hell-key', methods=['POST'])
+def forge_hell_key():
+    """Atomic Hell Key forge — dedicated endpoint so the action can't be lost in a pending queue."""
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not authenticated'}), 401
+    user_id = session['user_id']
+    result  = execute(
+        'SELECT hell_tokens, hell_key_unlocked FROM player_state WHERE user_id=?',
+        [user_id]
+    )
+    rows = rows_as_dicts(result)
+    if not rows:
+        return jsonify({'error': 'Player not found'}), 404
+    row = rows[0]
+    if int(row.get('hell_key_unlocked', 0) or 0):
+        return jsonify({'error': 'Already forged'}), 409
+    tokens = int(row.get('hell_tokens', 0) or 0)
+    if tokens < 3:
+        return jsonify({'error': f'Need 3 tokens (have {tokens})'}), 400
+    execute(
+        'UPDATE player_state SET hell_tokens = hell_tokens - 3, hell_key_unlocked = 1 WHERE user_id=?',
+        [user_id]
+    )
+    # Reset save rate-limiter so the next auto-save picks up the new token count
+    _last_save.pop(user_id, None)
+    return jsonify({'ok': True, 'hellTokens': tokens - 3})
+
+
 @game_bp.route('/api/reset', methods=['POST'])
 def reset():
     if 'user_id' not in session:

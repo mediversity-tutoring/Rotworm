@@ -50,7 +50,8 @@ function _showOfflineLog(gains) {
   const time = seconds >= 3600
     ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
     : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
-  logEvent(`⏰ <b>AFK Progress</b> — Away for ${time}`, '#88bbff');
+  logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
+  logEvent(`⏰ <b>AFK Progress</b> — Away for <b>${time}</b>`, '#88bbff');
   if (gold > 0)  logEvent(`&nbsp;&nbsp;💰 +${fmt(gold)} gold`, '#ffd700');
   if (exp > 0)   logEvent(`&nbsp;&nbsp;⭐ +${fmt(exp)} exp`,  'var(--exp-color)');
   const EEMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
@@ -62,6 +63,11 @@ function _showOfflineLog(gains) {
   if (ironOre > 0)      logEvent(`&nbsp;&nbsp;⛏️ +${ironOre} Iron Ore`, '#a0c4ff');
   if (soulOrb > 0)      logEvent(`&nbsp;&nbsp;🫧 +${soulOrb} Soul Orb`, '#a0c4ff');
   if (magicSulphur > 0) logEvent(`&nbsp;&nbsp;⚗️ +${magicSulphur} Magic Sulphur`, '#a0c4ff');
+  const hasBossMats = bossCores > 0 || uberCores > 0 || ironOre > 0 || soulOrb > 0 || magicSulphur > 0 || hellTokens > 0;
+  if (!hasBossMats)
+    logEvent(`&nbsp;&nbsp;<i style="color:#555">Boss materials require Archer (skill 7) to be active</i>`, '#555');
+  logEvent(`&nbsp;&nbsp;<i style="color:#555">Chest loot requires active gameplay (not collected offline)</i>`, '#555');
+  logEvent(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#444');
 }
 
 async function init() {
@@ -111,6 +117,14 @@ async function init() {
           for (const [k, v] of Object.entries(offlineEssences)) {
             state.essences[k] = (state.essences[k] || 0) + v;
           }
+          // Boss materials: server returns OLD row values in load(); apply deltas manually
+          // (gold/exp/essences above follow the same pattern)
+          state.bossCores    = (state.bossCores    || 0) + offlineBossCores;
+          state.uberCores    = (state.uberCores    || 0) + offlineUberCores;
+          state.ironOre      = (state.ironOre      || 0) + offlineIronOre;
+          state.soulOrb      = (state.soulOrb      || 0) + offlineSoulOrb;
+          state.magicSulphur = (state.magicSulphur || 0) + offlineMagicSulph;
+          state.hellTokens   = (state.hellTokens   || 0) + offlineHellTokens;
           _offlineGains = {
             gold: offlineGold, exp: offlineExp,
             seconds: state.offlineSeconds || 0,

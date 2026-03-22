@@ -59,3 +59,8 @@ export async function apiResetPassword(token, password) {
   });
   return res.json();
 }
+
+export async function apiForgeHellKey() {
+  const res = await fetch('/api/forge-hell-key', { method: 'POST' });
+  return res.json();
+}

@@ -2386,6 +2386,7 @@ body {
   width: 40px; height: 40px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  isolation: isolate;
 }
 .roulette-item-sprite {
   width: 36px; height: 36px;
@@ -2472,6 +2473,7 @@ body {
   width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  isolation: isolate;
 }
 .reward-won-sprite {
   width: 40px; height: 40px;
@@ -2552,6 +2554,7 @@ body {
   width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  isolation: isolate;
 }
 .prize-pool-sprite {
   width: 24px; height: 24px;
