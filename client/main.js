@@ -462,6 +462,11 @@ async function init() {
         logEvent('🎁 <b>CDR Boost</b> active! -10% all cooldowns for 5 min.', '#44ccff');
         spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -10%!', '#44ccff');
         break;
+      case 'dmg_boost':
+        activateBuff('buff_atk');
+        logEvent('🎁 <b>Damage Boost</b> active! +10% click & archer damage for 5 min.', '#ff9944');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ DMG +10%!', '#ff9944');
+        break;
       case 'exp_boost':
         activateBuff('buff_exp');
         logEvent('🎁 <b>Double EXP</b> active! ×2 EXP from kills for 5 min.', '#88eeaa');
@@ -533,6 +538,11 @@ async function init() {
         activateBuff('buff_cdr', 60 * 60 * 1000);
         logEvent('🎁 <b>CDR Boost (60 min)</b> active! -15% all cooldowns for 1 hour.', '#44ccff');
         spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -15% (1h)!', '#44ccff');
+        break;
+      case 'dmg_boost_long':
+        activateBuff('buff_atk', 60 * 60 * 1000);
+        logEvent('🎁 <b>Damage Boost (60 min)</b> active! +15% click & archer damage for 1 hour.', '#ff9944');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ DMG +15% (1h)!', '#ff9944');
         break;
       case 'exp_boost_long':
         activateBuff('buff_exp', 60 * 60 * 1000);

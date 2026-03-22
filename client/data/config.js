@@ -113,12 +113,12 @@ export const BOSS_SPAWN_CHANCE = 0.02;  // 2% base chance
 export const UBER_SPAWN_CHANCE = 0.01;  // 1% base chance (checked first)
 
 // Forge material drop (Iron Ore / Soul Orb / Magic Sulphur) on boss kill
-export const FORGE_MAT_BOSS_CHANCE = 0.30;  // 30% per boss kill  (10× testing rate)
-export const FORGE_MAT_UBER_CHANCE = 0.50;  // 50% per uber boss kill  (10× testing rate)
+export const FORGE_MAT_BOSS_CHANCE = 0.03;  // 3% per boss kill
+export const FORGE_MAT_UBER_CHANCE = 0.05;  // 5% per uber boss kill
 
 // Boss Core / Uber Core drop chances
-export const BOSS_CORE_DROP_CHANCE = 0.40;  // 40% per boss or uber kill  (10× testing rate)
-export const UBER_CORE_DROP_CHANCE = 0.20;  // 20% per uber kill (on top of boss core roll)  (10× testing rate)
+export const BOSS_CORE_DROP_CHANCE = 0.04;  // 4% per boss or uber kill
+export const UBER_CORE_DROP_CHANCE = 0.02;  // 2% per uber kill (on top of boss core roll)
 
 // Sudden Death passive skill (Skill 12) formula: min(SD_MAX, SD_BASE + SD_PER_LV × skill_level)
 export const SD_BASE_CHANCE   = 0.005;  // 0.5% base before level scaling

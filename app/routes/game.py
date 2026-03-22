@@ -721,8 +721,8 @@ def save():
     boss_cores += _pending_boss_cost
     uber_cores += _pending_uber_cost
 
-    # Forge material validation — only drop from boss/uber kills at low rates
-    _MAX_MAT_RATIO = 0.50  # 10× testing rate (was 0.05)
+    # Forge material validation — only drop from boss/uber kills at low calibrated rate
+    _MAX_MAT_RATIO = 0.05  # real 5% progression rate
     iron_ore_claimed      = max(0, int(data.get('ironOre',      0))) + _pending_ore_cost
     soul_orb_claimed      = max(0, int(data.get('soulOrb',      0))) + _pending_orb_cost
     magic_sulphur_claimed = max(0, int(data.get('magicSulphur', 0))) + _pending_sulphur_cost
@@ -1130,34 +1130,9 @@ def save():
     })
 
 
-@game_bp.route('/api/forge-hell-key', methods=['POST'])
-def forge_hell_key():
-    """Atomic Hell Key forge — requires level 100 + 3 Hell Tokens. Can be crafted multiple times."""
-    if 'user_id' not in session:
-        return jsonify({'error': 'Not authenticated'}), 401
-    user_id = session['user_id']
-    result  = execute(
-        'SELECT level, hell_tokens, hell_key_unlocked FROM player_state WHERE user_id=?',
-        [user_id]
-    )
-    rows = rows_as_dicts(result)
-    if not rows:
-        return jsonify({'error': 'Player not found'}), 404
-    row    = rows[0]
-    plevel = int(row.get('level', 1) or 1)
-    if plevel < 100:
-        return jsonify({'error': f'Level 100 required (you are level {plevel})'}), 400
-    tokens = int(row.get('hell_tokens', 0) or 0)
-    if tokens < 3:
-        return jsonify({'error': f'Need 3 tokens (have {tokens})'}), 400
-    execute(
-        'UPDATE player_state SET hell_tokens = hell_tokens - 3, hell_key_unlocked = hell_key_unlocked + 1 WHERE user_id=?',
-        [user_id]
-    )
-    new_keys = int(row.get('hell_key_unlocked', 0) or 0) + 1
-    # Reset save rate-limiter so the next auto-save picks up the updated values
-    _last_save.pop(user_id, None)
-    return jsonify({'ok': True, 'hellKeys': new_keys, 'hellTokens': tokens - 3})
+# Deprecated old API route; new hell forge uses action queue through /api/save
+# @game_bp.route('/api/forge-hell-key', methods=['POST'])
+# def forge_hell_key(): ... (removed)
 
 
 @game_bp.route('/api/reset', methods=['POST'])
@@ -1281,11 +1256,27 @@ def load():
     area_index   = int(row.get('area_index',   0) or 0)
 
     # Migration: if skill_levels has old v1 letter keys, refund gold and reset
-    needs_migration = any(any(c.isalpha() for c in str(k)) for k in skill_levels)
+    skill_tree_version = int(row.get('skill_tree_version', 0) or 0)
+    needs_old_keys = any(any(c.isalpha() for c in str(k)) for k in skill_levels)
     migration_refund = 0
-    if needs_migration:
+    if needs_old_keys:
         migration_refund = _old_skill_refund(skill_levels)
+
+    if skill_tree_version < 2 or needs_old_keys:
+        # New tree launch: reset old skill allocations and grant them as respec points.
+        points_refund = sum(
+            int(v) for v in skill_levels.values()
+            if isinstance(v, (int, str)) and str(v).isdigit()
+        )
+        # Preserve existing respec_sp and add refunded points.
+        new_respec_sp = int(row.get('respec_sp', 0) or 0) + points_refund
         skill_levels = {}
+        execute(
+            'UPDATE player_state SET skill_levels=?, respec_sp=?, skill_tree_version=? WHERE user_id=?',
+            [json.dumps(skill_levels), new_respec_sp, 2, session['user_id']]
+        )
+        row['respec_sp'] = new_respec_sp
+        row['skill_tree_version'] = 2
 
     # Compute offline gains server-side using the server's trusted clock
     offline_gold     = 0
@@ -1335,10 +1326,10 @@ def load():
         _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0 * _ld_respawn_mult
         offline_boss_kills_ld = max(0, int(elapsed_s / _boss_cycle))
         offline_uber_kills_ld = max(0, int(elapsed_s / _uber_cycle // 3))
-        _BOSS_MAT_CHANCE  = 0.30
-        _UBER_MAT_CHANCE  = 0.50
-        _BOSS_CORE_CHANCE = 0.40
-        _UBER_CORE_CHANCE = 0.20
+        _BOSS_MAT_CHANCE  = 0.03
+        _UBER_MAT_CHANCE  = 0.05
+        _BOSS_CORE_CHANCE = 0.04
+        _UBER_CORE_CHANCE = 0.02
         # S15 Material Drop + forge econ ess bonus
         _ld_s15_mult  = 1.0 + 0.015 * int(skill_levels.get('15', 0))
         _ld_fecon_ess = (_FORGE_ECON_BONUSES[_ld_econ_lv - 1]['ess']
@@ -1368,7 +1359,7 @@ def load():
     # sees the updated prev_state and doesn't re-validate them as fresh gains.
     has_boss_loot = (offline_boss_cores + offline_uber_cores + offline_iron_ore
                      + offline_soul_orb + offline_magic_sulphur + offline_hell_tokens) > 0
-    if offline_gold > 0 or offline_exp > 0 or needs_migration or offline_essences or has_boss_loot:
+    if offline_gold > 0 or offline_exp > 0 or needs_old_keys or offline_essences or has_boss_loot:
         new_gold = int(row['gold']) + offline_gold + migration_refund
         sk_json  = json.dumps(skill_levels)
         # Compute new level+exp after offline exp
@@ -1492,7 +1483,9 @@ _DAILY_REWARD_TOTAL = sum(w for _, w in _DAILY_REWARD_TABLE)
 def _roll_reward(table=None, total=None) -> str:
     if table is None:
         table, total = _REWARD_TABLE, _REWARD_TOTAL
-    r = _random.random() * total
+    if total is None:
+        total = sum(weight for _, weight in table)
+    r = _random.random() * float(total)
     for name, weight in table:
         r -= weight
         if r <= 0:

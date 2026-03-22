@@ -234,6 +234,7 @@ def init_db():
         ('soul_orb',         'INTEGER DEFAULT 0'),
         ('magic_sulphur',    'INTEGER DEFAULT 0'),
         ('potions_crafted',  'INTEGER DEFAULT 0'),
+        ('skill_tree_version','INTEGER DEFAULT 0'),
     ]:
         try:
             execute(f'ALTER TABLE player_state ADD COLUMN {col} {defval}')
