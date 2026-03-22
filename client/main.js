@@ -295,6 +295,31 @@ async function init() {
       refreshLootPanel();
       return;
     }
+    // Large potions from daily alchemist bag
+    if (id === 'pot_wealth_lg') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('wealthLarge');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '💰 Large Wealth Potion!', '#ffd700');
+      logEvent('🧪 Used: <b>Large Potion of Wealth</b> (+50% gold for 5 min)', '#ffd700');
+      refreshLootPanel();
+      return;
+    }
+    if (id === 'pot_wisdom_lg') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('wisdomLarge');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '📚 Large Wisdom Potion!', '#88eeaa');
+      logEvent('🧪 Used: <b>Large Potion of Wisdom</b> (+50% EXP for 5 min)', '#88eeaa');
+      refreshLootPanel();
+      return;
+    }
+    if (id === 'pot_swift_lg') {
+      if (!consumeLootItem(id)) return;
+      activatePotion('swiftnessLarge');
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ Large Swiftness Potion!', '#44ccff');
+      logEvent('🧪 Used: <b>Large Potion of Swiftness</b> (-10% cooldowns for 5 min)', '#44ccff');
+      refreshLootPanel();
+      return;
+    }
     // SD runes only work when a boss/uber is alive on the board
     if (id === 'sd' || id === 'sd1' || id === 'sd3') {
       const needed  = monsterCount(player.level) + getMadnessMonsterBonus();
@@ -441,6 +466,71 @@ async function init() {
         gainLootItem({ id: 'sd', ...LOOT_CANONICAL['sd'] });
         logEvent('🎁 <b>Rune Pack</b> collected! 3×LMM + 2×HMM + 1×SD added to Loot.', '#cc88ff');
         refreshLootPanel();
+        break;
+
+      // ── Daily reward cases ───────────────────────────────────────
+      case 'ultimate_gold_pouch': {
+        const item = LOOT_CANONICAL['ultimate_gold_pouch'];
+        if (item) gainLootItem({ id: 'ultimate_gold_pouch', ...item });
+        logEvent('🎁 <b>Ultimate Gold Pouch</b> added to Loot — USE to collect gold × 1000 your level!', '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Ult. Gold Pouch → Loot!', '#ffd700');
+        refreshLootPanel();
+        break;
+      }
+      case 'ultimate_exp_gem': {
+        const item = LOOT_CANONICAL['ultimate_exp_gem'];
+        if (item) gainLootItem({ id: 'ultimate_exp_gem', ...item });
+        logEvent('🎁 <b>Ultimate Exp Gem</b> added to Loot — USE to collect 75% XP to next level!', '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Ult. Exp Gem → Loot!', 'var(--exp-color)');
+        refreshLootPanel();
+        break;
+      }
+      case 'big_ess_pack':
+        for (let i = 0; i < 10; i++) gainEssence('green');
+        for (let i = 0; i < 7;  i++) gainEssence('blue');
+        for (let i = 0; i < 5;  i++) gainEssence('yellow');
+        for (let i = 0; i < 3;  i++) gainEssence('red');
+        logEvent('🎁 <b>Big Essence Pack</b>! +10💚 +7💙 +5💛 +3❤️', '#c0d8ff');
+        break;
+      case 'big_forge_pack':
+        player.ironOre      = (player.ironOre      || 0) + 5;
+        player.soulOrb      = (player.soulOrb      || 0) + 5;
+        player.magicSulphur = (player.magicSulphur || 0) + 5;
+        logEvent('🎁 <b>Big Forging Pack</b>! +5 Iron Ore, +5 Soul Orb, +5 Magic Sulphur', '#a0c4ff');
+        break;
+      case 'big_alchemist_bag':
+        gainLootItem({ id: 'pot_wealth_lg', ...LOOT_CANONICAL['pot_wealth_lg'] });
+        gainLootItem({ id: 'pot_wisdom_lg', ...LOOT_CANONICAL['pot_wisdom_lg'] });
+        gainLootItem({ id: 'pot_swift_lg',  ...LOOT_CANONICAL['pot_swift_lg']  });
+        logEvent('🎁 <b>Large Alchemist Bag</b>! 3 large potions added to Loot.', '#d4a0ff');
+        refreshLootPanel();
+        break;
+      case 'atk_boost_long':
+        activateBuff('buff_atk', 60 * 60 * 1000);
+        logEvent('🎁 <b>Attack Boost (60 min)</b> active! +15% archer damage for 1 hour.', '#ff9944');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ ATK +15% (1h)!', '#ff9944');
+        break;
+      case 'big_rune_pack':
+        for (let i = 0; i < 20; i++) gainLootItem({ id: 'lmm', ...LOOT_CANONICAL['lmm'] });
+        for (let i = 0; i < 10; i++) gainLootItem({ id: 'hmm', ...LOOT_CANONICAL['hmm'] });
+        for (let i = 0; i < 5;  i++) gainLootItem({ id: 'sd',  ...LOOT_CANONICAL['sd']  });
+        logEvent('🎁 <b>Large Rune Pack</b>! 20×LMM + 10×HMM + 5×SD added to Loot.', '#cc88ff');
+        refreshLootPanel();
+        break;
+      case 'cdr_boost_long':
+        activateBuff('buff_cdr', 60 * 60 * 1000);
+        logEvent('🎁 <b>CDR Boost (60 min)</b> active! -15% all cooldowns for 1 hour.', '#44ccff');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -15% (1h)!', '#44ccff');
+        break;
+      case 'exp_boost_long':
+        activateBuff('buff_exp', 60 * 60 * 1000);
+        logEvent('🎁 <b>Double EXP (60 min)</b> active! ×2 EXP from kills for 1 hour.', '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '★ ×2 EXP (1h)!', '#88eeaa');
+        break;
+      case 'loot_boost_long':
+        activateBuff('buff_loot', 60 * 60 * 1000);
+        logEvent('🎁 <b>Double Loot (60 min)</b> active! ×2 gold, essences & mats for 1 hour.', '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '💰 ×2 Loot (1h)!', '#ffd700');
         break;
       default:
         logEvent(`🎁 Reward collected: <b>${rewardId}</b>`, '#c8c8c8');
@@ -1037,14 +1127,22 @@ async function init() {
       setTimeout(() => {
         const hits = spells.applyFireballPending(_fbPending);
         hits.forEach(({ m, dmg, reward, hellsCore }) => {
-          const color = hellsCore ? '#aa00ff' : '#ff6600';
+          const color    = hellsCore ? '#aa00ff' : '#ff6600';
+          const _fbIsBoss = reward && (m.type === 'boss' || m.type === 'uber');
+          const _fbMats   = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
           spawnFloater(m.x + m.size / 2, m.y - 4,  `-${dmg}`,               color);
           if (reward) {
             spawnFloater(m.x + m.size / 2, m.y - 18, `+${reward.exp} exp`,  'var(--exp-color)');
             spawnFloater(m.x + m.size / 2, m.y - 32, `+${reward.gold} gp`,  'var(--gold-color)');
             if (reward.essence)             spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${reward.essence}`, '#c8c8c8');
-            if (reward.core === 'bossCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff');
-            if (reward.core === 'uberCore') spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff');
+            if (reward.essence && _fbIsBoss) logEvent(`💎 <b>${reward.essence}</b> essence dropped from <b>${m.name}</b>!`, '#c0d8ff');
+            if (reward.core === 'bossCore') { spawnFloater(m.x + m.size / 2, m.y - 60, '+1 🔮 Core', '#cc88ff'); logEvent(`🔮 <b>Boss Core</b> dropped from <b>${m.name}</b>!`, '#cc88ff'); }
+            if (reward.core === 'uberCore') { spawnFloater(m.x + m.size / 2, m.y - 60, '+1 💜 Uber Core', '#ff88ff'); logEvent(`💜 <b>Uber Core</b> dropped from <b>${m.name}</b>!`, '#ff88ff'); }
+            if (reward.forgeMaterial) {
+              const _mat = _fbMats[reward.forgeMaterial];
+              spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_mat ?? reward.forgeMaterial}`, '#a0c4ff');
+              logEvent(`${_mat ?? reward.forgeMaterial} dropped from <b>${m.name}</b>!`, '#a0c4ff');
+            }
           }
           if (reward?.hellToken) spawnFloater(m.x + m.size / 2, m.y - 74, '+1 🪙 Hell Token', '#f0b028');
           if (reward?.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');

@@ -92,6 +92,11 @@ export const LOOT_CANONICAL = {
   pot_wealth_sm:   { id: 'pot_wealth_sm',   label: 'Small Potion of Wealth',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Wealth (+25% gold for 5 min).' },
   pot_wisdom_sm:   { id: 'pot_wisdom_sm',   label: 'Small Potion of Wisdom',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Wisdom (+25% EXP for 5 min).' },
   pot_swift_sm:    { id: 'pot_swift_sm',    label: 'Small Potion of Swiftness', sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Small Potion of Swiftness (-5% cooldowns for 5 min).' },
+  pot_wealth_lg:   { id: 'pot_wealth_lg',   label: 'Large Potion of Wealth',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Large Potion of Wealth (+50% gold for 5 min).' },
+  pot_wisdom_lg:   { id: 'pot_wisdom_lg',   label: 'Large Potion of Wisdom',    sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Large Potion of Wisdom (+50% EXP for 5 min).' },
+  pot_swift_lg:    { id: 'pot_swift_lg',    label: 'Large Potion of Swiftness', sprite: 'sprites/loot/alchemist_bag.gif', desc: 'USE: Activates Large Potion of Swiftness (-10% cooldowns for 5 min).' },
+  ultimate_gold_pouch: { id: 'ultimate_gold_pouch', label: 'Ultimate Gold Pouch',  sprite: 'sprites/loot/ultimate_gold_pouch.gif',       desc: 'USE: Collect gold equal to 1000 × your level.' },
+  ultimate_exp_gem:    { id: 'ultimate_exp_gem',    label: 'Ultimate Exp Gem',     sprite: 'sprites/loot/ultimate_experience_shard.gif', desc: 'USE: Collect 75% of XP needed for your next level.' },
 };
 
 /**

@@ -188,10 +188,11 @@ const BUFF_DURATION_MS = 5 * 60 * 1000;  // 5 minutes
 /**
  * Activate a reward buff. Stored in _active alongside potions for free persistence.
  * @param {'buff_atk'|'buff_cdr'|'buff_exp'|'buff_loot'} id
+ * @param {number} [durationMs] Optional duration override (default: 5 min)
  */
-export function activateBuff(id) {
+export function activateBuff(id, durationMs = BUFF_DURATION_MS) {
   if (!_BUFF_IDS.includes(id)) return;
-  _active[id] = { type: id, expiresAt: Date.now() + BUFF_DURATION_MS };
+  _active[id] = { type: id, expiresAt: Date.now() + durationMs };
 }
 
 /** Returns true if a reward buff is currently active and not expired. */

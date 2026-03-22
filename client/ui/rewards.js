@@ -8,20 +8,51 @@
 import { player } from '../systems/player.js';
 
 // ── Reward item definitions ──────────────────────────────────────────────────
-const REWARD_ITEMS = [
-  { id: 'gold_pouch',    label: 'Gold Pouch',            sprite: 'sprites/loot/gold_pouch.gif',       desc: 'Gold equal to 100 × your level' },
-  { id: 'exp_gem',       label: 'Experience Gem',         sprite: 'sprites/loot/experience_shard.gif', desc: '15% of XP needed for next level' },
-  { id: 'ess_pack',      label: 'Essence Pack',           sprite: 'sprites/loot/essence_pack.gif',     desc: '+3 green, +2 blue, +1 yellow essence' },
-  { id: 'forge_pack',    label: 'Forging Pack',           sprite: 'sprites/loot/forging_pack.gif',     desc: '+1 Iron Ore, +1 Soul Orb, +1 Magic Sulphur' },
-  { id: 'alchemist_bag', label: 'Alchemist Bag',          sprite: 'sprites/loot/alchemist_bag.gif',    desc: '1× each: Wealth, Wisdom & Swiftness potion' },
-  { id: 'atk_boost',    label: 'Attack Boost (5 min)',   sprite: 'sprites/loot/atk_boost.gif',        desc: '+10% click & archer attack for 5 minutes' },
-  { id: 'rune_pack',     label: 'Rune Pack',              sprite: 'sprites/loot/rune_backpack.gif',    desc: '3× LMM + 2× HMM + 1× SD rune' },
-  { id: 'cdr_boost',    label: 'CDR Boost (5 min)',      sprite: 'sprites/loot/cdr_boost.gif',        desc: '-10% all cooldowns for 5 minutes' },
-  { id: 'exp_boost',    label: 'Double EXP (5 min)',     sprite: 'sprites/loot/xp_boost.gif',         desc: '×2 EXP from kills for 5 minutes' },
-  { id: 'loot_boost',   label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.gif',       desc: '×2 gold, essences & mats for 5 minutes' },
+// Hourly rewards (smaller, shorter boosts)
+const HOURLY_ITEMS = [
+  { id: 'gold_pouch',    label: 'Gold Pouch',            sprite: 'sprites/loot/gold_pouch.gif',                desc: 'Gold equal to 100 × your level (goes to Loot tab)' },
+  { id: 'exp_gem',       label: 'Experience Gem',         sprite: 'sprites/loot/experience_shard.gif',          desc: '15% of XP needed for next level (goes to Loot tab)' },
+  { id: 'ess_pack',      label: 'Essence Pack',           sprite: 'sprites/loot/essence_pack.gif',              desc: '+3💚 +2💙 +1💛 essence' },
+  { id: 'forge_pack',    label: 'Forging Pack',           sprite: 'sprites/loot/forging_pack.gif',              desc: '+1 Iron Ore, +1 Soul Orb, +1 Magic Sulphur' },
+  { id: 'alchemist_bag', label: 'Alchemist Bag',          sprite: 'sprites/loot/alchemist_bag.gif',             desc: '1× each: Small Wealth, Wisdom & Swiftness potion' },
+  { id: 'atk_boost',     label: 'Attack Boost (5 min)',   sprite: 'sprites/loot/atk_boost.gif',                 desc: '+10% click & archer attack for 5 minutes' },
+  { id: 'rune_pack',     label: 'Rune Pack',              sprite: 'sprites/loot/rune_backpack.gif',             desc: '3× LMM + 2× HMM + 1× SD rune' },
+  { id: 'cdr_boost',     label: 'CDR Boost (5 min)',      sprite: 'sprites/loot/cdr_boost.gif',                 desc: '-10% all cooldowns for 5 minutes' },
+  { id: 'exp_boost',     label: 'Double EXP (5 min)',     sprite: 'sprites/loot/xp_boost.gif',                  desc: '×2 EXP from kills for 5 minutes' },
+  { id: 'loot_boost',    label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.gif',                desc: '×2 gold, essences & mats for 5 minutes' },
 ];
 
-const ITEM_INDEX = Object.fromEntries(REWARD_ITEMS.map((r, i) => [r.id, i]));
+// Daily rewards — bigger/longer versions
+const DAILY_ITEMS = [
+  { id: 'ultimate_gold_pouch', label: 'Ultimate Gold Pouch',    sprite: 'sprites/loot/ultimate_gold_pouch.gif',       desc: 'Gold equal to 1000 × your level (goes to Loot tab)' },
+  { id: 'ultimate_exp_gem',    label: 'Ultimate Exp Gem',        sprite: 'sprites/loot/ultimate_experience_shard.gif', desc: '75% of XP needed for next level (goes to Loot tab)' },
+  { id: 'big_ess_pack',        label: 'Big Essence Pack',        sprite: 'sprites/loot/essence_pack.gif',              desc: '+10💚 +7💙 +5💛 +3❤️ essence' },
+  { id: 'big_forge_pack',      label: 'Big Forging Pack',        sprite: 'sprites/loot/forging_pack.gif',              desc: '+5 Iron Ore, +5 Soul Orb, +5 Magic Sulphur' },
+  { id: 'big_alchemist_bag',   label: 'Large Alchemist Bag',     sprite: 'sprites/loot/alchemist_bag.gif',             desc: '1× each: Large Wealth, Wisdom & Swiftness potion' },
+  { id: 'atk_boost_long',      label: 'Attack Boost (60 min)',   sprite: 'sprites/loot/atk_boost.gif',                 desc: '+15% archer attack for 60 minutes' },
+  { id: 'big_rune_pack',       label: 'Large Rune Pack',         sprite: 'sprites/loot/rune_backpack.gif',             desc: '20× LMM + 10× HMM + 5× SD rune' },
+  { id: 'cdr_boost_long',      label: 'CDR Boost (60 min)',      sprite: 'sprites/loot/cdr_boost.gif',                 desc: '-15% all cooldowns for 60 minutes' },
+  { id: 'exp_boost_long',      label: 'Double EXP (60 min)',     sprite: 'sprites/loot/xp_boost.gif',                  desc: '×2 EXP from kills for 60 minutes' },
+  { id: 'loot_boost_long',     label: 'Double Loot (60 min)',    sprite: 'sprites/loot/loot_boost.gif',                desc: '×2 gold, essences & mats for 60 minutes' },
+];
+
+// Kept for backward compatibility (roulette uses _currentItems)
+const REWARD_ITEMS = HOURLY_ITEMS;
+const ITEM_INDEX   = Object.fromEntries(HOURLY_ITEMS.map((r, i) => [r.id, i]));
+
+// Rarity configuration (same weights for hourly and daily)
+const _RARITY = [
+  { label: 'Common',   cls: 'rarity-common',   pct: '25%' },
+  { label: 'Common',   cls: 'rarity-common',   pct: '25%' },
+  { label: 'Uncommon', cls: 'rarity-uncommon', pct: '15%' },
+  { label: 'Uncommon', cls: 'rarity-uncommon', pct: '15%' },
+  { label: 'Rare',     cls: 'rarity-rare',     pct: '5%'  },
+  { label: 'Rare',     cls: 'rarity-rare',     pct: '5%'  },
+  { label: 'Rare',     cls: 'rarity-rare',     pct: '5%'  },
+  { label: 'Epic',     cls: 'rarity-epic',     pct: '2%'  },
+  { label: 'Epic',     cls: 'rarity-epic',     pct: '2%'  },
+  { label: 'Legendary',cls: 'rarity-legendary',pct: '1%'  },
+];
 
 // Roulette geometry
 const ITEM_W     = 80;   // px per slot
@@ -29,10 +60,14 @@ const VISIBLE    = 5;    // slots shown at once
 const REPS       = 5;    // how many full repetitions to show before stop
 const WIN_REP    = 3;    // which repetition contains the winner (0-indexed)
 
+// Helper: pick item list for the active tab
+function _getItemsFor(type) { return type === 'daily' ? DAILY_ITEMS : HOURLY_ITEMS; }
+
 // Module-level state
-let _hourlyNextAt = 0;   // unix ms when next hourly claim is available
-let _dailyNextAt  = 0;   // unix ms when next daily claim is available
-let _cdInterval   = null;
+let _hourlyNextAt  = 0;   // unix ms when next hourly claim is available
+let _dailyNextAt   = 0;   // unix ms when next daily claim is available
+let _cdInterval    = null;
+let _currentItems  = HOURLY_ITEMS; // set when tab is activated
 
 // Countdown tick helpers
 let _countdownInterval = null;
@@ -90,6 +125,7 @@ export function refreshRewardBtn() {
 export function openRewardsModal(apiFn, onCollect) {
   // Remove existing modal if any
   document.getElementById('rewards-modal')?.remove();
+  _currentItems = HOURLY_ITEMS; // default to hourly items
 
   const now       = Date.now();
   const hReady    = now >= _hourlyNextAt;
@@ -167,20 +203,23 @@ export function openRewardsModal(apiFn, onCollect) {
 // ── Internal helpers ─────────────────────────────────────────────────────────
 
 function _setTab(type, ready, nextAt) {
+  _currentItems = _getItemsFor(type);
   const content = document.getElementById('rewards-content');
   if (content) content.innerHTML = _buildTabContent(type, ready, nextAt);
 }
 
 function _buildTabContent(type, ready, nextAt) {
   const label = type === 'hourly' ? 'Hourly' : 'Daily';
+  const items = _getItemsFor(type);
   if (ready) {
     return `
       <p class="rewards-desc">Spin the wheel to claim your <b>${label} Reward</b>!</p>
       <div class="roulette-container" id="roulette-container">
-        ${_buildRouletteStrip()}
+        ${_buildRouletteStrip(items)}
       </div>
       <div id="reward-result-area" class="reward-result-area"></div>
       <button class="reward-claim-btn" data-type="${type}">🎲 Claim ${label} Reward</button>
+      ${_buildPrizePool(type)}
     `;
   }
   const msLeft = Math.max(0, nextAt - Date.now());
@@ -189,20 +228,20 @@ function _buildTabContent(type, ready, nextAt) {
     <div class="reward-countdown">${_fmtCountdown(msLeft)}</div>
     <p class="rewards-subdesc">Come back soon!</p>
     <div class="roulette-container roulette-preview" id="roulette-container">
-      ${_buildRouletteStrip()}
+      ${_buildRouletteStrip(items)}
     </div>
+    ${_buildPrizePool(type)}
   `;
 }
 
-function _buildRouletteStrip() {
-  // Build 5 × 10 items = 50 items
+function _buildRouletteStrip(items) {
   const allItems = [];
-  for (let r = 0; r < REPS; r++) {
-    for (const item of REWARD_ITEMS) allItems.push(item);
-  }
+  for (let r = 0; r < REPS; r++) for (const item of items) allItems.push(item);
   const itemsHtml = allItems.map((item, i) => `
     <div class="roulette-item" data-idx="${i}">
-      <img src="${item.sprite}" class="roulette-item-sprite" alt="${item.label}" title="${item.label}">
+      <div class="roulette-icon-wrap">
+        <img src="${item.sprite}" class="roulette-item-sprite" alt="${item.label}" title="${item.label}">
+      </div>
       <span class="roulette-item-label">${item.label}</span>
     </div>
   `).join('');
@@ -214,13 +253,27 @@ function _buildRouletteStrip() {
   `;
 }
 
+function _buildPrizePool(type) {
+  const items = _getItemsFor(type);
+  const rows = items.map((item, i) => {
+    const r = _RARITY[i] || { label: '?', cls: 'rarity-common', pct: '?' };
+    return `<div class="prize-pool-row">
+      <div class="prize-pool-icon-wrap"><img src="${item.sprite}" class="prize-pool-sprite" alt="${item.label}"></div>
+      <span class="prize-pool-name">${item.label}</span>
+      <span class="prize-pool-rarity ${r.cls}">${r.label} (${r.pct})</span>
+    </div>`;
+  }).join('');
+  return `<details class="prize-pool-details"><summary class="prize-pool-summary">ℹ️ Prize Pool</summary><div class="prize-pool-grid">${rows}</div></details>`;
+}
+
 function _runRoulette(rewardId, onDone) {
   const strip     = document.getElementById('roulette-strip');
   if (!strip) { onDone(); return; }
 
-  const winnerIdx = ITEM_INDEX[rewardId] ?? 0;
+  const winnerIdx = _currentItems.findIndex(i => i.id === rewardId);
+  const safeIdx   = winnerIdx < 0 ? 0 : winnerIdx;
   // Land on the winner in WIN_REP repetition (WIN_REP = 3, 0-indexed)
-  const stripIdx  = WIN_REP * REWARD_ITEMS.length + winnerIdx;
+  const stripIdx  = WIN_REP * _currentItems.length + safeIdx;
   // Center the winner: offset = stripIdx * ITEM_W − (VISIBLE/2 − 0.5) * ITEM_W
   const targetX   = stripIdx * ITEM_W - Math.floor(VISIBLE / 2) * ITEM_W;
 
@@ -243,11 +296,11 @@ function _runRoulette(rewardId, onDone) {
 function _showCollectButton(rewardId, type, onCollect) {
   const area = document.getElementById('reward-result-area');
   if (!area) return;
-  const item = REWARD_ITEMS[ITEM_INDEX[rewardId]];
+  const item = _currentItems.find(i => i.id === rewardId);
   if (!item) return;
   area.innerHTML = `
     <div class="reward-won">
-      <img src="${item.sprite}" class="reward-won-sprite" alt="${item.label}">
+      <div class="reward-icon-wrap"><img src="${item.sprite}" class="reward-won-sprite" alt="${item.label}"></div>
       <div class="reward-won-info">
         <div class="reward-won-label">${item.label}</div>
         <div class="reward-won-desc">${item.desc}</div>

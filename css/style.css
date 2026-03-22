@@ -1978,6 +1978,7 @@ body {
 .hf-name     { font-size: 12px; color: var(--accent); font-weight: bold; margin-bottom: 2px; }
 .hf-desc     { font-size: 10px; color: var(--hud-muted); line-height: 1.4; margin-bottom: 4px; }
 .hf-cost     { font-size: 10px; color: var(--hud-text); }
+.hf-block-reason { font-size: 10px; color: #e85555; margin-top: 3px; font-style: italic; }
 .token-cost  { color: #f0b028; font-weight: bold; }
 .gold-cost   { color: #ddbb44; font-weight: bold; }
 
@@ -2378,10 +2379,19 @@ body {
   box-sizing: border-box;
   transition: background 0.2s;
 }
+.roulette-icon-wrap {
+  background: #fff;
+  border-radius: 4px;
+  padding: 1px;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
 .roulette-item-sprite {
   width: 36px; height: 36px;
   object-fit: contain;
   image-rendering: auto;
+  mix-blend-mode: multiply;
 }
 .roulette-item-label {
   font-size: 8px;
@@ -2455,11 +2465,19 @@ body {
   from { opacity: 0; transform: scale(0.9); }
   to   { opacity: 1; transform: scale(1); }
 }
+.reward-icon-wrap {
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
 .reward-won-sprite {
   width: 40px; height: 40px;
   object-fit: contain;
   image-rendering: auto;
-  flex-shrink: 0;
+  mix-blend-mode: multiply;
 }
 .reward-won-info { display: flex; flex-direction: column; gap: 3px; }
 .reward-won-label { font-size: 14px; font-weight: bold; color: var(--accent); }
@@ -2497,6 +2515,65 @@ body {
   transition: all 0.15s;
 }
 .reward-claim-btn:hover { background: linear-gradient(180deg, #4a2800, #2a1400); }
+
+/* ── Prize Pool (expandable) ────────────────────────────────────────────────── */
+.prize-pool-details {
+  margin-top: 10px;
+  border: 1px solid #2a1a00;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.prize-pool-summary {
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--hud-muted);
+  cursor: pointer;
+  background: #1a1000;
+  user-select: none;
+  list-style: none;
+}
+.prize-pool-summary:hover { color: var(--accent); }
+.prize-pool-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  background: #110c00;
+}
+.prize-pool-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prize-pool-icon-wrap {
+  background: #fff;
+  border-radius: 3px;
+  padding: 1px;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.prize-pool-sprite {
+  width: 24px; height: 24px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.prize-pool-name {
+  font-size: 11px;
+  color: var(--hud-text);
+  flex: 1;
+}
+.prize-pool-rarity {
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+/* Rarity label colours */
+.rarity-common    { color: #888; }
+.rarity-uncommon  { color: #4ec94e; }
+.rarity-rare      { color: #4488ff; }
+.rarity-epic      { color: #a855f7; }
+.rarity-legendary { color: #f0b028; }
 .reward-claim-btn:disabled { opacity: 0.5; cursor: default; }
 .reward-error {
   color: #ff6666;

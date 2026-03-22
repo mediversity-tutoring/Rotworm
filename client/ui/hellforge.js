@@ -65,17 +65,26 @@ export function renderHellForgeBody(body) {
 
   const keySection = hasKey
     ? `<div class="hf-row hf-row-done">✅ <b>Hell Key</b> — already forged! Other Dimension unlocked.</div>`
-    : `<div class="hf-row">
+    : (() => {
+        const tokensHave = player.hellTokens ?? 0;
+        const tokensNeed = 3;
+        const blocked    = !canKey;
+        const blockMsg   = tokensHave < tokensNeed
+          ? `Need ${tokensNeed - tokensHave} more Hell Token${tokensNeed - tokensHave > 1 ? 's' : ''} (have ${tokensHave}/${tokensNeed})`
+          : null;
+        return `<div class="hf-row">
         <div class="hf-row-info">
           <span class="hf-icon">🗝</span>
           <div>
             <div class="hf-name">Forge Hell Key</div>
             <div class="hf-desc">Permanently unlocks the Other Dimension (lvl 400 + 1B gold required to enter).</div>
             <div class="hf-cost">Costs: <span class="token-cost">3 🪙 tokens</span></div>
+            ${blocked && blockMsg ? `<div class="hf-block-reason">⚠ ${blockMsg}</div>` : ''}
           </div>
         </div>
         <button id="hf-btn-key" class="hf-btn ${canKey ? 'hf-btn-ready' : 'hf-btn-disabled'}" ${canKey ? '' : 'disabled'}>FORGE</button>
       </div>`;
+      })();
 
   const spRows = forgeSp >= 5
     ? `<div class="hf-row hf-row-done">✅ All 5 bonus SP purchased!</div>`

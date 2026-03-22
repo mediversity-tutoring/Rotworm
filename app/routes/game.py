@@ -1349,13 +1349,30 @@ _REWARD_TABLE = [
 ]
 _REWARD_TOTAL = sum(w for _, w in _REWARD_TABLE)
 
-def _roll_reward() -> str:
-    r = _random.random() * _REWARD_TOTAL
-    for name, weight in _REWARD_TABLE:
+# Daily reward table — bigger/longer versions of each item
+_DAILY_REWARD_TABLE = [
+    ('ultimate_gold_pouch', 25),   # gold = 1000 × level
+    ('ultimate_exp_gem',    25),   # exp = 75% of level's XP
+    ('big_ess_pack',        15),   # +10g +7b +5y +3r
+    ('big_forge_pack',      15),   # +5 of each forge mat
+    ('big_alchemist_bag',    5),   # large potions × 1 each
+    ('atk_boost_long',       5),   # +15% ATK, 60 min
+    ('big_rune_pack',        5),   # 20×LMM 10×HMM 5×SD
+    ('cdr_boost_long',       2),   # -15% CDR, 60 min
+    ('exp_boost_long',       2),   # ×2 EXP, 60 min
+    ('loot_boost_long',      1),   # ×2 loot, 60 min
+]
+_DAILY_REWARD_TOTAL = sum(w for _, w in _DAILY_REWARD_TABLE)
+
+def _roll_reward(table=None, total=None) -> str:
+    if table is None:
+        table, total = _REWARD_TABLE, _REWARD_TOTAL
+    r = _random.random() * total
+    for name, weight in table:
         r -= weight
         if r <= 0:
             return name
-    return _REWARD_TABLE[-1][0]
+    return table[-1][0]
 
 # Per-user in-memory lock to prevent simultaneous claim requests
 _claim_locks: set[int] = set()
@@ -1397,15 +1414,17 @@ def claim_reward():
             last_claimed = int(row.get('hourly_claimed_at', 0) or 0)
             cooldown     = 10        # TESTING: 10 seconds (production: 3600)
             col          = 'hourly_claimed_at'
+            reward_table, reward_total = _REWARD_TABLE, _REWARD_TOTAL
         else:
             last_claimed = int(row.get('daily_claimed_at', 0) or 0)
             cooldown     = 60        # TESTING: 1 minute (production: 86400)
             col          = 'daily_claimed_at'
+            reward_table, reward_total = _DAILY_REWARD_TABLE, _DAILY_REWARD_TOTAL
 
         if now - last_claimed < cooldown:
             return jsonify({'error': 'Not yet available', 'nextAt': last_claimed + cooldown}), 429
 
-        reward = _roll_reward()
+        reward = _roll_reward(reward_table, reward_total)
         execute(
             f'UPDATE player_state SET {col} = ? WHERE user_id = ?',
             [now, user_id],

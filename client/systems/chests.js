@@ -64,7 +64,9 @@ export function applyChestLoot(lootId) {
     case 'sd1':        return { rune: 'sd', count: 1 };
     case 'sd3':        return { rune: 'sd', count: 3 };
     case 'sd':         return { rune: 'sd', count: 1 };
-    case 'ult_expl':   return { rune: 'explosion', count: 1 };
+    case 'ult_expl':          return { rune: 'explosion', count: 1 };
+    case 'ultimate_gold_pouch': { const g = 1000 * player.level; gainGold(g); addLootGoldReport(g); return null; }
+    case 'ultimate_exp_gem':    { const e = Math.max(50, Math.round(expForLevel(player.level) * ULT_EXP_GEM_FRACTION)); gainExp(e); addLootExpReport(e); return null; }
     case 'ess_green5': for (let i = 0; i < 5; i++) gainEssence('green');  return null;
     case 'ess_blue5':  for (let i = 0; i < 5; i++) gainEssence('blue');   return null;
     case 'ess_red5':   for (let i = 0; i < 5; i++) gainEssence('red');    return null;

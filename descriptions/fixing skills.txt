@@ -15,10 +15,15 @@ is the game to have on GPU?
 
 
 
-- make sure that afk log after login contains all the information about progress (exp / gold / ALL types of crafting materials - essences, cores, tokens, forging stuff) and please put it the logs below the fighting screen not as a short pop up
-- please update the pictures for attack boost, CDR boost and loot boost in daily/hourly rewards
-- please adjust - for testing - times of hourly reward to be 10 seconds and daily to be 1 minutes
-- the daily / hourly rewards that are equivalent to chest loots (runes, gold pouches, exp gems) should not be applied immediately - should be added to loot tab same as for chests
+- make sure that afk log after login contains all the information about progress (exp / gold / ALL types of crafting materials - essences, cores, tokens, forging stuff) and please put it the logs below the fighting screen not as a short pop up ??????????????????
+
+
+- review daily rewards.csv and adjust daily rewards (values, gifs) - they are quite similar to daily but not the same
+- also, add some kind of tool tip showing possible daily / hourly rewards with marking which are common / uncommon / rare / very rare
+- attack boost, CDR boost and loot boost in daily/hourly rewards - it seems like these are the same old pictures with white background - in the folder there are ones without background. please adjust
+- make sure that all type of BOSS LOOT (forging materials, cores, tokens) are visible in the log below the screen
+- are we sure that chests loot is properly calculated for offline progress? i can't seem to have anything in my loot window after i log in
+- hell key cannot be crafted even though i have materials. it should be clear why i can't do it (gold? level requirement?)
 
 
 
