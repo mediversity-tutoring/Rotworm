@@ -2381,7 +2381,7 @@ body {
 .roulette-item-sprite {
   width: 36px; height: 36px;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .roulette-item-label {
   font-size: 8px;
@@ -2458,7 +2458,7 @@ body {
 .reward-won-sprite {
   width: 40px; height: 40px;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;
   flex-shrink: 0;
 }
 .reward-won-info { display: flex; flex-direction: column; gap: 3px; }

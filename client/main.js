@@ -43,21 +43,25 @@ import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from 
 import { checkAchievements }                                               from './systems/achievements.js';
 
 
-function showOfflineToast(gold, exp, seconds, essences) {
+// AFK log: write offline gains to the in-game log (called after logEvent is ready)
+function _showOfflineLog(gains) {
+  if (!gains) return;
+  const { gold, exp, seconds, essences, bossCores, uberCores, ironOre, soulOrb, magicSulphur, hellTokens } = gains;
   const time = seconds >= 3600
     ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
     : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
-  const el     = document.createElement('div');
-  el.className = 'offline-toast';
-  let html = `⏰ Away for ${time} — +${fmt(gold)} gp &nbsp;|&nbsp; +${fmt(exp)} exp`;
-  if (essences) {
-    const EMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
-    const essParts = Object.entries(essences).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${EMOJI[k] ?? k}`);
-    if (essParts.length > 0) html += `<br><small>${essParts.join(' &nbsp;')}</small>`;
-  }
-  el.innerHTML = html;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 6000);
+  logEvent(`⏰ <b>AFK Progress</b> — Away for ${time}`, '#88bbff');
+  if (gold > 0)  logEvent(`&nbsp;&nbsp;💰 +${fmt(gold)} gold`, '#ffd700');
+  if (exp > 0)   logEvent(`&nbsp;&nbsp;⭐ +${fmt(exp)} exp`,  'var(--exp-color)');
+  const EEMOJI = { green: '💚', blue: '💙', yellow: '💛', red: '❤️' };
+  if (essences) Object.entries(essences).filter(([, v]) => v > 0).forEach(([k, v]) =>
+    logEvent(`&nbsp;&nbsp;${EEMOJI[k] || k} +${v} ${k} essence`, '#c0d8ff'));
+  if (bossCores > 0)    logEvent(`&nbsp;&nbsp;🔮 +${bossCores} Boss Core${bossCores > 1 ? 's' : ''}`, '#cc88ff');
+  if (uberCores > 0)    logEvent(`&nbsp;&nbsp;💜 +${uberCores} Uber Core${uberCores > 1 ? 's' : ''}`, '#ff88ff');
+  if (hellTokens > 0)   logEvent(`&nbsp;&nbsp;🪙 +${hellTokens} Hell Token${hellTokens > 1 ? 's' : ''}`, '#f0b028');
+  if (ironOre > 0)      logEvent(`&nbsp;&nbsp;⛏️ +${ironOre} Iron Ore`, '#a0c4ff');
+  if (soulOrb > 0)      logEvent(`&nbsp;&nbsp;🫧 +${soulOrb} Soul Orb`, '#a0c4ff');
+  if (magicSulphur > 0) logEvent(`&nbsp;&nbsp;⚗️ +${magicSulphur} Magic Sulphur`, '#a0c4ff');
 }
 
 async function init() {
@@ -88,17 +92,36 @@ async function init() {
       const state = await apiLoad();
       console.log('[Rotworm v3.1] apiLoad result:', state ? `level=${state.level} gold=${state.gold} err=${state.error}` : 'null');
       if (state && !state.error) {
-        const offlineGold     = state.offlineGold     || 0;
-        const offlineExp      = state.offlineExp      || 0;
-        const offlineEssences = state.offlineEssences || {};
-        if (offlineGold > 0 || offlineExp > 0 || Object.keys(offlineEssences).length > 0) {
+        const offlineGold        = state.offlineGold         || 0;
+        const offlineExp         = state.offlineExp          || 0;
+        const offlineEssences    = state.offlineEssences     || {};
+        const offlineBossCores   = state.offlineBossCores    || 0;
+        const offlineUberCores   = state.offlineUberCores    || 0;
+        const offlineIronOre     = state.offlineIronOre      || 0;
+        const offlineSoulOrb     = state.offlineSoulOrb      || 0;
+        const offlineMagicSulph  = state.offlineMagicSulphur || 0;
+        const offlineHellTokens  = state.offlineHellTokens   || 0;
+        const hasOffline = offlineGold > 0 || offlineExp > 0 || Object.keys(offlineEssences).length > 0
+          || offlineBossCores > 0 || offlineUberCores > 0 || offlineIronOre > 0
+          || offlineSoulOrb > 0 || offlineMagicSulph > 0 || offlineHellTokens > 0;
+        if (hasOffline) {
           state.gold = (state.gold || 0) + offlineGold;
           state.exp  = (state.exp  || 0) + offlineExp;
           if (!state.essences) state.essences = {};
           for (const [k, v] of Object.entries(offlineEssences)) {
             state.essences[k] = (state.essences[k] || 0) + v;
           }
-          _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0, essences: offlineEssences };
+          _offlineGains = {
+            gold: offlineGold, exp: offlineExp,
+            seconds: state.offlineSeconds || 0,
+            essences: offlineEssences,
+            bossCores:    offlineBossCores,
+            uberCores:    offlineUberCores,
+            ironOre:      offlineIronOre,
+            soulOrb:      offlineSoulOrb,
+            magicSulphur: offlineMagicSulph,
+            hellTokens:   offlineHellTokens,
+          };
         }
         if (state.potions) deserializePotions(state.potions, state.offlineSeconds || 0);
         loadState(state);  // normalises level-ups from offline exp
@@ -358,17 +381,19 @@ async function init() {
   function _applyReward(rewardId) {
     switch (rewardId) {
       case 'gold_pouch': {
-        const amount = player.level * 100;
-        gainGold(amount);
-        logEvent(`🎁 <b>Gold Pouch</b> collected! +${fmt(amount)} gp`, '#ffd700');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, `+${fmt(amount)} gp`, '#ffd700');
+        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'gold_pouch');
+        if (item) gainLootItem(item);
+        logEvent('🎁 <b>Gold Pouch</b> added to Loot tab — USE it to collect gold!', '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Gold Pouch → Loot!', '#ffd700');
+        refreshLootPanel();
         break;
       }
       case 'exp_gem': {
-        const amount = Math.ceil(player.expToNext * 0.15);
-        gainExp(amount);
-        logEvent(`🎁 <b>Experience Gem</b> collected! +${fmt(amount)} exp`, '#88eeaa');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, `+${fmt(amount)} exp`, 'var(--exp-color)');
+        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'exp_gem');
+        if (item) gainLootItem(item);
+        logEvent('🎁 <b>Experience Gem</b> added to Loot tab — USE it to collect exp!', '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Exp Gem → Loot!', 'var(--exp-color)');
+        refreshLootPanel();
         break;
       }
       case 'ess_pack':
@@ -532,9 +557,9 @@ async function init() {
     closeAllPanels();
   });
 
-  // ── Offline toast ──────────────────────────────────────────
-  if (_offlineGains && (_offlineGains.gold > 0 || _offlineGains.exp > 0)) {
-    showOfflineToast(_offlineGains.gold, _offlineGains.exp, _offlineGains.seconds, _offlineGains.essences);
+  // ── Offline AFK log ────────────────────────────────────────
+  if (_offlineGains) {
+    _showOfflineLog(_offlineGains);
   }
 
   // ── Weapon shop ───────────────────────────────────────────────
@@ -802,6 +827,13 @@ async function init() {
             if (r.essence) spawnFloater(m.x + m.size / 2, m.y - 46, `+1 ${r.essence}`, '#c8c8c8');
             if (r.chest)   _spawnChest(r.chest, m.x + m.size / 2, m.y);
             if (r.hellToken) logEvent(`🪙 Hell Token dropped from <b>${m.name}</b>!`, '#f0b028');
+            if (r.core === 'bossCore') logEvent(`🔮 <b>Boss Core</b> dropped from <b>${m.name}</b>!`, '#cc88ff');
+            if (r.core === 'uberCore') logEvent(`💜 <b>Uber Core</b> dropped from <b>${m.name}</b>!`, '#ff88ff');
+            if (r.essence) logEvent(`💎 <b>${r.essence}</b> essence dropped from <b>${m.name}</b>!`, '#c0d8ff');
+            if (r.forgeMaterial) {
+              const _sdMatNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
+              logEvent(`${_sdMatNames[r.forgeMaterial] ?? r.forgeMaterial} dropped from <b>${m.name}</b>!`, '#a0c4ff');
+            }
           }
         } else {
           const bossLabel = m.type === 'uber' ? '⚡ UBER BOSS' : '💀 BOSS';
@@ -982,7 +1014,12 @@ async function init() {
         if (reward?.forgeMaterial) {
           const _matNames = { ironOre: '⛏️ Iron Ore', soulOrb: '🫧 Soul Orb', magicSulphur: '⚗️ Magic Sulphur' };
           spawnFloater(m.x + m.size / 2, m.y - 88, `+1 ${_matNames[reward.forgeMaterial] ?? reward.forgeMaterial}`, '#a0c4ff');
+          logEvent(`${_matNames[reward.forgeMaterial] ?? reward.forgeMaterial} dropped from <b>${m.name}</b>!`, '#a0c4ff');
         }
+        if (reward?.core === 'bossCore') logEvent(`🔮 <b>Boss Core</b> dropped from <b>${m.name}</b>!`, '#cc88ff');
+        if (reward?.core === 'uberCore') logEvent(`💜 <b>Uber Core</b> dropped from <b>${m.name}</b>!`, '#ff88ff');
+        const _archerIsBoss = reward && (m.type === 'boss' || m.type === 'uber');
+        if (_archerIsBoss && reward?.essence) logEvent(`💎 <b>${reward.essence}</b> essence dropped from <b>${m.name}</b>!`, '#c0d8ff');
       });
     }
 

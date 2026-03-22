@@ -15,12 +15,12 @@ is the game to have on GPU?
 
 
 
-- add to logs information about dropped essences / cores / uber cores / forging materials
-- i provided you with specific .gif for forging materials - can we use them instead of the generic icons? 
-- i can't buy skill points with Hell Tokens - is it because this purchase does not work in general? if yes, then fix. if it's because only the last 5 SPs can be purchased that way - add appropriate information to the button and make it locked until it can be used according to the rules
+- make sure that afk log after login contains all the information about progress (exp / gold / ALL types of crafting materials - essences, cores, tokens, forging stuff) and please put it the logs below the fighting screen not as a short pop up
+- please update the pictures for attack boost, CDR boost and loot boost in daily/hourly rewards
+- please adjust - for testing - times of hourly reward to be 10 seconds and daily to be 1 minutes
+- the daily / hourly rewards that are equivalent to chest loots (runes, gold pouches, exp gems) should not be applied immediately - should be added to loot tab same as for chests
 
 
-- we need an hourly and daily reward system. the system is active from level 8. it works similarly to the chests meaning the player has a chance to get something that will pop up in their loot. but if it's possible i'd like it to be a kind of a 'roulette' (carousel) thing so the player can see the actual rolling.  for now i prepared an hourly reward schema (hourly rewards.csv in descriptions) - please implement; the mechanism for daily rewards will be the same (just 24:00 hours cooldown, not 60 minutes). It's SUPER IMPORTANT to make it cheater-proof system.
 
 - daily tasks system
 

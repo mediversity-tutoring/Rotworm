@@ -45,8 +45,8 @@ let _countdownInterval = null;
  * @param {number} dailyClaimedAt    Unix timestamp (seconds) of last daily claim
  */
 export function initRewards(hourlyClaimedAt, dailyClaimedAt) {
-  _hourlyNextAt = (hourlyClaimedAt + 3600) * 1000;
-  _dailyNextAt  = (dailyClaimedAt  + 86400) * 1000;
+  _hourlyNextAt = (hourlyClaimedAt + 10) * 1000;     // TESTING: 10s (production: 3600)
+  _dailyNextAt  = (dailyClaimedAt  + 60) * 1000;     // TESTING: 1 min (production: 86400)
   _startCountdown();
 }
 

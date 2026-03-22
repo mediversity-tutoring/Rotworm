@@ -1193,9 +1193,57 @@ def load():
                 if val > 0:
                     offline_essences[key] = val
 
+    # ── Offline boss/uber kill simulation (mirrors save() logic) ─────
+    offline_boss_cores    = 0
+    offline_uber_cores    = 0
+    offline_iron_ore      = 0
+    offline_soul_orb      = 0
+    offline_magic_sulphur = 0
+    offline_hell_tokens   = 0
+    if elapsed_s > 10:
+        _lv7 = int(skill_levels.get('7', 0))
+        if _lv7 > 0:
+            _weapon_now = _WEAPONS[min(w_index, len(_WEAPONS) - 1)]
+            _area_now   = _AREAS[min(area_index, len(_AREAS) - 1)]
+            _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
+            _arc_cd_s   = max(0.3, (800 - 50 * _lv7) / 1000.0)
+            _arc_dmg    = (50 + 5 * int(skill_levels.get('8', 0))) / 100.0 * _avg_dmg
+            _arc_dps    = _arc_dmg / _arc_cd_s
+            _boss_hp    = _area_now['maxHp'] * 10
+            _uber_hp    = _area_now['maxHp'] * 20
+            _boss_cycle = _boss_hp / max(0.001, _arc_dps) + 5.0
+            _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0
+            offline_boss_kills_ld = max(0, int(elapsed_s / _boss_cycle))
+            offline_uber_kills_ld = max(0, int(elapsed_s / _uber_cycle // 3))
+            _BOSS_MAT_CHANCE  = 0.30
+            _UBER_MAT_CHANCE  = 0.50
+            _BOSS_CORE_CHANCE = 0.40
+            _UBER_CORE_CHANCE = 0.20
+            if offline_boss_kills_ld > 0:
+                _mat = int(offline_boss_kills_ld * _BOSS_MAT_CHANCE)
+                offline_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
+                offline_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
+                offline_magic_sulphur += _mat // 3
+                offline_boss_cores    += int(offline_boss_kills_ld * _BOSS_CORE_CHANCE)
+            if offline_uber_kills_ld > 0:
+                _umat = int(offline_uber_kills_ld * _UBER_MAT_CHANCE)
+                offline_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
+                offline_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
+                offline_magic_sulphur += _umat // 3
+                offline_boss_cores    += int(offline_uber_kills_ld * _BOSS_CORE_CHANCE)
+                offline_uber_cores    += int(offline_uber_kills_ld * _UBER_CORE_CHANCE)
+            _lv18 = int(skill_levels.get('18', 0))
+            if _lv18 > 0 and (offline_boss_kills_ld + offline_uber_kills_ld) > 0:
+                _boss_ht = min(0.50, _lv18 * 0.02)
+                _uber_ht = min(0.70, _lv18 * 0.03)
+                offline_hell_tokens += int(offline_boss_kills_ld * _boss_ht
+                                          + offline_uber_kills_ld * _uber_ht)
+
     # Apply offline gains directly to the DB now so the next save()
     # sees the updated prev_state and doesn't re-validate them as fresh gains.
-    if offline_gold > 0 or offline_exp > 0 or needs_migration or offline_essences:
+    has_boss_loot = (offline_boss_cores + offline_uber_cores + offline_iron_ore
+                     + offline_soul_orb + offline_magic_sulphur + offline_hell_tokens) > 0
+    if offline_gold > 0 or offline_exp > 0 or needs_migration or offline_essences or has_boss_loot:
         new_gold = int(row['gold']) + offline_gold + migration_refund
         sk_json  = json.dumps(skill_levels)
         # Compute new level+exp after offline exp
@@ -1208,10 +1256,20 @@ def load():
         db_ess = json.loads(row.get('essences') or '{}')
         for k, v in offline_essences.items():
             db_ess[k] = int(db_ess.get(k, 0) or 0) + v
-        new_ess_json = json.dumps(db_ess)
+        new_ess_json  = json.dumps(db_ess)
+        new_boss_cores = int(row.get('boss_cores',    0) or 0) + offline_boss_cores
+        new_uber_cores = int(row.get('uber_cores',    0) or 0) + offline_uber_cores
+        new_iron_ore   = int(row.get('iron_ore',      0) or 0) + offline_iron_ore
+        new_soul_orb   = int(row.get('soul_orb',      0) or 0) + offline_soul_orb
+        new_mag_sulph  = int(row.get('magic_sulphur', 0) or 0) + offline_magic_sulphur
+        new_hell_tok   = int(row.get('hell_tokens',   0) or 0) + offline_hell_tokens
         execute(
-            'UPDATE player_state SET gold=?, level=?, exp=?, skill_levels=?, essences=?, last_saved=? WHERE user_id=?',
-            [new_gold, new_level, new_exp, sk_json, new_ess_json, now, session['user_id']],
+            'UPDATE player_state SET gold=?, level=?, exp=?, skill_levels=?, essences=?,'
+            ' boss_cores=?, uber_cores=?, iron_ore=?, soul_orb=?, magic_sulphur=?,'
+            ' hell_tokens=?, last_saved=? WHERE user_id=?',
+            [new_gold, new_level, new_exp, sk_json, new_ess_json,
+             new_boss_cores, new_uber_cores, new_iron_ore, new_soul_orb, new_mag_sulph,
+             new_hell_tok, now, session['user_id']],
         )
     else:
         # No gains (no auto-attack or very short gap) — still reset last_saved so
@@ -1251,10 +1309,16 @@ def load():
         'lootInventory':   json.loads(row.get('loot_inventory') or '[]'),
         'achievements':    json.loads(row.get('achievements') or '[]'),
         'ladder':          session.get('ladder', 1),
-        'offlineGold':     offline_gold,
-        'offlineExp':      offline_exp,
-        'offlineSeconds':  elapsed_s,
-        'offlineEssences': offline_essences,
+        'offlineGold':        offline_gold,
+        'offlineExp':         offline_exp,
+        'offlineSeconds':     elapsed_s,
+        'offlineEssences':    offline_essences,
+        'offlineBossCores':   offline_boss_cores,
+        'offlineUberCores':   offline_uber_cores,
+        'offlineIronOre':     offline_iron_ore,
+        'offlineSoulOrb':     offline_soul_orb,
+        'offlineMagicSulphur':offline_magic_sulphur,
+        'offlineHellTokens':  offline_hell_tokens,
         'forgeFlatLevel':  int(row.get('forge_flat_level', 0) or 0),
         'forgePctLevel':   int(row.get('forge_pct_level',  0) or 0),
         'forgeEconLevel':  int(row.get('forge_econ_level', 0) or 0),
@@ -1331,11 +1395,11 @@ def claim_reward():
         now = int(time.time())
         if reward_type == 'hourly':
             last_claimed = int(row.get('hourly_claimed_at', 0) or 0)
-            cooldown     = 3600
+            cooldown     = 10        # TESTING: 10 seconds (production: 3600)
             col          = 'hourly_claimed_at'
         else:
             last_claimed = int(row.get('daily_claimed_at', 0) or 0)
-            cooldown     = 86400
+            cooldown     = 60        # TESTING: 1 minute (production: 86400)
             col          = 'daily_claimed_at'
 
         if now - last_claimed < cooldown:
