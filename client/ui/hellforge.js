@@ -4,12 +4,11 @@
  */
 
 import { player, fmt }          from '../systems/player.js';
-import { canForgeHellKey,
+import { canForgeHellKey, forgeHellKey,
          canBuyHellForgeSp, buyHellForgeSp,
          hellForgeSp, nextHellForgeSpCost, nextHellForgeSpGold,
          spSpent }               from '../systems/skills.js';
 import { saveNow }              from '../systems/save.js';
-import { apiForgeHellKey }      from '../systems/auth.js';
 
 let _open = false;
 
@@ -110,33 +109,14 @@ export function renderHellForgeBody(body) {
     ${spRows}
   `;
 
-  body.querySelector('#hf-btn-key')?.addEventListener('click', async () => {
-    const btn = body.querySelector('#hf-btn-key');
-    if (!btn || btn.disabled) return;
-    btn.disabled = true;
-    btn.textContent = '⏳...';
-    try {
-      // Sync tokens/level to DB before the server reads them
-      await saveNow(true);
-      const res = await apiForgeHellKey();
-      if (res.ok) {
-        player.hellKeys   = res.hellKeys   ?? (player.hellKeys || 0) + 1;
-        player.hellTokens = res.hellTokens ?? Math.max(0, (player.hellTokens || 0) - 3);
-        renderHellForgeBody(body);
-        saveNow();
-      } else {
-        btn.disabled = false;
-        btn.textContent = 'FORGE';
-        const reason = res.error || 'Server error';
-        const errDiv = body.querySelector('.hf-block-reason') || document.createElement('div');
-        errDiv.className = 'hf-block-reason';
-        errDiv.textContent = `⚠ ${reason}`;
-        btn.closest('.hf-row')?.querySelector('.hf-cost')?.insertAdjacentElement('afterend', errDiv);
-      }
-    } catch {
-      btn.disabled = false;
-      btn.textContent = 'FORGE';
-    }
+  body.querySelector('#hf-btn-key')?.addEventListener('click', () => {
+    // Use the same action-queue approach as the normal forge:
+    // forgeHellKey() deducts tokens + increments keys client-side and queues the
+    // action. saveNow(true) sends it to the server. Even if rate-limited the action
+    // stays queued for the next auto-save, so it is never silently lost.
+    if (!forgeHellKey()) return;
+    renderHellForgeBody(body);
+    saveNow(true);
   });
 
   body.querySelector('#hf-btn-sp')?.addEventListener('click', () => {

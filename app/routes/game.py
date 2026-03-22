@@ -262,6 +262,21 @@ _FORGE_FLAT_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
 _FORGE_PCT_MAT_COSTS   = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
 _FORGE_ECON_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
 
+# Mirrors client/data/forge.js FORGE_ECON_DATA — used for server-side offline rate.
+# Index = forge_econ_level - 1.  Fields: gold, exp, boss, ess, pot bonuses (fractions).
+_FORGE_ECON_BONUSES = [
+    {'gold': 0.02, 'exp': 0.005, 'boss': 0.005, 'ess': 0.010},  # lv 1
+    {'gold': 0.03, 'exp': 0.010, 'boss': 0.005, 'ess': 0.015},  # lv 2
+    {'gold': 0.04, 'exp': 0.015, 'boss': 0.010, 'ess': 0.020},  # lv 3
+    {'gold': 0.05, 'exp': 0.020, 'boss': 0.010, 'ess': 0.025},  # lv 4
+    {'gold': 0.06, 'exp': 0.025, 'boss': 0.015, 'ess': 0.030},  # lv 5
+    {'gold': 0.07, 'exp': 0.030, 'boss': 0.015, 'ess': 0.035},  # lv 6
+    {'gold': 0.08, 'exp': 0.035, 'boss': 0.020, 'ess': 0.040},  # lv 7
+    {'gold': 0.09, 'exp': 0.040, 'boss': 0.020, 'ess': 0.045},  # lv 8
+    {'gold': 0.10, 'exp': 0.045, 'boss': 0.025, 'ess': 0.050},  # lv 9
+    {'gold': 0.11, 'exp': 0.050, 'boss': 0.030, 'ess': 0.060},  # lv 10
+]
+
 # Offline essence simulation — per-tier drop chance and per-color probability
 # Mirrors client/data/loot.js ESSENCE_TIERS (18 areas, index 0-17)
 _OFFLINE_ESSENCE_TIERS = [
@@ -288,7 +303,8 @@ _OFFLINE_ESSENCE_TIERS = [
 
 def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int,
                           swiftness_cdr: float = 0.0, madness_active: bool = False,
-                          wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
+                          wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0,
+                          forge_econ_level: int = 0):
     """
     Returns (gold_per_sec, exp_per_sec, kills_per_sec) from passive sources while offline.
     v3 skill tree: Archer is ALWAYS active (no skill gate).
@@ -299,6 +315,7 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
       S9 Fireball CDR: -0.5s/lv to fireball cooldown
       S13 Gold Gain:   +2%/lv gold multiplier
       S14 EXP Gain:    +2%/lv exp multiplier
+      Forge Econ level: gold/exp bonuses from forge_econ_level
     """
     def lv(skill_id):
         return int(skill_levels.get(skill_id, 0))
@@ -328,8 +345,10 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     total_kills_per_s = archer_kills_per_s + hmm_kills_per_s + fb_kills_per_s
 
     # S13 Gold Gain: +2%/lv; S14 EXP Gain: +2%/lv
-    gold_mult = 1.0 + 0.02 * lv('13') + wealth_bonus
-    exp_mult  = 1.0 + 0.02 * lv('14') + wisdom_bonus
+    # Forge econ level: additional gold/exp bonus from the economy forge slot
+    _fecon = _FORGE_ECON_BONUSES[forge_econ_level - 1] if 1 <= forge_econ_level <= 10 else None
+    gold_mult = 1.0 + 0.02 * lv('13') + wealth_bonus + (_fecon['gold'] if _fecon else 0.0)
+    exp_mult  = 1.0 + 0.02 * lv('14') + wisdom_bonus + (_fecon['exp']  if _fecon else 0.0)
     avg_gold  = (area['goldMin'] + area['goldMax']) / 2.0
 
     return total_kills_per_s * avg_gold * gold_mult, total_kills_per_s * area['exp'] * exp_mult, total_kills_per_s
@@ -529,6 +548,7 @@ def save():
         skill_levels, weapon_index, area_index,
         swiftness_cdr=swiftness_cdr, madness_active=madness_active,
         wealth_bonus=wealth_bonus, wisdom_bonus=wisdom_bonus,
+        forge_econ_level=db_forge_econ_level,
     )
     time_gold = int(gold_per_s * elapsed)
     time_exp  = int(exp_per_s  * elapsed)
@@ -556,11 +576,16 @@ def save():
         _boss_hp    = _area_now['maxHp'] * 10
         _uber_hp    = _area_now['maxHp'] * 20
         _BOSS_RESPAWN_S = 5.0   # conservative respawn gap between boss kills
+        # S17 Boss Spawn: +0.5%/lv bonus reduces respawn wait time
+        _s17_bonus      = 0.005 * int(skill_levels.get('17', 0))
+        _fecon_boss     = (_FORGE_ECON_BONUSES[db_forge_econ_level - 1]['boss']
+                          if 1 <= db_forge_econ_level <= 10 else 0.0)
+        _respawn_mult   = max(0.1, 1.0 - min(0.9, _s17_bonus + _fecon_boss))
         _boss_kill_time = _boss_hp / max(0.001, _arc_dps)
-        _boss_cycle     = _boss_kill_time + _BOSS_RESPAWN_S
+        _boss_cycle     = _boss_kill_time + _BOSS_RESPAWN_S * _respawn_mult
         offline_boss_kills = max(0, int(elapsed / _boss_cycle))
         _uber_kill_time = _uber_hp / max(0.001, _arc_dps)
-        _uber_cycle     = _uber_kill_time + _BOSS_RESPAWN_S * 2
+        _uber_cycle     = _uber_kill_time + _BOSS_RESPAWN_S * 2 * _respawn_mult
         offline_uber_kills = max(0, int(elapsed / _uber_cycle // 3))  # ubers ~3× rarer
 
     # Award offline forge materials from boss/uber kills
@@ -569,14 +594,19 @@ def save():
     _UBER_MAT_CHANCE = 0.50   # 10× testing rate (was 0.05)
     _BOSS_CORE_CHANCE = 0.40  # 10× testing rate (was 0.04)
     _UBER_CORE_CHANCE = 0.20  # 10× testing rate (was 0.02)
+    # S15 Material Drop: +1.5%/lv; Forge econ ess bonus also applies
+    _s15_mat_mult = 1.0 + 0.015 * int(skill_levels.get('15', 0))
+    _fecon_ess    = (_FORGE_ECON_BONUSES[db_forge_econ_level - 1]['ess']
+                    if 1 <= db_forge_econ_level <= 10 else 0.0)
+    _mat_mult     = _s15_mat_mult + _fecon_ess
     if offline_boss_kills > 0:
-        _mat = int(offline_boss_kills * _BOSS_MAT_CHANCE)
+        _mat = int(offline_boss_kills * _BOSS_MAT_CHANCE * _mat_mult)
         db_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
         db_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
         db_magic_sulphur += _mat // 3
         db_boss_cores    += int(offline_boss_kills * _BOSS_CORE_CHANCE)
     if offline_uber_kills > 0:
-        _umat = int(offline_uber_kills * _UBER_MAT_CHANCE)
+        _umat = int(offline_uber_kills * _UBER_MAT_CHANCE * _mat_mult)
         db_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
         db_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
         db_magic_sulphur += _umat // 3
@@ -676,6 +706,17 @@ def save():
             _pending_sulphur_cost += _mat; _fel += 1
         _pending_boss_cost += _c['bossCores']
         _pending_uber_cost += max(0, _c['uberCores'])
+    # Also pre-pass for hell token spending (forgeHellKey / buyHellForgeSp)
+    _pending_hell_token_cost = 0
+    _hfsp_count = db_hell_forge_sp
+    for _a in actions:
+        if not isinstance(_a, dict): continue
+        if _a.get('type') == 'forgeHellKey':
+            _pending_hell_token_cost += 3
+        elif _a.get('type') == 'buyHellForgeSp':
+            if _hfsp_count < 5:
+                _pending_hell_token_cost += _hfsp_count + 1
+                _hfsp_count += 1
     # Restore the optimistic client deductions so validation sees pre-forge state.
     boss_cores += _pending_boss_cost
     uber_cores += _pending_uber_cost
@@ -718,7 +759,8 @@ def save():
     uber_cores    = validated_uber_cores
 
     # Hell tokens: earned from boss/uber kills via skill 18
-    hell_tokens_claimed = max(0, int(data.get('hellTokens', 0)))
+    # Restore tokens the client already deducted via forgeHellKey/buyHellForgeSp actions
+    hell_tokens_claimed = max(0, int(data.get('hellTokens', 0))) + _pending_hell_token_cost
     _MAX_HELL_TOKEN_RATIO = 1.00   # 10× testing rate (was 0.10)
     if hell_tokens_claimed > db_hell_tokens:
         max_ht_delta = int(kills_this_save * _MAX_HELL_TOKEN_RATIO) + 1
@@ -1250,7 +1292,8 @@ def load():
     offline_exp      = 0
     offline_essences = {}
     if elapsed_s > 10:
-        gps, eps, kps = _compute_offline_rate(skill_levels, w_index, area_index)
+        gps, eps, kps = _compute_offline_rate(skill_levels, w_index, area_index,
+            forge_econ_level=int(row.get('forge_econ_level', 0) or 0))
         offline_gold  = int(gps * elapsed_s)
         offline_exp   = int(eps * elapsed_s)
         offline_kills = kps * elapsed_s
@@ -1282,22 +1325,33 @@ def load():
         _arc_dps    = _arc_dmg / _arc_cd_s
         _boss_hp    = _area_now['maxHp'] * 10
         _uber_hp    = _area_now['maxHp'] * 20
-        _boss_cycle = _boss_hp / max(0.001, _arc_dps) + 5.0
-        _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0
+        # S17 Boss Spawn bonus + forge econ boss bonus reduce effective respawn
+        _ld_s17_bonus   = 0.005 * int(skill_levels.get('17', 0))
+        _ld_econ_lv     = int(row.get('forge_econ_level', 0) or 0)
+        _ld_fecon_boss  = (_FORGE_ECON_BONUSES[_ld_econ_lv - 1]['boss']
+                          if 1 <= _ld_econ_lv <= 10 else 0.0)
+        _ld_respawn_mult = max(0.1, 1.0 - min(0.9, _ld_s17_bonus + _ld_fecon_boss))
+        _boss_cycle = _boss_hp / max(0.001, _arc_dps) + 5.0 * _ld_respawn_mult
+        _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0 * _ld_respawn_mult
         offline_boss_kills_ld = max(0, int(elapsed_s / _boss_cycle))
         offline_uber_kills_ld = max(0, int(elapsed_s / _uber_cycle // 3))
         _BOSS_MAT_CHANCE  = 0.30
         _UBER_MAT_CHANCE  = 0.50
         _BOSS_CORE_CHANCE = 0.40
         _UBER_CORE_CHANCE = 0.20
+        # S15 Material Drop + forge econ ess bonus
+        _ld_s15_mult  = 1.0 + 0.015 * int(skill_levels.get('15', 0))
+        _ld_fecon_ess = (_FORGE_ECON_BONUSES[_ld_econ_lv - 1]['ess']
+                        if 1 <= _ld_econ_lv <= 10 else 0.0)
+        _ld_mat_mult  = _ld_s15_mult + _ld_fecon_ess
         if offline_boss_kills_ld > 0:
-            _mat = int(offline_boss_kills_ld * _BOSS_MAT_CHANCE)
+            _mat = int(offline_boss_kills_ld * _BOSS_MAT_CHANCE * _ld_mat_mult)
             offline_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
             offline_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
             offline_magic_sulphur += _mat // 3
             offline_boss_cores    += int(offline_boss_kills_ld * _BOSS_CORE_CHANCE)
         if offline_uber_kills_ld > 0:
-            _umat = int(offline_uber_kills_ld * _UBER_MAT_CHANCE)
+            _umat = int(offline_uber_kills_ld * _UBER_MAT_CHANCE * _ld_mat_mult)
             offline_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
             offline_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
             offline_magic_sulphur += _umat // 3

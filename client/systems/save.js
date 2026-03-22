@@ -6,6 +6,7 @@ const SAVE_INTERVAL = 60_000; // 60 seconds
 const MAX_RETRIES   = 2;
 
 let _nextSaveAt = 0;
+let _retryTimer  = null;  // ensures pending actions are sent after a rate-limited skip
 
 export function getNextSaveAt() { return _nextSaveAt; }
 
@@ -45,9 +46,18 @@ export async function saveNow(priority = false) {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       const res = await apiSave(state);
-      if (res && res.skipped) return 'skipped';
+      if (res && res.skipped) {
+        // If there are unsent actions (e.g. forge), guarantee they get sent
+        // once the server-side rate limit window (5 s) expires.
+        if (state.actions?.length > 0 && !_retryTimer) {
+          _retryTimer = setTimeout(() => { _retryTimer = null; saveNow(true); }, 7000);
+        }
+        return 'skipped';
+      }
       if (res && res.error) return 'error';  // server returned explicit error (e.g. 401/503)
       if (res && res.ok && res.state) {
+        // Cancel any pending retry — the actions were sent successfully.
+        if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null; }
         // Anti-rollback guard: never let the server reduce the player's level or gold.
         // Exception: if the server is correcting the level UPWARD (admin restore / bug fix),
         // always apply it — but protect any gold the client legitimately earned beyond the
