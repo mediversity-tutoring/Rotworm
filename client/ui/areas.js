@@ -70,8 +70,11 @@ export function rebuildTravelList() {
     } else if (isUnlocked) {
       actionHtml = `<button class="travel-btn travel-back" data-i="${i}">Go</button>`;
     } else if (isNext) {
+      const needsKey = area.requiresHellKey && (player.hellKeys || 0) <= 0;
       if (!canLevel) {
         actionHtml = `<button class="travel-btn" disabled>Lv.${area.minLevel}</button>`;
+      } else if (needsKey) {
+        actionHtml = `<button class="travel-btn" disabled>Need Hell Key</button>`;
       } else if (!canAfford) {
         actionHtml = `<button class="travel-btn" disabled>${fmt(area.cost)} gp</button>`;
       } else {
