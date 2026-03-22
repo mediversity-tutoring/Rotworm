@@ -174,12 +174,8 @@ export function toggleBackpack(force) {
 
 export function refreshBackpack() {
   if (!_open) return; // don't rebuild DOM when panel is hidden
-  if (_activePanelTab === 'hellforge') {
-    renderHellForgeBody(document.getElementById('bp-hf-body'));
-    return;
-  }
-  if (_activePanelTab === 'forge') {
-    renderForgeBody(document.getElementById('bp-forge-body'));
+  // Avoid full render on every frame for forge and hellforge.
+  if (_activePanelTab === 'hellforge' || _activePanelTab === 'forge') {
     return;
   }
   _updateCounts();

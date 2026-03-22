@@ -1208,7 +1208,6 @@ async function init() {
       refreshTravel();
       refreshShopGold();
       refreshBackpack();
-      refreshHellForge();
       refreshRateOverlay();
       // Check achievements every ~2 seconds (120 frames)
       if (++_achCheckTick >= 120) {
