@@ -1253,5 +1253,6 @@ def load():
         'ironOre':         int(row.get('iron_ore',         0) or 0),
         'soulOrb':         int(row.get('soul_orb',         0) or 0),
         'magicSulphur':    int(row.get('magic_sulphur',    0) or 0),
+        'potionsCrafted':  int(row.get('potions_crafted',  0) or 0),
     })
 

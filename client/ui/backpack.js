@@ -3,6 +3,7 @@
  */
 import { player, fmt }                              from '../systems/player.js';
 import { getActivePotions, POTION_NAMES, POTION_EMOJI, activatePotion } from '../systems/potions.js';
+import { saveNow } from '../systems/save.js';
 import {
   CRAFTING_RECIPES, TIER_GROUPS,
   getActiveRecipe, canCraft, consumeCraftingMaterials, refundCraftingMaterials, formatIngredients,
@@ -49,6 +50,16 @@ export function buildBackpack() {
             <span class="bp-essence-count" id="bp-essence-${e.key}">0</span>
           </div>
         `).join('')}
+        <div class="bp-row">
+          <span class="bp-essence-icon">🔮</span>
+          <span class="bp-essence-label">Boss Core</span>
+          <span class="bp-essence-count" id="bp-core-boss">0</span>
+        </div>
+        <div class="bp-row">
+          <span class="bp-essence-icon">💜</span>
+          <span class="bp-essence-label">Uber Core</span>
+          <span class="bp-essence-count" id="bp-core-uber">0</span>
+        </div>
       </div>
 
       <div class="bp-section">
@@ -135,6 +146,7 @@ export function buildBackpack() {
     _renderActivePotions();
     _updateCounts();
     _showCraftToast(CRAFTING_RECIPES[type].name);
+    saveNow(true); // save immediately so potionsCrafted and active potion persist on refresh
   });
 }
 

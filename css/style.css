@@ -1055,9 +1055,9 @@ body {
   100% { opacity: 0; transform: scale(1.0); }
 }
 
-/* Hell's Core overlay — covers the whole board in purple-tinted fire */
+/* Hell's Core overlay — covers the whole board in fire (same look as GFB, slightly brighter) */
 .hellscore-tile {
-  filter: hue-rotate(200deg) saturate(1.8) brightness(1.1);
+  filter: brightness(1.3) saturate(1.4);
   z-index: 55;
   animation: fb-pop 0.9s ease-out forwards;
 }
@@ -2084,19 +2084,20 @@ body {
   border-top: 1px dashed rgba(180,130,50,0.3);
   padding-top: 6px;
 }
-.forge-all-levels-toggle {
+.forge-levels-toggle-btn {
+  background: none;
+  border: none;
   cursor: pointer;
   color: #a07840;
   font-size: 10px;
   font-weight: bold;
+  font-family: inherit;
   letter-spacing: 0.5px;
+  padding: 0;
   user-select: none;
   outline: none;
-  list-style: none;
 }
-.forge-all-levels-toggle::-webkit-details-marker { display: none; }
-.forge-all-levels-toggle::before { content: '▸ '; }
-details.forge-all-levels[open] .forge-all-levels-toggle::before { content: '▾ '; }
+.forge-levels-toggle-btn:hover { color: #f0b028; }
 .forge-abbr {
   font-size: 9px;
   color: #887060;

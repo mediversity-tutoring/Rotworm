@@ -98,7 +98,7 @@ async function init() {
           }
           _offlineGains = { gold: offlineGold, exp: offlineExp, seconds: state.offlineSeconds || 0, essences: offlineEssences };
         }
-        if (state.potions) deserializePotions(state.potions);
+        if (state.potions) deserializePotions(state.potions, state.offlineSeconds || 0);
         loadState(state);  // normalises level-ups from offline exp
         // Server already wrote offline gains to DB — sync client state back to
         // the normalised player object so saveNow() sends the correct values.

@@ -154,21 +154,28 @@ export function getActivePotions() {
   return result;
 }
 
-// ── Serialization ─────────────────────────────────────────────────────
-
-/** Serialize active potions for save state. */
+/** Serialize active potions for save state. Expired entries are excluded. */
 export function serializePotions() {
-  return Object.entries(_active).map(([cat, p]) => ({
-    cat, type: p.type, expiresAt: p.expiresAt,
-  }));
+  const now = Date.now();
+  return Object.entries(_active)
+    .filter(([, p]) => p.expiresAt > now)  // never save already-expired potions
+    .map(([cat, p]) => ({ cat, type: p.type, expiresAt: p.expiresAt }));
 }
 
-/** Restore active potions from save state, discarding already-expired entries. */
-export function deserializePotions(data) {
+/**
+ * Restore active potions from save state.
+ * @param {Array}  data        Serialized potion array from the server.
+ * @param {number} offlineSec  Seconds the player was offline — each potion's
+ *                             expiry is shifted forward by this amount so the
+ *                             timer was effectively paused during offline time.
+ */
+export function deserializePotions(data, offlineSec = 0) {
   _active = {};
   if (!Array.isArray(data)) return;
-  const now = Date.now();
+  const now    = Date.now();
+  const offset = Math.max(0, offlineSec) * 1000;
   data.forEach(({ cat, type, expiresAt }) => {
-    if (cat && type && expiresAt > now) _active[cat] = { type, expiresAt };
+    const adjusted = (expiresAt || 0) + offset;
+    if (cat && type && adjusted > now) _active[cat] = { type, expiresAt: adjusted };
   });
 }

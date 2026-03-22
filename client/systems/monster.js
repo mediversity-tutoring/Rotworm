@@ -44,23 +44,38 @@ export class Monster {
     const maxTileX  = BOARD_COLS - pad - sizeTiles;
     const maxTileY  = BOARD_ROWS - pad - sizeTiles;
 
-    // Release previous tile before re-spawning (respawn case)
-    if (this.tileX !== undefined) {
-      Monster._occupiedTiles.delete(`${this.tileX},${this.tileY}`);
+    // Release ALL tiles previously occupied by this monster before re-spawning
+    if (this._occupiedKeys) {
+      for (const k of this._occupiedKeys) Monster._occupiedTiles.delete(k);
     }
 
-    // Try up to 10 positions to avoid overlap with other monsters
+    // Try up to 15 positions to avoid overlap with any occupied tile
     let tx = pad, ty = pad;
-    for (let attempt = 0; attempt < 10; attempt++) {
+    for (let attempt = 0; attempt < 15; attempt++) {
       tx = randInt(pad, Math.max(pad, maxTileX));
       ty = randInt(pad, Math.max(pad, maxTileY));
-      if (!Monster._occupiedTiles.has(`${tx},${ty}`)) break;
+      let conflict = false;
+      outer: for (let dx = 0; dx < sizeTiles; dx++) {
+        for (let dy = 0; dy < sizeTiles; dy++) {
+          if (Monster._occupiedTiles.has(`${tx + dx},${ty + dy}`)) { conflict = true; break outer; }
+        }
+      }
+      if (!conflict) break;
     }
     this.tileX = tx;
     this.tileY = ty;
     this.x     = this.tileX * TILE_SIZE;
     this.y     = this.tileY * TILE_SIZE;
-    Monster._occupiedTiles.add(`${this.tileX},${this.tileY}`);
+
+    // Register ALL tiles this monster footprint covers
+    this._occupiedKeys = [];
+    for (let dx = 0; dx < sizeTiles; dx++) {
+      for (let dy = 0; dy < sizeTiles; dy++) {
+        const k = `${tx + dx},${ty + dy}`;
+        Monster._occupiedTiles.add(k);
+        this._occupiedKeys.push(k);
+      }
+    }
   }
 
   takeDamage(amount) {
@@ -69,7 +84,10 @@ export class Monster {
     if (this.hp <= 0) {
       this.alive     = false;
       this.deathTime = Date.now();
-      Monster._occupiedTiles.delete(`${this.tileX},${this.tileY}`);
+      if (this._occupiedKeys) {
+        for (const k of this._occupiedKeys) Monster._occupiedTiles.delete(k);
+        this._occupiedKeys = [];
+      }
     }
   }
 

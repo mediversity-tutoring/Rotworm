@@ -25,6 +25,15 @@ export function renderForgeBody(container) {
   container.querySelector('#forge-btn-econ')?.addEventListener('click', () => {
     if (forgeEcon()) { saveNow(true); renderForgeBody(container); }
   });
+  // Wire up "View all levels" toggle buttons
+  container.querySelectorAll('.forge-levels-toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const body  = btn.nextElementSibling;
+      const isOpen = body.style.display !== 'none';
+      body.style.display    = isOpen ? 'none' : '';
+      btn.textContent       = isOpen ? '▸ 📋 View all 10 levels' : '▾ 📋 Hide level table';
+    });
+  });
 }
 
 function _html() {
@@ -153,13 +162,15 @@ function _allLevelsHtml(key, currentLv, data, matIcon) {
   }
 
   return `
-    <details class="forge-all-levels">
-      <summary class="forge-all-levels-toggle">📋 View all 10 levels</summary>
-      ${header}
-      <table class="forge-levels-tbl">
-        <thead><tr><th>Level</th><th>Bonus (replaces previous)</th><th>Upgrade cost</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </details>
+    <div class="forge-all-levels">
+      <button class="forge-levels-toggle-btn">▸ 📋 View all 10 levels</button>
+      <div class="forge-levels-body" style="display:none">
+        ${header}
+        <table class="forge-levels-tbl">
+          <thead><tr><th>Level</th><th>Bonus (replaces previous)</th><th>Upgrade cost</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
   `;
 }
