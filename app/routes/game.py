@@ -220,8 +220,8 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
                          wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
     Returns (gold, exp, kills_float) from manual click attacks.
-    Uses v2 skill IDs: skill 2 (Crushing Blows), 3 (Front Sweep),
-    13 (Gold Mastery), 14 (EXP Mastery).
+    v3: click damage has no skill multiplier (fixed 800ms cooldown, no click-dmg skills).
+    S13 Gold Gain (+2%/lv) and S14 EXP Gain (+2%/lv) still apply.
     """
     if effective_clicks <= 0:
         return 0, 0, 0.0
@@ -233,21 +233,11 @@ def _compute_click_gains(skill_levels: dict, weapon_index: int, area_index: int,
     area = _AREAS[min(area_index,    len(_AREAS)   - 1)]
 
     avg_dmg = (w['minDmg'] + w['maxDmg']) / 2.0
+    kills_per_click = avg_dmg / area['maxHp']
 
-    # Skill 2: Crushing Blows — +10% click damage per level
-    click_dmg_mult = 1.0 + 0.1 * lv('2')
-    # Skill 3: Front Sweep — chance to deal a full extra hit
-    front_sweep_chance = min(1.0, 0.1 * lv('3'))
-
-    effective_dmg      = avg_dmg * click_dmg_mult * (1.0 + front_sweep_chance)
-    kills_per_click    = effective_dmg / area['maxHp']
-
-    # Skill 13: Gold Mastery
-    n13       = lv('13')
-    gold_mult = 1.0 + (((10 + n13) / 100.0) if n13 > 0 else 0) + wealth_bonus
-    # Skill 14: EXP Mastery
-    n14      = lv('14')
-    exp_mult = 1.0 + (((10 + n14) / 100.0) if n14 > 0 else 0) + wisdom_bonus
+    # S13 Gold Gain: +2%/lv; S14 EXP Gain: +2%/lv
+    gold_mult = 1.0 + 0.02 * lv('13') + wealth_bonus
+    exp_mult  = 1.0 + 0.02 * lv('14') + wisdom_bonus
 
     avg_gold    = (area['goldMin'] + area['goldMax']) / 2.0
     total_kills = kills_per_click * effective_clicks
@@ -301,8 +291,14 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
                           wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0):
     """
     Returns (gold_per_sec, exp_per_sec, kills_per_sec) from passive sources while offline.
-    v2: auto-attack removed.  Archer (skill 7) and Fireball (skill 9) are
-    the only offline kill engines.
+    v3 skill tree: Archer is ALWAYS active (no skill gate).
+      S1 Sharpshooter: CDR (base 1200ms, -100ms/lv, min 200ms)
+      S2 Power Bolt:   Archer damage (+10%/lv of avg_dmg)
+      S7 Heavy Magic Missile: kills 3 regulars per fire (10s - 0.5s/lv, min 5s)
+      S8 Great Fireball: requires S8>0, (27.5+2.5*lv)% HP per hit, ~3 targets
+      S9 Fireball CDR: -0.5s/lv to fireball cooldown
+      S13 Gold Gain:   +2%/lv gold multiplier
+      S14 EXP Gain:    +2%/lv exp multiplier
     """
     def lv(skill_id):
         return int(skill_levels.get(skill_id, 0))
@@ -311,27 +307,29 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     weapon = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
     avg_dmg = (weapon['minDmg'] + weapon['maxDmg']) / 2.0
 
-    # Skill 7: Summon Archer
-    archer_kills_per_s = 0.0
+    # Archer — always active; S1=CDR, S2=damage bonus
+    archer_cd_s = max(0.2, (1200 - 100 * lv('1')) * (1.0 - swiftness_cdr) / 1000.0)
+    archer_dmg  = avg_dmg * (1.0 + 0.1 * lv('2'))
+    archer_kills_per_s = (archer_dmg / area['maxHp']) / archer_cd_s
+
+    # S7 Heavy Magic Missile: kills 3 non-boss regulars per fire
+    hmm_kills_per_s = 0.0
     if lv('7') > 0:
-        archer_cd_s = max(0.3, (800 - 50 * lv('7')) * (1.0 - swiftness_cdr) / 1000.0)
-        archer_dmg  = (50 + 5 * lv('8')) / 100.0 * avg_dmg
-        archer_kills_per_s = archer_dmg / (area['maxHp'] * archer_cd_s)
+        hmm_cd_s = max(5.0, (10000 - 500 * lv('7')) * (1.0 - swiftness_cdr) / 1000.0)
+        hmm_kills_per_s = 3.0 / hmm_cd_s
 
-    # Skill 9: Great Fireball
+    # S8 Great Fireball: (27.5 + 2.5*lv('8'))% of monster HP per blast (~3 targets)
     fb_kills_per_s = 0.0
-    if lv('9') > 0:
-        fb_cd_s    = max(5.0, (10000 - 500 * lv('10')) / 1000.0)
-        fb_dmg_pct = (25 + 2.5 * lv('9')) / 100.0
-        fb_kills_per_s = fb_dmg_pct / fb_cd_s
+    if lv('8') > 0:
+        fb_cd_s    = max(5.0, (10000 - 500 * lv('9')) * (1.0 - swiftness_cdr) / 1000.0)
+        fb_dmg_pct = (27.5 + 2.5 * lv('8')) / 100.0
+        fb_kills_per_s = (fb_dmg_pct * 3.0) / fb_cd_s
 
-    total_kills_per_s = archer_kills_per_s + fb_kills_per_s
+    total_kills_per_s = archer_kills_per_s + hmm_kills_per_s + fb_kills_per_s
 
-    # Skill 13: Gold Mastery, Skill 14: EXP Mastery
-    n13       = lv('13')
-    n14       = lv('14')
-    gold_mult = 1.0 + (((10 + n13) / 100.0) if n13 > 0 else 0) + wealth_bonus
-    exp_mult  = 1.0 + (((10 + n14) / 100.0) if n14 > 0 else 0) + wisdom_bonus
+    # S13 Gold Gain: +2%/lv; S14 EXP Gain: +2%/lv
+    gold_mult = 1.0 + 0.02 * lv('13') + wealth_bonus
+    exp_mult  = 1.0 + 0.02 * lv('14') + wisdom_bonus
     avg_gold  = (area['goldMin'] + area['goldMax']) / 2.0
 
     return total_kills_per_s * avg_gold * gold_mult, total_kills_per_s * area['exp'] * exp_mult, total_kills_per_s
@@ -542,17 +540,18 @@ def save():
     time_kills = (exp_per_s / exp_per_kill_now) * elapsed
 
     # ── Offline boss/uber kill simulation ────────────────────────────
-    # Estimate how many bosses/ubers the archer could kill while offline.
-    # Fireball only hits regulars, so archer is the sole offline boss-damage source.
+    # Archer is always active; estimate how many bosses it kills while offline.
+    # Fireball/HMM only hit regulars, so archer is the sole offline boss-damage source.
     offline_boss_kills = 0
     offline_uber_kills = 0
-    _lv7 = int(skill_levels.get('7', 0))
-    if _lv7 > 0 and elapsed > 0:
+    if elapsed > 0:
         _weapon_now = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
         _area_now   = _AREAS[min(area_index,    len(_AREAS)   - 1)]
         _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
-        _arc_cd_s   = max(0.3, (800 - 50 * _lv7) * (1.0 - swiftness_cdr) / 1000.0)
-        _arc_dmg    = (50 + 5 * int(skill_levels.get('8', 0))) / 100.0 * _avg_dmg
+        # S1 Sharpshooter: base 1200ms, -100ms/lv, min 200ms
+        _arc_cd_s   = max(0.2, (1200 - 100 * int(skill_levels.get('1', 0))) * (1.0 - swiftness_cdr) / 1000.0)
+        # S2 Power Bolt: base 100% of avg_dmg, +10%/lv
+        _arc_dmg    = _avg_dmg * (1.0 + 0.1 * int(skill_levels.get('2', 0)))
         _arc_dps    = _arc_dmg / _arc_cd_s   # archer damage per second
         _boss_hp    = _area_now['maxHp'] * 10
         _uber_hp    = _area_now['maxHp'] * 20
@@ -1272,43 +1271,44 @@ def load():
     offline_magic_sulphur = 0
     offline_hell_tokens   = 0
     if elapsed_s > 10:
-        _lv7 = int(skill_levels.get('7', 0))
-        if _lv7 > 0:
-            _weapon_now = _WEAPONS[min(w_index, len(_WEAPONS) - 1)]
-            _area_now   = _AREAS[min(area_index, len(_AREAS) - 1)]
-            _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
-            _arc_cd_s   = max(0.3, (800 - 50 * _lv7) / 1000.0)
-            _arc_dmg    = (50 + 5 * int(skill_levels.get('8', 0))) / 100.0 * _avg_dmg
-            _arc_dps    = _arc_dmg / _arc_cd_s
-            _boss_hp    = _area_now['maxHp'] * 10
-            _uber_hp    = _area_now['maxHp'] * 20
-            _boss_cycle = _boss_hp / max(0.001, _arc_dps) + 5.0
-            _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0
-            offline_boss_kills_ld = max(0, int(elapsed_s / _boss_cycle))
-            offline_uber_kills_ld = max(0, int(elapsed_s / _uber_cycle // 3))
-            _BOSS_MAT_CHANCE  = 0.30
-            _UBER_MAT_CHANCE  = 0.50
-            _BOSS_CORE_CHANCE = 0.40
-            _UBER_CORE_CHANCE = 0.20
-            if offline_boss_kills_ld > 0:
-                _mat = int(offline_boss_kills_ld * _BOSS_MAT_CHANCE)
-                offline_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
-                offline_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
-                offline_magic_sulphur += _mat // 3
-                offline_boss_cores    += int(offline_boss_kills_ld * _BOSS_CORE_CHANCE)
-            if offline_uber_kills_ld > 0:
-                _umat = int(offline_uber_kills_ld * _UBER_MAT_CHANCE)
-                offline_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
-                offline_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
-                offline_magic_sulphur += _umat // 3
-                offline_boss_cores    += int(offline_uber_kills_ld * _BOSS_CORE_CHANCE)
-                offline_uber_cores    += int(offline_uber_kills_ld * _UBER_CORE_CHANCE)
-            _lv18 = int(skill_levels.get('18', 0))
-            if _lv18 > 0 and (offline_boss_kills_ld + offline_uber_kills_ld) > 0:
-                _boss_ht = min(0.50, _lv18 * 0.02)
-                _uber_ht = min(0.70, _lv18 * 0.03)
-                offline_hell_tokens += int(offline_boss_kills_ld * _boss_ht
-                                          + offline_uber_kills_ld * _uber_ht)
+        # Archer is always active — no skill gate needed
+        _weapon_now = _WEAPONS[min(w_index, len(_WEAPONS) - 1)]
+        _area_now   = _AREAS[min(area_index, len(_AREAS) - 1)]
+        _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
+        # S1 Sharpshooter: base 1200ms, -100ms/lv, min 200ms
+        _arc_cd_s   = max(0.2, (1200 - 100 * int(skill_levels.get('1', 0))) / 1000.0)
+        # S2 Power Bolt: base 100% of avg_dmg, +10%/lv
+        _arc_dmg    = _avg_dmg * (1.0 + 0.1 * int(skill_levels.get('2', 0)))
+        _arc_dps    = _arc_dmg / _arc_cd_s
+        _boss_hp    = _area_now['maxHp'] * 10
+        _uber_hp    = _area_now['maxHp'] * 20
+        _boss_cycle = _boss_hp / max(0.001, _arc_dps) + 5.0
+        _uber_cycle = _uber_hp / max(0.001, _arc_dps) + 10.0
+        offline_boss_kills_ld = max(0, int(elapsed_s / _boss_cycle))
+        offline_uber_kills_ld = max(0, int(elapsed_s / _uber_cycle // 3))
+        _BOSS_MAT_CHANCE  = 0.30
+        _UBER_MAT_CHANCE  = 0.50
+        _BOSS_CORE_CHANCE = 0.40
+        _UBER_CORE_CHANCE = 0.20
+        if offline_boss_kills_ld > 0:
+            _mat = int(offline_boss_kills_ld * _BOSS_MAT_CHANCE)
+            offline_iron_ore      += _mat // 3 + (1 if _mat % 3 >= 1 else 0)
+            offline_soul_orb      += _mat // 3 + (1 if _mat % 3 >= 2 else 0)
+            offline_magic_sulphur += _mat // 3
+            offline_boss_cores    += int(offline_boss_kills_ld * _BOSS_CORE_CHANCE)
+        if offline_uber_kills_ld > 0:
+            _umat = int(offline_uber_kills_ld * _UBER_MAT_CHANCE)
+            offline_iron_ore      += _umat // 3 + (1 if _umat % 3 >= 1 else 0)
+            offline_soul_orb      += _umat // 3 + (1 if _umat % 3 >= 2 else 0)
+            offline_magic_sulphur += _umat // 3
+            offline_boss_cores    += int(offline_uber_kills_ld * _BOSS_CORE_CHANCE)
+            offline_uber_cores    += int(offline_uber_kills_ld * _UBER_CORE_CHANCE)
+        _lv18 = int(skill_levels.get('18', 0))
+        if _lv18 > 0 and (offline_boss_kills_ld + offline_uber_kills_ld) > 0:
+            _boss_ht = min(0.50, _lv18 * 0.02)
+            _uber_ht = min(0.70, _lv18 * 0.03)
+            offline_hell_tokens += int(offline_boss_kills_ld * _boss_ht
+                                       + offline_uber_kills_ld * _uber_ht)
 
     # Apply offline gains directly to the DB now so the next save()
     # sees the updated prev_state and doesn't re-validate them as fresh gains.
