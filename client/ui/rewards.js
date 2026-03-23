@@ -20,7 +20,6 @@ const HOURLY_ITEMS = [
   { id: 'cdr_boost',     label: 'CDR Boost (5 min)',      sprite: 'sprites/loot/cdr_boost.png',                 desc: '-10% all cooldowns for 5 minutes' },
   { id: 'exp_boost',     label: 'Double EXP (5 min)',     sprite: 'sprites/loot/xp_boost.gif',                  desc: '×2 EXP from kills for 5 minutes' },
   { id: 'loot_boost',    label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 5 minutes' },
-  { id: 'loot_boost',    label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 5 minutes' },
 ];
 
 // Daily rewards — bigger/longer versions

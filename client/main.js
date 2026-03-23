@@ -42,6 +42,8 @@ import { CHEST_LOOT_ITEMS, LOOT_CANONICAL }                                from 
 import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from './ui/achievements.js';
 import { checkAchievements }                                               from './systems/achievements.js';
 
+// 90-second cooldown tracker for gold/exp consumables
+let _lastGoldExpUsedAt = 0;
 
 async function init() {
   console.log('[Rotworm v3.1] init() starting');
@@ -282,6 +284,18 @@ async function init() {
   }
 
   function _useLootItem(id) {
+    // 90-second cooldown for gold/exp consumables
+    const _GOLD_EXP_IDS = new Set(['gold_pouch','exp_gem','lg_gold','lg_exp','ult_gold','ult_exp','ultimate_gold_pouch','ultimate_exp_gem']);
+    if (_GOLD_EXP_IDS.has(id)) {
+      const now = Date.now();
+      if (now - _lastGoldExpUsedAt < 90000) {
+        const sLeft = Math.ceil((90000 - (now - _lastGoldExpUsedAt)) / 1000);
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, `⏳ Wait ${sLeft}s`, '#ff9944');
+        logEvent(`⏳ Gold/Exp items on cooldown — wait <b>${sLeft}s</b> before using another.`, '#ff9944');
+        return;
+      }
+      _lastGoldExpUsedAt = now;
+    }
     // Small potions from alchemist bag — activate via potion system
     if (id === 'pot_wealth_sm') {
       if (!consumeLootItem(id)) return;
@@ -415,38 +429,22 @@ async function init() {
   }
 
   // ── Reward application (hourly / daily claim) ─────────────────────
-  let _lastGoldExpRewardAt = 0;
-
-  function _canUseGoldExpReward() {
-    const now = Date.now();
-    if (now - _lastGoldExpRewardAt < 90000) {
-      spawnFloater(BOARD_W / 2, BOARD_H / 3, '⏱ Wait 90s before using another Gold/EXP item', '#ff4444');
-      return false;
-    }
-    _lastGoldExpRewardAt = now;
-    return true;
-  }
-
   function _applyReward(rewardId) {
     switch (rewardId) {
       case 'gold_pouch': {
-        if (_canUseGoldExpReward()) {
-          const item = CHEST_LOOT_ITEMS.find(i => i.id === 'gold_pouch');
-          if (item) gainLootItem(item);
-          logEvent('🎁 <b>Gold Pouch</b> added to Loot tab — USE it to collect gold!', '#ffd700');
-          spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Gold Pouch → Loot!', '#ffd700');
-          refreshLootPanel();
-        }
+        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'gold_pouch');
+        if (item) gainLootItem(item);
+        logEvent('🎁 <b>Gold Pouch</b> added to Loot tab — USE it to collect gold!', '#ffd700');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Gold Pouch → Loot!', '#ffd700');
+        refreshLootPanel();
         break;
       }
       case 'exp_gem': {
-        if (_canUseGoldExpReward()) {
-          const item = CHEST_LOOT_ITEMS.find(i => i.id === 'exp_gem');
-          if (item) gainLootItem(item);
-          logEvent('🎁 <b>Experience Gem</b> added to Loot tab — USE it to collect exp!', '#88eeaa');
-          spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Exp Gem → Loot!', 'var(--exp-color)');
-          refreshLootPanel();
-        }
+        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'exp_gem');
+        if (item) gainLootItem(item);
+        logEvent('🎁 <b>Experience Gem</b> added to Loot tab — USE it to collect exp!', '#88eeaa');
+        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Exp Gem → Loot!', 'var(--exp-color)');
+        refreshLootPanel();
         break;
       }
       case 'ess_pack':
@@ -549,11 +547,6 @@ async function init() {
         activateBuff('buff_cdr', 60 * 60 * 1000);
         logEvent('🎁 <b>CDR Boost (60 min)</b> active! -15% all cooldowns for 1 hour.', '#44ccff');
         spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -15% (1h)!', '#44ccff');
-        break;
-      case 'dmg_boost_long':
-        activateBuff('buff_atk', 60 * 60 * 1000);
-        logEvent('🎁 <b>Damage Boost (60 min)</b> active! +15% click & archer damage for 1 hour.', '#ff9944');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ DMG +15% (1h)!', '#ff9944');
         break;
       case 'exp_boost_long':
         activateBuff('buff_exp', 60 * 60 * 1000);
