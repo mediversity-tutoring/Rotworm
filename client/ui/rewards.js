@@ -32,7 +32,7 @@ const DAILY_ITEMS = [
   { id: 'atk_boost_long',      label: 'Attack Boost (60 min)',   sprite: 'sprites/loot/atk_boost.png',                 desc: '+15% archer attack for 60 minutes' },
   { id: 'big_rune_pack',       label: 'Large Rune Pack',         sprite: 'sprites/loot/rune_backpack.gif',             desc: '20× LMM + 10× HMM + 5× SD rune' },
   { id: 'cdr_boost_long',      label: 'CDR Boost (60 min)',      sprite: 'sprites/loot/cdr_boost.png',                 desc: '-15% all cooldowns for 60 minutes' },
-  { id: 'exp_boost_long',      label: 'Double EXP (60 min)',     sprite: 'sprites/loot/exp_boost.gif',                  desc: '×2 EXP from kills for 60 minutes' },
+  { id: 'exp_boost_long',      label: 'Double EXP (60 min)',     sprite: 'sprites/loot/xp_boost.gif',                   desc: '×2 EXP from kills for 60 minutes' },
   { id: 'loot_boost_long',     label: 'Double Loot (60 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 60 minutes' },
 ];
 
