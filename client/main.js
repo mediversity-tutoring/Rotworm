@@ -42,8 +42,6 @@ import { CHEST_LOOT_ITEMS, LOOT_CANONICAL }                                from 
 import { buildAchievementsPanel, toggleAchievements, refreshAchievements } from './ui/achievements.js';
 import { checkAchievements }                                               from './systems/achievements.js';
 
-// 90-second cooldown tracker for gold/exp consumables
-let _lastGoldExpUsedAt = 0;
 
 async function init() {
   console.log('[Rotworm v3.1] init() starting');
@@ -284,18 +282,6 @@ async function init() {
   }
 
   function _useLootItem(id) {
-    // 90-second cooldown for gold/exp consumables
-    const _GOLD_EXP_IDS = new Set(['gold_pouch','exp_gem','lg_gold','lg_exp','ult_gold','ult_exp','ultimate_gold_pouch','ultimate_exp_gem']);
-    if (_GOLD_EXP_IDS.has(id)) {
-      const now = Date.now();
-      if (now - _lastGoldExpUsedAt < 90000) {
-        const sLeft = Math.ceil((90000 - (now - _lastGoldExpUsedAt)) / 1000);
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, `⏳ Wait ${sLeft}s`, '#ff9944');
-        logEvent(`⏳ Gold/Exp items on cooldown — wait <b>${sLeft}s</b> before using another.`, '#ff9944');
-        return;
-      }
-      _lastGoldExpUsedAt = now;
-    }
     // Small potions from alchemist bag — activate via potion system
     if (id === 'pot_wealth_sm') {
       if (!consumeLootItem(id)) return;
