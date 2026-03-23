@@ -415,22 +415,38 @@ async function init() {
   }
 
   // ── Reward application (hourly / daily claim) ─────────────────────
+  let _lastGoldExpRewardAt = 0;
+
+  function _canUseGoldExpReward() {
+    const now = Date.now();
+    if (now - _lastGoldExpRewardAt < 90000) {
+      spawnFloater(BOARD_W / 2, BOARD_H / 3, '⏱ Wait 90s before using another Gold/EXP item', '#ff4444');
+      return false;
+    }
+    _lastGoldExpRewardAt = now;
+    return true;
+  }
+
   function _applyReward(rewardId) {
     switch (rewardId) {
       case 'gold_pouch': {
-        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'gold_pouch');
-        if (item) gainLootItem(item);
-        logEvent('🎁 <b>Gold Pouch</b> added to Loot tab — USE it to collect gold!', '#ffd700');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Gold Pouch → Loot!', '#ffd700');
-        refreshLootPanel();
+        if (_canUseGoldExpReward()) {
+          const item = CHEST_LOOT_ITEMS.find(i => i.id === 'gold_pouch');
+          if (item) gainLootItem(item);
+          logEvent('🎁 <b>Gold Pouch</b> added to Loot tab — USE it to collect gold!', '#ffd700');
+          spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Gold Pouch → Loot!', '#ffd700');
+          refreshLootPanel();
+        }
         break;
       }
       case 'exp_gem': {
-        const item = CHEST_LOOT_ITEMS.find(i => i.id === 'exp_gem');
-        if (item) gainLootItem(item);
-        logEvent('🎁 <b>Experience Gem</b> added to Loot tab — USE it to collect exp!', '#88eeaa');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Exp Gem → Loot!', 'var(--exp-color)');
-        refreshLootPanel();
+        if (_canUseGoldExpReward()) {
+          const item = CHEST_LOOT_ITEMS.find(i => i.id === 'exp_gem');
+          if (item) gainLootItem(item);
+          logEvent('🎁 <b>Experience Gem</b> added to Loot tab — USE it to collect exp!', '#88eeaa');
+          spawnFloater(BOARD_W / 2, BOARD_H / 3, '📦 Exp Gem → Loot!', 'var(--exp-color)');
+          refreshLootPanel();
+        }
         break;
       }
       case 'ess_pack':
@@ -461,11 +477,6 @@ async function init() {
         activateBuff('buff_cdr');
         logEvent('🎁 <b>CDR Boost</b> active! -10% all cooldowns for 5 min.', '#44ccff');
         spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚡ CDR -10%!', '#44ccff');
-        break;
-      case 'dmg_boost':
-        activateBuff('buff_atk');
-        logEvent('🎁 <b>Damage Boost</b> active! +10% click & archer damage for 5 min.', '#ff9944');
-        spawnFloater(BOARD_W / 2, BOARD_H / 3, '⚔ DMG +10%!', '#ff9944');
         break;
       case 'exp_boost':
         activateBuff('buff_exp');
