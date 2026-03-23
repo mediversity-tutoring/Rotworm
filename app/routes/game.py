@@ -1575,12 +1575,12 @@ def claim_reward():
         now = int(time.time())
         if reward_type == 'hourly':
             last_claimed = int(row.get('hourly_claimed_at', 0) or 0)
-            cooldown     = 10        # TESTING: 10 seconds (production: 3600)
+            cooldown     = 3600      # 1 hour
             col          = 'hourly_claimed_at'
             reward_table, reward_total = _REWARD_TABLE, _REWARD_TOTAL
         else:
             last_claimed = int(row.get('daily_claimed_at', 0) or 0)
-            cooldown     = 60        # TESTING: 1 minute (production: 86400)
+            cooldown     = 86400     # 24 hours
             col          = 'daily_claimed_at'
             reward_table, reward_total = _DAILY_REWARD_TABLE, _DAILY_REWARD_TOTAL
 
