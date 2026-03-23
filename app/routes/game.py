@@ -590,10 +590,10 @@ def save():
 
     # Award offline forge materials from boss/uber kills
     # (rates match client-side drop logic; use expected-value math for consistency)
-    _BOSS_MAT_CHANCE = 0.30   # 10× testing rate (was 0.03)
-    _UBER_MAT_CHANCE = 0.50   # 10× testing rate (was 0.05)
-    _BOSS_CORE_CHANCE = 0.40  # 10× testing rate (was 0.04)
-    _UBER_CORE_CHANCE = 0.20  # 10× testing rate (was 0.02)
+    _BOSS_MAT_CHANCE = 0.03
+    _UBER_MAT_CHANCE = 0.05
+    _BOSS_CORE_CHANCE = 0.04
+    _UBER_CORE_CHANCE = 0.02
     # S15 Material Drop: +1.5%/lv; Forge econ ess bonus also applies
     _s15_mat_mult = 1.0 + 0.015 * int(skill_levels.get('15', 0))
     _fecon_ess    = (_FORGE_ECON_BONUSES[db_forge_econ_level - 1]['ess']
@@ -653,8 +653,8 @@ def save():
     # Generous upper bounds: real peak with max B3 (×1.5) on uber (×6) at top tier (12%)
     # works out to ≈1.08 essences per kill.  2.5× gives plenty of headroom.
     _MAX_ESSENCE_PER_KILL = 2.5
-    _MAX_BOSS_CORE_RATIO  = 1.50   # 10× testing rate (was 0.15)
-    _MAX_UBER_CORE_RATIO  = 0.80   # 10× testing rate (was 0.08)
+    _MAX_BOSS_CORE_RATIO  = 0.15
+    _MAX_UBER_CORE_RATIO  = 0.08
 
     validated_essences: dict = {}
     if isinstance(essences_raw, dict):
@@ -761,7 +761,7 @@ def save():
     # Hell tokens: earned from boss/uber kills via skill 18
     # Restore tokens the client already deducted via forgeHellKey/buyHellForgeSp actions
     hell_tokens_claimed = max(0, int(data.get('hellTokens', 0))) + _pending_hell_token_cost
-    _MAX_HELL_TOKEN_RATIO = 1.00   # 10× testing rate (was 0.10)
+    _MAX_HELL_TOKEN_RATIO = 0.10
     if hell_tokens_claimed > db_hell_tokens:
         max_ht_delta = int(kills_this_save * _MAX_HELL_TOKEN_RATIO) + 1
         hell_tokens = db_hell_tokens + min(hell_tokens_claimed - db_hell_tokens, max_ht_delta)
@@ -1530,12 +1530,12 @@ def claim_reward():
         now = int(time.time())
         if reward_type == 'hourly':
             last_claimed = int(row.get('hourly_claimed_at', 0) or 0)
-            cooldown     = 3600      # 1 hour
+            cooldown     = 10        # TESTING: 10 seconds (production: 3600)
             col          = 'hourly_claimed_at'
             reward_table, reward_total = _REWARD_TABLE, _REWARD_TOTAL
         else:
             last_claimed = int(row.get('daily_claimed_at', 0) or 0)
-            cooldown     = 86400     # 24 hours
+            cooldown     = 60        # TESTING: 1 minute (production: 86400)
             col          = 'daily_claimed_at'
             reward_table, reward_total = _DAILY_REWARD_TABLE, _DAILY_REWARD_TOTAL
 
