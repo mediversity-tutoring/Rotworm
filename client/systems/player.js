@@ -150,52 +150,29 @@ export function gainHellToken() {
 
 /** Add a loot item to the player's loot inventory (stacks by id). */
 export function gainLootItem(item) {
-  const MAX_STACK = {
-    gold_pouch: 5,
-    exp_gem: 5,
-    lg_gold: 5,
-    lg_exp: 5,
-    ult_gold: 5,
-    ult_exp: 5,
-    lmm: 5,
-    hmm: 15,
-    sd: 15,
-    ult_expl: 5,
-  };
-
   const canonId    = item.stackAs    ?? item.id;
   const canonCount = item.stackCount ?? 1;
+  // Per-item stack caps to prevent abuse
+  const MAX_STACK = {
+    gold_pouch: 5, exp_gem: 5,
+    lg_gold: 5,    lg_exp: 5,
+    ult_gold: 5,   ult_exp: 5,
+    ultimate_gold_pouch: 5, ultimate_exp_gem: 5,
+    lmm: 5,  hmm: 15, sd: 15, ult_expl: 5,
+  };
+  const cap = MAX_STACK[canonId] ?? 1000;
   const existing = player.lootInventory.find(e => e.id === canonId);
-  const limit = MAX_STACK[canonId];
-
   if (existing) {
-    if (limit) {
-      existing.count = Math.min(limit, existing.count + canonCount);
-    } else {
-      existing.count += canonCount;
-    }
-    return;
-  }
-
-  if (limit && canonCount > limit) {
-    // Cap initial stack at limit
+    existing.count = Math.min(cap, existing.count + canonCount);
+  } else {
     player.lootInventory.push({
       id:     canonId,
       label:  item.stackLabel ?? item.label,
       sprite: item.sprite     ?? null,
       desc:   item.stackDesc  ?? item.desc ?? null,
-      count:  limit,
+      count:  Math.min(cap, canonCount),
     });
-    return;
   }
-
-  player.lootInventory.push({
-    id:     canonId,
-    label:  item.stackLabel ?? item.label,
-    sprite: item.sprite     ?? null,
-    desc:   item.stackDesc  ?? item.desc ?? null,
-    count:  canonCount,
-  });
 }
 
 /** Remove one of a loot item from inventory. Returns false if not found. */
@@ -335,7 +312,6 @@ export function travelTo(i) {
   if (i === player.maxAreaIndex + 1) {
     const area = AREAS[i];
     if (player.level < area.minLevel) return false;
-    if (area.requiresHellKey && (player.hellKeys || 0) <= 0) return false;
     if (player.gold  < area.cost)     return false;
     // Optimistic update — server will validate and authorise on next save
     player.gold        -= area.cost;
