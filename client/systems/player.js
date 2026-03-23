@@ -150,20 +150,52 @@ export function gainHellToken() {
 
 /** Add a loot item to the player's loot inventory (stacks by id). */
 export function gainLootItem(item) {
+  const MAX_STACK = {
+    gold_pouch: 5,
+    exp_gem: 5,
+    lg_gold: 5,
+    lg_exp: 5,
+    ult_gold: 5,
+    ult_exp: 5,
+    lmm: 5,
+    hmm: 15,
+    sd: 15,
+    ult_expl: 5,
+  };
+
   const canonId    = item.stackAs    ?? item.id;
   const canonCount = item.stackCount ?? 1;
   const existing = player.lootInventory.find(e => e.id === canonId);
+  const limit = MAX_STACK[canonId];
+
   if (existing) {
-    existing.count = Math.min(1000, existing.count + canonCount);
-  } else {
+    if (limit) {
+      existing.count = Math.min(limit, existing.count + canonCount);
+    } else {
+      existing.count += canonCount;
+    }
+    return;
+  }
+
+  if (limit && canonCount > limit) {
+    // Cap initial stack at limit
     player.lootInventory.push({
       id:     canonId,
       label:  item.stackLabel ?? item.label,
       sprite: item.sprite     ?? null,
       desc:   item.stackDesc  ?? item.desc ?? null,
-      count:  canonCount,
+      count:  limit,
     });
+    return;
   }
+
+  player.lootInventory.push({
+    id:     canonId,
+    label:  item.stackLabel ?? item.label,
+    sprite: item.sprite     ?? null,
+    desc:   item.stackDesc  ?? item.desc ?? null,
+    count:  canonCount,
+  });
 }
 
 /** Remove one of a loot item from inventory. Returns false if not found. */

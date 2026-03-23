@@ -15,11 +15,11 @@ const HOURLY_ITEMS = [
   { id: 'ess_pack',      label: 'Essence Pack',           sprite: 'sprites/loot/essence_pack.gif',              desc: '+3💚 +2💙 +1💛 essence' },
   { id: 'forge_pack',    label: 'Forging Pack',           sprite: 'sprites/loot/forging_pack.gif',              desc: '+1 Iron Ore, +1 Soul Orb, +1 Magic Sulphur' },
   { id: 'alchemist_bag', label: 'Alchemist Bag',          sprite: 'sprites/loot/alchemist_bag.gif',             desc: '1× each: Small Wealth, Wisdom & Swiftness potion' },
-  { id: 'atk_boost',     label: 'Attack Boost (5 min)',   sprite: 'sprites/loot/atk_boost.gif',                 desc: '+10% click & archer attack for 5 minutes' },
+  { id: 'atk_boost',     label: 'Attack Boost (5 min)',   sprite: 'sprites/loot/atk_boost.png',                 desc: '+10% click & archer attack for 5 minutes' },
   { id: 'rune_pack',     label: 'Rune Pack',              sprite: 'sprites/loot/rune_backpack.gif',             desc: '3× LMM + 2× HMM + 1× SD rune' },
   { id: 'cdr_boost',     label: 'CDR Boost (5 min)',      sprite: 'sprites/loot/cdr_boost.png',                 desc: '-10% all cooldowns for 5 minutes' },
-  { id: 'dmg_boost',     label: 'Damage Boost (5 min)',   sprite: 'sprites/loot/dmg_boost.png',                 desc: '+10% click & archer damage for 5 minutes' },
   { id: 'exp_boost',     label: 'Double EXP (5 min)',     sprite: 'sprites/loot/xp_boost.gif',                  desc: '×2 EXP from kills for 5 minutes' },
+  { id: 'loot_boost',    label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 5 minutes' },
   { id: 'loot_boost',    label: 'Double Loot (5 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 5 minutes' },
 ];
 
@@ -30,10 +30,9 @@ const DAILY_ITEMS = [
   { id: 'big_ess_pack',        label: 'Big Essence Pack',        sprite: 'sprites/loot/essence_pack.gif',              desc: '+10💚 +7💙 +5💛 +3❤️ essence' },
   { id: 'big_forge_pack',      label: 'Big Forging Pack',        sprite: 'sprites/loot/forging_pack.gif',              desc: '+5 Iron Ore, +5 Soul Orb, +5 Magic Sulphur' },
   { id: 'big_alchemist_bag',   label: 'Large Alchemist Bag',     sprite: 'sprites/loot/alchemist_bag.gif',             desc: '1× each: Large Wealth, Wisdom & Swiftness potion' },
-  { id: 'atk_boost_long',      label: 'Attack Boost (60 min)',   sprite: 'sprites/loot/atk_boost.gif',                 desc: '+15% archer attack for 60 minutes' },
+  { id: 'atk_boost_long',      label: 'Attack Boost (60 min)',   sprite: 'sprites/loot/atk_boost.png',                 desc: '+15% archer attack for 60 minutes' },
   { id: 'big_rune_pack',       label: 'Large Rune Pack',         sprite: 'sprites/loot/rune_backpack.gif',             desc: '20× LMM + 10× HMM + 5× SD rune' },
   { id: 'cdr_boost_long',      label: 'CDR Boost (60 min)',      sprite: 'sprites/loot/cdr_boost.png',                 desc: '-15% all cooldowns for 60 minutes' },
-  { id: 'dmg_boost_long',      label: 'Damage Boost (60 min)',   sprite: 'sprites/loot/dmg_boost.png',                 desc: '+15% click & archer damage for 60 minutes' },
   { id: 'exp_boost_long',      label: 'Double EXP (60 min)',     sprite: 'sprites/loot/exp_boost.gif',                  desc: '×2 EXP from kills for 60 minutes' },
   { id: 'loot_boost_long',     label: 'Double Loot (60 min)',    sprite: 'sprites/loot/loot_boost.png',                desc: '×2 gold, essences & mats for 60 minutes' },
 ];
