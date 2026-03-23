@@ -351,6 +351,20 @@ def init_db():
     except Exception as e:
         print(f'[init_db] Announcement #2 already exists or insert failed: {e}', flush=True)
 
+    # Permanent cheat / violation log (survives restarts)
+    execute("""
+        CREATE TABLE IF NOT EXISTS cheat_log (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id    INTEGER NOT NULL,
+            username   TEXT    NOT NULL,
+            violation  TEXT    NOT NULL,
+            gold       INTEGER NOT NULL DEFAULT 0,
+            level      INTEGER NOT NULL DEFAULT 1,
+            ts         INTEGER NOT NULL
+        )
+    """)
+    execute("CREATE INDEX IF NOT EXISTS idx_cl_ts ON cheat_log(ts DESC)")
+
     # Indexes for scoreboard queries
     execute("CREATE INDEX IF NOT EXISTS idx_ps_level ON player_state(level DESC)")
     execute("CREATE INDEX IF NOT EXISTS idx_ps_gold  ON player_state(total_gold DESC)")

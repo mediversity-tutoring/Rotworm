@@ -73,11 +73,11 @@ def admin_dashboard():
              'AVG(CAST(level AS REAL)) as avg_level, MAX(level) as max_level, '
              'SUM(total_kills) as sum_kills, SUM(total_clicks) as sum_clicks, '
              'SUM(total_gold) as sum_gold FROM player_state', None),
-            # 8: top 15 players by total clicks
+            # 8: ALL players sorted by level DESC
             ('SELECT u.id, u.username, ps.level, ps.total_clicks, ps.total_kills, '
              'ps.total_gold, ps.last_saved '
              'FROM player_state ps JOIN users u ON u.id = ps.user_id '
-             'ORDER BY ps.total_clicks DESC LIMIT 15', None),
+             'ORDER BY ps.level DESC, ps.total_clicks DESC', None),
             # 9: players active in last hour
             ('SELECT u.id, u.username, ps.level, ps.total_clicks, ps.last_saved '
              'FROM player_state ps JOIN users u ON u.id = ps.user_id '
@@ -104,7 +104,7 @@ def admin_dashboard():
     sum_clicks = int(agg['sum_clicks'] or 0)
     sum_gold   = int(agg['sum_gold']   or 0)
 
-    top_players    = rows_as_dicts(results[8])
+    all_players    = rows_as_dicts(results[8])
     recent_players = rows_as_dicts(results[9])
 
     def _del_btn(uid, uname):
@@ -113,12 +113,15 @@ def admin_dashboard():
                 f'onclick="delUser({uid},\'{safe}\')"'
                 f'>✕ Remove</button>')
 
-    def _row_top(p):
+    def _row_all(p):
         name = _html.escape(str(p['username']))
-        return (f'<tr><td>{name}</td><td>{p["level"]}</td>'
+        last = _ago(p["last_saved"])
+        style = ' style="color:#88ee88"' if (now - int(p["last_saved"] or 0)) < 3600 else ''
+        return (f'<tr data-name="{name.lower()}">'
+                f'<td>{name}</td><td>{p["level"]}</td>'
                 f'<td>{_fmt(p["total_clicks"])}</td><td>{_fmt(p["total_kills"])}</td>'
                 f'<td>{_fmt(p["total_gold"])} gp</td>'
-                f'<td style="color:#888">{_ago(p["last_saved"])}</td>'
+                f'<td{style}>{last}</td>'
                 f'<td>{_del_btn(p["id"], p["username"])}</td></tr>')
 
     def _row_recent(p):
@@ -128,14 +131,17 @@ def admin_dashboard():
                 f'<td style="color:#88ee88">{_ago(p["last_saved"])}</td>'
                 f'<td>{_del_btn(p["id"], p["username"])}</td></tr>')
 
-    top_rows    = ''.join(_row_top(p)    for p in top_players)
+    all_rows    = ''.join(_row_all(p)    for p in all_players)
     recent_rows = ''.join(_row_recent(p) for p in recent_players)
+    if not all_rows:
+        all_rows = ('<tr><td colspan="7" style="color:#444;text-align:center;padding:16px">'
+                    'No players yet</td></tr>')
     if not recent_rows:
         recent_rows = ('<tr><td colspan="5" style="color:#444;text-align:center;padding:16px">'
                        'No players active in the last hour</td></tr>')
 
-    # ── Cheater log ──
-    cheat_entries = list(reversed(get_cheat_log()))  # most recent first
+    # ── Cheater log (permanent — stored in DB) ──
+    cheat_entries = get_cheat_log()  # already sorted most-recent-first by DB query
     # Enrich with user_id->username where we have it, group by user_id
     seen_cheaters: dict[int, dict] = {}
     for e in cheat_entries:
@@ -238,10 +244,12 @@ tr:hover td{{background:#111}}
   <div class="card"><div class="lbl">Total Gold Earned</div><div class="val dim">{_fmt(sum_gold)}</div></div>
 </div>
 
-<div class="sec">Top 15 Players (by total clicks)</div>
+<div class="sec">All Players ({len(all_players)}) — <small>sorted by level ↓ · green = active last hour</small></div>
+<input id="player-search" type="text" placeholder="Search by name..." oninput="filterPlayers(this.value)"
+  style="background:#111;border:1px solid #2a2a2a;color:#ccb88a;font-family:'Courier New',monospace;font-size:12px;padding:6px 10px;width:260px;margin-bottom:8px;outline:none">
 <table>
   <thead><tr><th>Username</th><th>Level</th><th>Clicks</th><th>Kills</th><th>Gold Earned</th><th>Last Seen</th><th></th></tr></thead>
-  <tbody>{top_rows}</tbody>
+  <tbody id="all-players-tbody">{all_rows}</tbody>
 </table>
 
 <div class="sec">Active in Last Hour</div>
@@ -250,7 +258,7 @@ tr:hover td{{background:#111}}
   <tbody>{recent_rows}</tbody>
 </table>
 
-<div class="sec" style="color:#882222">⚠ Flagged Cheaters (since last restart)</div>
+<div class="sec" style="color:#882222">⚠ Flagged Cheaters (permanent log)</div>
 <table>
   <thead><tr><th>ID</th><th>Username</th><th>Level</th><th>Gold</th><th>Violations</th><th></th></tr></thead>
   <tbody>{cheat_rows}</tbody>
@@ -259,6 +267,14 @@ tr:hover td{{background:#111}}
 <script>
 document.getElementById('ts').textContent = new Date().toLocaleTimeString();
 setTimeout(() => location.reload(), 60000);
+
+function filterPlayers(q) {{
+  const rows = document.querySelectorAll('#all-players-tbody tr');
+  const lq = q.toLowerCase();
+  rows.forEach(r => {{
+    r.style.display = (!lq || r.dataset.name.includes(lq)) ? '' : 'none';
+  }});
+}}
 
 async function delUser(uid, uname) {{
   if (!confirm('Delete account "' + uname + '" (id=' + uid + ')? This cannot be undone.')) return;

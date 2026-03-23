@@ -56,6 +56,8 @@ export function rebuildTravelList() {
     const isFuture   = i > player.maxAreaIndex + 1;
     const canLevel   = player.level >= area.minLevel;
     const canAfford  = player.gold  >= area.cost;
+    const needsHellKey = i === 17;
+    const hasHellKey   = !needsHellKey || (player.hellKeys >= 1);
 
     const row = document.createElement('div');
     row.className = [
@@ -70,11 +72,10 @@ export function rebuildTravelList() {
     } else if (isUnlocked) {
       actionHtml = `<button class="travel-btn travel-back" data-i="${i}">Go</button>`;
     } else if (isNext) {
-      const needsKey = area.requiresHellKey && (player.hellKeys || 0) <= 0;
       if (!canLevel) {
         actionHtml = `<button class="travel-btn" disabled>Lv.${area.minLevel}</button>`;
-      } else if (needsKey) {
-        actionHtml = `<button class="travel-btn" disabled>Need Hell Key</button>`;
+      } else if (!hasHellKey) {
+        actionHtml = `<button class="travel-btn" disabled title="Craft a Hell Key to enter">🗝 Hell Key</button>`;
       } else if (!canAfford) {
         actionHtml = `<button class="travel-btn" disabled>${fmt(area.cost)} gp</button>`;
       } else {
@@ -90,7 +91,7 @@ export function rebuildTravelList() {
         <div class="shop-name">${area.name}</div>
         <div class="shop-stats">${area.monster.name}</div>
         <div class="shop-req ${(isUnlocked || (isNext && canLevel)) ? '' : 'req-locked'}">
-          Lv.${area.minLevel}${area.cost > 0 ? ` · ${fmt(area.cost)} gp` : ' · Starting area'}
+          Lv.${area.minLevel}${area.cost > 0 ? ` · ${fmt(area.cost)} gp` : ' · Starting area'}${needsHellKey && !isUnlocked ? ' · 🗝 Hell Key (×1, consumed)' : ''}
         </div>
       </div>
       <div class="shop-action">${actionHtml}</div>

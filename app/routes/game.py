@@ -14,9 +14,9 @@ SAVE_RATE_LIMIT_PRIORITY =  5  # minimum seconds between manual/purchase saves
 # Banned/deleted user IDs — saves rejected instantly without hitting the DB
 _banned_ids: set[int] = set()
 
-# In-memory cheat log: list of dicts {user_id, username, violation, gold, level, ts}
+# In-memory cheat log: recent entries for fast access; also persisted to DB
 _cheat_log: list[dict] = []
-_CHEAT_LOG_MAX = 200  # keep last N violations
+_CHEAT_LOG_MAX = 200  # keep last N violations in-memory
 
 def ban_user(user_id: int):
     """Add a user_id to the in-memory ban list (call after deleting from DB)."""
@@ -24,7 +24,38 @@ def ban_user(user_id: int):
     _last_save.pop(user_id, None)
 
 def get_cheat_log():
-    return list(_cheat_log)
+    """Return permanent cheat log from DB (most recent first, last 500 entries)."""
+    try:
+        result = execute(
+            'SELECT user_id, username, violation, gold, level, ts '
+            'FROM cheat_log ORDER BY ts DESC LIMIT 500',
+            []
+        )
+        return rows_as_dicts(result)
+    except Exception:
+        return list(_cheat_log)  # fallback to in-memory if table not yet created
+
+
+def _log_violation(user_id, username, violation, gold, level, now):
+    """Append a cheat violation to both memory list and the DB."""
+    entry = {
+        'user_id':   user_id,
+        'username':  username,
+        'violation': violation,
+        'gold':      gold,
+        'level':     level,
+        'ts':        now,
+    }
+    _cheat_log.append(entry)
+    if len(_cheat_log) > _CHEAT_LOG_MAX:
+        _cheat_log.pop(0)
+    try:
+        execute(
+            'INSERT INTO cheat_log (user_id, username, violation, gold, level, ts) VALUES (?,?,?,?,?,?)',
+            [user_id, username, violation, int(gold), int(level), int(now)]
+        )
+    except Exception as e:
+        print(f'[cheat_log] DB insert failed: {e}', flush=True)
 
 
 # ── Anti-cheat: game constants (mirrors client config.js) ───────
@@ -536,16 +567,7 @@ def save():
         note = (f'Suspicious click rate: claimed {clicks_delta} clicks '
                 f'in {elapsed}s (cap {int(elapsed * 10)})')
         print(f'[SUSPICIOUS] user_id={user_id} ({username}): {note}', flush=True)
-        _cheat_log.append({
-            'user_id':   user_id,
-            'username':  username,
-            'violation': note,
-            'gold':      gold,
-            'level':     level,
-            'ts':        now,
-        })
-        if len(_cheat_log) > _CHEAT_LOG_MAX:
-            _cheat_log.pop(0)
+        _log_violation(user_id, username, note, gold, level, now)
 
     # ── Time-based gains (auto-attack + spells) ───────────────────────
     gold_per_s, exp_per_s, _kps = _compute_offline_rate(
@@ -959,9 +981,23 @@ def save():
     _exp_total_ceiling = prev_total_exp_for_tolerance + int(_server_exp_gain * GAIN_TOLERANCE)
 
     # Loot items (exp gems, gold pouches) give instant gains client-side.
-    # Add those to the ceilings so they're not rolled back.
-    loot_gold_gained = max(0, min(int(data.get('lootGoldGained', 0)), 10_000_000_000))
-    loot_exp_gained  = max(0, min(int(data.get('lootExpGained',  0)), 10_000_000_000))
+    # Server caps these to the theoretical maximum achievable via stack limits × item values:
+    #   Gold: gold_pouch(100L×5) + lg_gold(500L×5) + ult_gold(1000L×5) + ult_gold_pouch(1000L×5) = 13000×level
+    #   Exp : exp_gem(0.15×5) + lg_exp(0.30×5) + ult_exp(0.75×5) + ult_exp_gem(0.75×5) = 9.75× one level's XP
+    # This closes the exploit where a client could send inflated lootGoldGained/lootExpGained
+    # values to bypass the GAIN_TOLERANCE ceiling.
+    _max_loot_gold = 13_000 * level
+    _max_loot_exp  = int(10.0 * _exp_for_level(level))
+    loot_gold_gained = max(0, min(int(data.get('lootGoldGained', 0)), _max_loot_gold))
+    loot_exp_gained  = max(0, min(int(data.get('lootExpGained',  0)), _max_loot_exp))
+    _raw_loot_gold = max(0, int(data.get('lootGoldGained', 0)))
+    _raw_loot_exp  = max(0, int(data.get('lootExpGained',  0)))
+    if _raw_loot_gold > _max_loot_gold or _raw_loot_exp > _max_loot_exp:
+        _uname = session.get('username', f'uid:{user_id}')
+        _note = (f'Loot gain overflow: goldClaim={_raw_loot_gold} (cap {_max_loot_gold}), '
+                 f'expClaim={_raw_loot_exp} (cap {_max_loot_exp})')
+        print(f'[CHEAT] {_uname}: {_note}', flush=True)
+        _log_violation(user_id, _uname, _note, gold, level, now)
     _gold_ceiling      += loot_gold_gained
     _exp_total_ceiling += loot_exp_gained
 
