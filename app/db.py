@@ -339,7 +339,7 @@ def init_db():
                     "• Offline income (earn gold & EXP while away)\n"
                     "• Global scoreboard\n\n"
                     "🐛 Found a bug or have feedback? Reach out:\n"
-                    "• Discord: discord.gg/d8rE8qSk\n"
+                    "• Discord: discord.gg/HEGea8rZ\n"
                     "• Reddit: u/ripp1337\n"
                     "• Email: ripp1337@gmail.com\n\n"
                     "☕ Enjoying the game? Support development:\n"

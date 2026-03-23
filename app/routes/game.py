@@ -259,6 +259,9 @@ _FORGE_LEVEL_COSTS = [
     {'bossCores': 10, 'uberCores': 6, 'gold':     1_000_000_000},   # -> lv 10
 ]
 _FORGE_FLAT_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
+# Mirrors client/data/forge.js FORGE_FLAT_DATA — flat damage added to avg_dmg.
+# Index = forge_flat_level - 1.
+_FORGE_FLAT_BONUSES    = [1, 3, 5, 10, 15, 25, 30, 40, 50, 100]
 _FORGE_PCT_MAT_COSTS   = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
 _FORGE_ECON_MAT_COSTS  = [10, 20, 50, 100, 200, 500, 1000, 5000, 10000, 50000]
 
@@ -304,7 +307,7 @@ _OFFLINE_ESSENCE_TIERS = [
 def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int,
                           swiftness_cdr: float = 0.0, madness_active: bool = False,
                           wealth_bonus: float = 0.0, wisdom_bonus: float = 0.0,
-                          forge_econ_level: int = 0):
+                          forge_econ_level: int = 0, forge_flat_level: int = 0):
     """
     Returns (gold_per_sec, exp_per_sec, kills_per_sec) from passive sources while offline.
     v3 skill tree: Archer is ALWAYS active (no skill gate).
@@ -323,6 +326,7 @@ def _compute_offline_rate(skill_levels: dict, weapon_index: int, area_index: int
     area   = _AREAS[min(area_index, len(_AREAS) - 1)]
     weapon = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
     avg_dmg = (weapon['minDmg'] + weapon['maxDmg']) / 2.0
+    avg_dmg += _FORGE_FLAT_BONUSES[forge_flat_level - 1] if 1 <= forge_flat_level <= 10 else 0
 
     # Archer — always active; S1=CDR, S2=damage bonus
     archer_cd_s = max(0.2, (1200 - 100 * lv('1')) * (1.0 - swiftness_cdr) / 1000.0)
@@ -549,6 +553,7 @@ def save():
         swiftness_cdr=swiftness_cdr, madness_active=madness_active,
         wealth_bonus=wealth_bonus, wisdom_bonus=wisdom_bonus,
         forge_econ_level=db_forge_econ_level,
+        forge_flat_level=db_forge_flat_level,
     )
     time_gold = int(gold_per_s * elapsed)
     time_exp  = int(exp_per_s  * elapsed)
@@ -568,6 +573,7 @@ def save():
         _weapon_now = _WEAPONS[min(weapon_index, len(_WEAPONS) - 1)]
         _area_now   = _AREAS[min(area_index,    len(_AREAS)   - 1)]
         _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
+        _avg_dmg   += _FORGE_FLAT_BONUSES[db_forge_flat_level - 1] if 1 <= db_forge_flat_level <= 10 else 0
         # S1 Sharpshooter: base 1200ms, -100ms/lv, min 200ms
         _arc_cd_s   = max(0.2, (1200 - 100 * int(skill_levels.get('1', 0))) * (1.0 - swiftness_cdr) / 1000.0)
         # S2 Power Bolt: base 100% of avg_dmg, +10%/lv
@@ -1284,7 +1290,8 @@ def load():
     offline_essences = {}
     if elapsed_s > 10:
         gps, eps, kps = _compute_offline_rate(skill_levels, w_index, area_index,
-            forge_econ_level=int(row.get('forge_econ_level', 0) or 0))
+            forge_econ_level=int(row.get('forge_econ_level', 0) or 0),
+            forge_flat_level=int(row.get('forge_flat_level', 0) or 0))
         offline_gold  = int(gps * elapsed_s)
         offline_exp   = int(eps * elapsed_s)
         offline_kills = kps * elapsed_s
@@ -1309,6 +1316,8 @@ def load():
         _weapon_now = _WEAPONS[min(w_index, len(_WEAPONS) - 1)]
         _area_now   = _AREAS[min(area_index, len(_AREAS) - 1)]
         _avg_dmg    = (_weapon_now['minDmg'] + _weapon_now['maxDmg']) / 2.0
+        _ld_ffl     = int(row.get('forge_flat_level', 0) or 0)
+        _avg_dmg   += _FORGE_FLAT_BONUSES[_ld_ffl - 1] if 1 <= _ld_ffl <= 10 else 0
         # S1 Sharpshooter: base 1200ms, -100ms/lv, min 200ms
         _arc_cd_s   = max(0.2, (1200 - 100 * int(skill_levels.get('1', 0))) / 1000.0)
         # S2 Power Bolt: base 100% of avg_dmg, +10%/lv
